@@ -33,9 +33,10 @@
     line-height: 1.08;
   }
 
-  /* Settings draws its lists of rows with no frame of their own, each group in a box; a skin frames
-   * every card, so these get room inside their frame. */
-  :root[data-skin] .settings-grid .settings-list.card {
+  /* Settings draws its lists of rows with no frame of their own, each group in a box. Neon and
+   * Pixel frame every card, so these get room inside that frame; the other skins draw none, and the
+   * room only made the groups narrower than the cards around them. */
+  :root:is([data-skin="neon"], [data-skin="pixel"]) .settings-grid .settings-list.card {
     padding: 0 16px 16px;
   }
 
