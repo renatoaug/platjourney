@@ -34,6 +34,7 @@ import { image } from './game-showcase'
 import { JourneyLink } from './journey-link'
 import { TrophyAsks } from './nexo-asks'
 import { nexoHref } from './tip'
+import { TrophyComments } from './trophy-comments'
 import './trophy-roadmap.css'
 import { TrophyMedal } from '../ui/trophy-medal'
 
@@ -1042,6 +1043,7 @@ function TrophyStep({
       id="roadmap-advice"
     >
       {!hidden && <TrophyAdvice trophy={trophy} game={game} />}
+      {!hidden && game.np && <TrophyComments np={game.np} trophy={trophy.id} />}
     </article>
   )
 }
