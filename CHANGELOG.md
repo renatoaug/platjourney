@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.110.4](https://github.com/renatoaug/platjourney/compare/v0.110.3...v0.110.4) (2026-11-28)
+
+### Bug Fixes
+
+* **server:** only a request for a game goes to the next pick from the chat ([#258](https://github.com/renatoaug/platjourney/issues/258)) ([05aafc2](https://github.com/renatoaug/platjourney/commit/05aafc2c254903db3d87c5475c27d03d632fa35f))
+
 ## [0.110.3](https://github.com/renatoaug/platjourney/compare/v0.110.2...v0.110.3) (2026-11-28)
 
 ### Bug Fixes
