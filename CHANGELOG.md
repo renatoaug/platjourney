@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.110.3](https://github.com/renatoaug/platjourney/compare/v0.110.2...v0.110.3) (2026-11-28)
+
+### Bug Fixes
+
+* **web:** settings groups as wide as the other cards in skins without a frame ([#257](https://github.com/renatoaug/platjourney/issues/257)) ([38d6ea9](https://github.com/renatoaug/platjourney/commit/38d6ea9ee5d0dfd65c9127d17629a01d94c88e70))
+
 ## [0.110.2](https://github.com/renatoaug/platjourney/compare/v0.110.1...v0.110.2) (2026-11-28)
 
 ### Bug Fixes
