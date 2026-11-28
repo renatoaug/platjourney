@@ -174,9 +174,19 @@
       width 0.28s cubic-bezier(0.3, 0.7, 0.2, 1);
   }
 
+  /* The foot of an open tip: how many players earned it, and asking Nexo, on one line. */
+  .key-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-border);
+  }
+
   .key-rarity {
-    display: block;
-    margin-top: 8px;
     font-size: var(--text-xs);
     color: var(--color-fg-muted);
   }
@@ -1159,23 +1169,17 @@
   }
 
   /* Under a tip or a missable: ask Nexo about that trophy, quiet until hovered. */
+  /* Alone in the foot (no rate to show), the button keeps to the right. */
   .key-ask {
-    display: inline-flex;
     gap: 6px;
-    align-items: center;
-    margin-top: 10px;
-    color: var(--color-fg-muted);
+    margin-left: auto;
+    padding: 7px 12px;
     font-size: var(--text-sm);
-    text-decoration: none;
-  }
-
-  .key-ask:hover {
-    color: var(--color-accent);
   }
 
   .key-ask .icon {
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
   }
 
   /* Three investment metrics share a panel; conditions read as compact inline facts. */

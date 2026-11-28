@@ -48,6 +48,7 @@ const messages = defineMessages({
       earned: 'Conquistado',
       earnedOn: 'Conquistado em {date}',
       playersEarned: '{rate}% de quem joga conquistou',
+      playersEarnedFew: 'Menos de 0,1% de quem joga conquistou',
       easiest: 'Mais fácil',
       hardest: 'Maior desafio',
       mostTedious: 'Mais trabalhoso',
@@ -160,6 +161,7 @@ const messages = defineMessages({
       earned: 'Earned',
       earnedOn: 'Earned on {date}',
       playersEarned: '{rate}% of players earned it',
+      playersEarnedFew: 'Fewer than 0.1% of players earned it',
       easiest: 'Easiest',
       hardest: 'Hardest',
       mostTedious: 'Most tedious',
@@ -440,12 +442,7 @@ function KeyTrophies({ c, g }: { c: GuideGame; g: GuideDetail }) {
                         <GuideText text={f.trick.trick} />
                       </p>
                     )}
-                    {trophy && (
-                      <span className="key-rarity">
-                        {tr('key.playersEarned', { rate: fmtRate(trophy.earnedRate) })}
-                      </span>
-                    )}
-                    <AskNexo c={c} trophy={f.item.trophy} earned={trophy?.earned} />
+                    <KeyFoot c={c} trophy={trophy} name={f.item.trophy} />
                   </div>
                 </details>
               )
@@ -484,7 +481,7 @@ function KeyTrophies({ c, g }: { c: GuideGame; g: GuideDetail }) {
                         <GuideText text={t.trick} />
                       </p>
                       {t.source && <SourceNote text={tr('key.source', { source: t.source })} />}
-                      <AskNexo c={c} trophy={t.trophy} earned={trophy?.earned} />
+                      <KeyFoot c={c} trophy={trophy} name={t.trophy} />
                     </div>
                   </details>
                 )
@@ -761,21 +758,45 @@ function Missable({
         <p className="muted">
           <GuideText text={m.how} />
         </p>
-        <AskNexo c={c} trophy={m.trophy} earned={trophy?.earned} />
+        <KeyFoot c={c} trophy={{ earned: trophy?.earned }} name={m.trophy} />
       </div>
     </div>
   )
 }
 
 // A trophy's way into the chat: Nexo opens on the game with this trophy attached to the question.
-function AskNexo({ c, trophy, earned }: { c: GuideGame; trophy: string; earned?: boolean }) {
+/** How many players earned the trophy, and asking Nexo about it while it is still to get. PSN
+ * rounds to one decimal, so 0 is a rate under 0.1%, not nobody; without a rate the line is left
+ * out. */
+function KeyFoot({
+  c,
+  trophy,
+  name,
+}: {
+  c: GuideGame
+  trophy?: { earned?: boolean; earnedRate?: number }
+  name: string
+}) {
   const tr = useMessages(messages)
-  if (earned || !c.np) return null
+  const rate = trophy?.earnedRate
+  const ask = !trophy?.earned && !!c.np
+  if (rate == null && !ask) return null
   return (
-    <Link className="key-ask" to={nexoHref(c.np, c.name, trophy)}>
-      <Icon name="nexo" />
-      {tr('key.ask')}
-    </Link>
+    <footer className="key-foot">
+      {rate != null && (
+        <span className="key-rarity">
+          {rate < 0.1
+            ? tr('key.playersEarnedFew')
+            : tr('key.playersEarned', { rate: fmtRate(rate) })}
+        </span>
+      )}
+      {ask && c.np && (
+        <Link className="button secondary key-ask" to={nexoHref(c.np, c.name, name)}>
+          <Icon name="nexo" />
+          {tr('key.ask')}
+        </Link>
+      )}
+    </footer>
   )
 }
 

@@ -303,3 +303,13 @@ test('a trophy the guide names shows PSN’s name in the player’s language', (
     setLocale('pt-BR', { persist: false })
   }
 })
+
+test('a rate PSN rounds to zero reads as under 0.1%, never as nobody', () => {
+  const trophies = (game.trophies ?? []).map((t) =>
+    (t as { earnedRate?: number }).earnedRate === 79.6 ? { ...t, earnedRate: 0 } : t,
+  ) as GuideGame['trophies']
+  show({ ...game, trophies })
+  fireEvent.click(tab(/Macetes/))
+  expect(within(panel()).getByText('Menos de 0,1% de quem joga conquistou')).toBeTruthy()
+  expect(within(panel()).queryByText('0% de quem joga conquistou')).toBeNull()
+})
