@@ -47,8 +47,8 @@ const messages = defineMessages({
     key: {
       earned: 'Conquistado',
       earnedOn: 'Conquistado em {date}',
-      playersEarned: '{rate}% de quem joga conquistou',
-      playersEarnedFew: 'Menos de 0,1% de quem joga conquistou',
+      playersEarned: '{rate}% dos jogadores conquistaram',
+      playersEarnedFew: 'Menos de 0,1% conquistaram',
       easiest: 'Mais fácil',
       hardest: 'Maior desafio',
       mostTedious: 'Mais trabalhoso',
@@ -161,7 +161,7 @@ const messages = defineMessages({
       earned: 'Earned',
       earnedOn: 'Earned on {date}',
       playersEarned: '{rate}% of players earned it',
-      playersEarnedFew: 'Fewer than 0.1% of players earned it',
+      playersEarnedFew: 'Under 0.1% earned it',
       easiest: 'Easiest',
       hardest: 'Hardest',
       mostTedious: 'Most tedious',
@@ -791,9 +791,13 @@ function KeyFoot({
         </span>
       )}
       {ask && c.np && (
-        <Link className="button secondary key-ask" to={nexoHref(c.np, c.name, name)}>
+        <Link
+          className="key-ask"
+          aria-label={tr('key.ask')}
+          data-tip={tr('key.ask')}
+          to={nexoHref(c.np, c.name, name)}
+        >
           <Icon name="nexo" />
-          {tr('key.ask')}
         </Link>
       )}
     </footer>

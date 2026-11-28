@@ -181,8 +181,8 @@
     gap: 10px 12px;
     align-items: center;
     justify-content: space-between;
-    margin-top: 14px;
-    padding-top: 12px;
+    margin-top: 12px;
+    padding-top: 10px;
     border-top: 1px solid var(--color-border);
   }
 
@@ -1169,17 +1169,37 @@
   }
 
   /* Under a tip or a missable: ask Nexo about that trophy, quiet until hovered. */
-  /* Alone in the foot (no rate to show), the button keeps to the right. */
+  /* Asking Nexo is Nexo's face in a small ring at the end of the line, like the trophy list's. The
+     ring is 32px; the link around it keeps the 44px a finger needs, and its edge meets the text's. */
   .key-ask {
-    gap: 6px;
-    margin-left: auto;
-    padding: 7px 12px;
-    font-size: var(--text-sm);
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: -6px -6px -6px auto;
+    color: var(--color-accent);
+  }
+
+  .key-ask::before {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-round);
+  }
+
+  .key-ask:hover::before {
+    border-color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) var(--alpha-tint), transparent);
   }
 
   .key-ask .icon {
-    width: 16px;
-    height: 16px;
+    position: relative;
+    width: 15px;
+    height: 15px;
   }
 
   /* Three investment metrics share a panel; conditions read as compact inline facts. */

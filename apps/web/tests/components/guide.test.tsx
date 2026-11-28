@@ -69,7 +69,7 @@ describe('Guide', () => {
     fireEvent.click(tab(/Macetes/))
     const key = panel()
     expect(within(key).getByText('Mais fácil')).toBeTruthy()
-    expect(within(key).getByText('79,6% de quem joga conquistou')).toBeTruthy()
+    expect(within(key).getByText('79,6% dos jogadores conquistaram')).toBeTruthy()
     expect(within(key).getAllByText('Conquistado').length).toBeGreaterThan(0)
     // Three highlights and six tips, one of them for a highlighted trophy: eight entries.
     expect(within(key).getByLabelText('8 dicas')).toBeTruthy()
@@ -310,6 +310,6 @@ test('a rate PSN rounds to zero reads as under 0.1%, never as nobody', () => {
   ) as GuideGame['trophies']
   show({ ...game, trophies })
   fireEvent.click(tab(/Macetes/))
-  expect(within(panel()).getByText('Menos de 0,1% de quem joga conquistou')).toBeTruthy()
-  expect(within(panel()).queryByText('0% de quem joga conquistou')).toBeNull()
+  expect(within(panel()).getByText('Menos de 0,1% conquistaram')).toBeTruthy()
+  expect(within(panel()).queryByText(/^0%/)).toBeNull()
 })
