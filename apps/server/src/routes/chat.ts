@@ -43,10 +43,12 @@ const messages = defineMessages({
   [Language.En]: { firstStep: '**First step:** {step}' },
 })
 
-// The player asking what to go for next, in their words: it gets the real recommendation, with the
-// game's card, instead of an answer the chat could only write from the game it is about.
+// The player asking what game to go for next, in their words: it gets the real recommendation, with
+// the game's card, instead of an answer the chat could only write from the game it is about. Only
+// when the question asks for a game: "qual desses é mais fácil de jogar?" or "qual missão jogar
+// primeiro?" are about what is on screen or in the conversation, and go to Nexo.
 const ASKS_PICK =
-  /\b(o que|qual( jogo)?|que jogo)\b.*\b(platinar|jogar)\b|\bproxima platina\b|\bwhat\b.*\b(platinum|play)\b|\b(which|next) (game|platinum)\b/
+  /\b(o que|qual jogo|que jogo)\b.*\b(platinar|jogar)\b|\bproxima platina\b|\bwhat (game|should i|to)\b.*\b(platinum|play)\b|\b(which|next) (game|platinum)\b/
 const asksNextPick = (text: string) =>
   !text.includes('**') &&
   ASKS_PICK.test(
