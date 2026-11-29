@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.113.0](https://github.com/renatoaug/platjourney/compare/v0.112.0...v0.113.0) (2026-11-29)
+
+### Features
+
+* **server:** trophy comments behind a switch, and a platinum notice that shares right away ([#263](https://github.com/renatoaug/platjourney/issues/263)) ([2cbe3f6](https://github.com/renatoaug/platjourney/commit/2cbe3f64fdc380c9c49f915429bda63b2072f430))
+
 ## [0.112.0](https://github.com/renatoaug/platjourney/compare/v0.111.0...v0.112.0) (2026-11-29)
 
 ### Features
