@@ -198,3 +198,11 @@ test('a game already platinum has no next step to ask about', async () => {
   await new Promise((r) => setTimeout(r, 20))
   expect(screen.queryByRole('link', { name: /E agora, o que eu faço/ })).toBeNull()
 })
+
+test('a platinum notice only asks to be shared, even before the platinum reaches the list', async () => {
+  mockApi({ '/api/profile': { platinums: [] } })
+  const platinum: Tip = { ...TIPS[0], id: 'tp', kind: 'platinum', content: 'PLATINOU!' }
+  renderApp(<History />, { value: { data: { ...SAMPLE_DATA, tips: [platinum] } } })
+  expect(await screen.findByRole('button', { name: /Compartilhar platina/ })).toBeTruthy()
+  expect(screen.queryByRole('link', { name: /E agora, o que eu faço/ })).toBeNull()
+})
