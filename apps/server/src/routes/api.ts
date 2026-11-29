@@ -72,6 +72,8 @@ export const publicUser = (u: User) => ({
   appLinks: config.appLinks,
   // Whether this instance lets Nexo write notices at all; the profile's switch only shows then.
   aiNoticesAvailable: config.automatic.notices,
+  // Whether this instance has the comments under a trophy turned on.
+  trophyComments: config.trophyComments,
   locale: u.locale ?? null,
   demo: isDemo(u),
   // The demo never stores it: each visitor's browser remembers the introduction instead.

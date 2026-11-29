@@ -1,3 +1,4 @@
+import { config } from '../config.ts'
 import { isDemo } from '../demo.ts'
 import { json, readBody } from '../http.ts'
 import { secureUrl } from '../psn.ts'
@@ -27,7 +28,7 @@ const list = async (me: string, np: string, trophy: number) =>
     author: { ...c.author, avatarUrl: secureUrl(c.author.avatarUrl) },
   }))
 
-export const TROPHY_COMMENT_ROUTES: Record<string, ApiHandler> = {
+const ROUTES: Record<string, ApiHandler> = {
   // ?np=NPWR…&trophy=12: what players wrote under that trophy, newest first.
   'GET /api/trophy-comments': async ({ res, url, me }) => {
     const at = trophyOf(url.searchParams.get('np'), url.searchParams.get('trophy'))
@@ -62,3 +63,11 @@ export const TROPHY_COMMENT_ROUTES: Record<string, ApiHandler> = {
     return json(res, 200, { ok: true })
   },
 }
+
+// Turned off on this instance, every route answers as if it did not exist.
+export const TROPHY_COMMENT_ROUTES: Record<string, ApiHandler> = Object.fromEntries(
+  Object.entries(ROUTES).map(([route, handler]) => [
+    route,
+    (ctx) => (config.trophyComments ? handler(ctx) : json(ctx.res, 404, { error: 'not found' })),
+  ]),
+)

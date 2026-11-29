@@ -275,7 +275,7 @@ export function TrophyCommentsView({
 }
 
 /** Under a trophy's tip: closed, a line to open the community's comments; open, the comments. Only
- * for a signed-in player (a visitor sees none). */
+ * for a signed-in player (a visitor sees none), and only where the instance has them turned on. */
 export function TrophyComments({ np, trophy }: { np: string; trophy: number }) {
   const t = useMessages(messages)
   const { me } = useApp()
@@ -294,7 +294,7 @@ export function TrophyComments({ np, trophy }: { np: string; trophy: number }) {
     if (open) fetchComments()
   }, [open, fetchComments])
 
-  if (!me || me.visitor) return null
+  if (!me || me.visitor || !me.trophyComments) return null
   const failed = (error: unknown, fallback: string) => {
     if (!(error instanceof ApiError && error.handled)) toast(fallback)
   }

@@ -3,6 +3,8 @@ import { afterEach, expect, mock, spyOn, test } from 'bun:test'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import * as demo from '../src/demo.ts'
 import * as playtime from '../src/playtime.ts'
+import * as profile from '../src/profile.ts'
+import * as gameRepo from '../src/repository/game.ts'
 import * as platinumRepo from '../src/repository/platinum.ts'
 import { SHARE_ROUTES } from '../src/routes/share.ts'
 import {
@@ -113,7 +115,7 @@ class FakeResponse {
   }
 }
 
-async function call(route: string, url: string) {
+async function call(route: string, url: string, title = makeTitle({ npCommunicationId: 'NPWR1' })) {
   const res = new FakeResponse()
   await SHARE_ROUTES[route]?.({
     req: {
@@ -123,7 +125,7 @@ async function call(route: string, url: string) {
     url: new URL(url, 'http://localhost'),
     me: makeUser({ avatar_url: 'http://psn.playstation.net/a.png' }),
     locale: 'pt-BR',
-    titles: async () => [makeTitle({ npCommunicationId: 'NPWR1' })],
+    titles: async () => [title],
   })
   return res
 }
@@ -153,6 +155,40 @@ test("GET /api/share/platinum answers the card of one of the player's platinums"
     404,
   )
   expect((await call('GET /api/share/platinum', '/api/share/platinum?game=x')).status).toBe(400)
+})
+
+test('a platinum minutes old, not in the list yet, is fetched from PSN before its card', async () => {
+  const row = {
+    id: 'platinum:1',
+    game: makeGame(),
+    np_communication_id: 'NPWR1',
+    trophy_name: 'Platina',
+    earned_at: at(9),
+    rarity_rate: 4.2,
+  }
+  const list = spyOn(platinumRepo, 'listPlatinums').mockResolvedValue([])
+  const store = spyOn(profile, 'storePlatinum').mockImplementation(async () => {
+    list.mockResolvedValue([row] as never)
+  })
+  spyOn(gameRepo, 'getGame').mockResolvedValue(makeGame())
+  spyOn(playtime, 'playtimes').mockResolvedValue(new Map())
+  spyOn(demo, 'trophiesFor').mockResolvedValue([
+    makeTrophy({ type: 'platinum', earned: true, earnedAt: at(9) }),
+  ])
+  const platinumed = makeTitle({
+    npCommunicationId: 'NPWR1',
+    earnedByType: { platinum: 1, gold: 0, silver: 0, bronze: 0 },
+  })
+  const ok = await call('GET /api/share/platinum', '/api/share/platinum?game=game:1', platinumed)
+  expect(ok.status).toBe(200)
+  expect(store).toHaveBeenCalledTimes(1)
+  // Without the platinum on PSN there is nothing to fetch: still not found.
+  list.mockResolvedValue([])
+  store.mockClear()
+  expect((await call('GET /api/share/platinum', '/api/share/platinum?game=game:1')).status).toBe(
+    404,
+  )
+  expect(store).not.toHaveBeenCalled()
 })
 
 test('GET /api/share/image relays an allowed image and refuses anything else', async () => {

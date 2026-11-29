@@ -1,6 +1,7 @@
 import './env.ts'
 import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
 import { Readable } from 'node:stream'
+import { config } from '../src/config.ts'
 import * as db from '../src/db.ts'
 import * as repo from '../src/repository/trophy-comment.ts'
 import { TROPHY_COMMENT_ROUTES } from '../src/routes/trophy-comments.ts'
@@ -39,10 +40,24 @@ const comment = {
 }
 
 beforeEach(() => {
+  config.trophyComments = true
   spyOn(repo, 'trophyComments').mockResolvedValue([comment])
   spyOn(repo, 'commentsToday').mockResolvedValue(0)
 })
-afterEach(() => mock.restore())
+afterEach(() => {
+  mock.restore()
+  config.trophyComments = false
+})
+
+test('turned off on the instance, every route answers as if it did not exist', async () => {
+  config.trophyComments = false
+  const add = spyOn(repo, 'addTrophyComment')
+  for (const key of Object.keys(TROPHY_COMMENT_ROUTES)) {
+    const r = await call(key, { url: '/?np=NPWR12345_00&trophy=3', body: { id: 'c1', text: 'oi' } })
+    expect(r.status).toBe(404)
+  }
+  expect(add).not.toHaveBeenCalled()
+})
 
 test("a trophy's comments come with the author's picture over https", async () => {
   const { status, body } = await call('GET /api/trophy-comments', {

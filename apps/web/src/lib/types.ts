@@ -31,6 +31,8 @@ export interface Me {
   aiNotices?: boolean
   /** Whether this instance lets Nexo write notices at all. */
   aiNoticesAvailable?: boolean
+  /** Whether this instance has the comments under a trophy turned on. */
+  trophyComments?: boolean
   /** Notices also go to the linked Telegram chat. */
   notifyTelegram?: boolean
   communityVisible?: boolean

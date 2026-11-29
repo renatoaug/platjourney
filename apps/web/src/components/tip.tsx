@@ -183,8 +183,9 @@ export function TipItem({
 }
 
 // The notices about playing a game: a question about them goes to that game's conversation.
-// A chat tip is already Nexo's answer to the player, so it gets none.
-const ABOUT_THE_GAME = ['start', 'unlock', 'platinum', 'session', 'route', 'answer', 'guide']
+// A chat tip is already Nexo's answer to the player, so it gets none; a platinum is the end of the
+// game, so it only asks to be shared.
+const ABOUT_THE_GAME = ['start', 'unlock', 'session', 'route', 'answer', 'guide']
 
 /** Loading layout of a TipItem. */
 export function TipSkeleton({ compact = false }: { compact?: boolean }) {
