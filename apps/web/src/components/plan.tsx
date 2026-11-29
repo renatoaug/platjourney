@@ -56,6 +56,12 @@ const messages = defineMessages({
     inviteTitle: 'Vai jogar agora? Eu monto o caminho.',
     inviteLead:
       'Você diz quanto tempo tem; o Nexo escolhe os troféus que cabem e a ordem para pegá-los. Vale só para esta sessão.',
+    goal: {
+      one: 'Meta desta sessão: {count} troféu',
+      other: 'Meta desta sessão: {count} troféus',
+    },
+    bonusMore: '+{count} de bônus, se sobrar tempo',
+    bonusNote: 'Bônus: só se sobrar tempo. Não conta para cumprir o roteiro.',
     headingDone: 'Roteiro cumprido.',
     headingExpired: 'Sessão encerrada: {done} de {total} troféus.',
     headingActive: 'Siga na ordem · {done} de {total}',
@@ -118,6 +124,12 @@ const messages = defineMessages({
     inviteTitle: 'Playing now? I’ll map the way.',
     inviteLead:
       'Tell me how much time you have; Nexo picks the trophies that fit and the order to get them. Good for this session only.',
+    goal: {
+      one: "This session's goal: {count} trophy",
+      other: "This session's goal: {count} trophies",
+    },
+    bonusMore: '+{count} as a bonus, if time is left',
+    bonusNote: 'Bonus: only if time is left. It does not count toward the route.',
     headingDone: 'Route complete.',
     headingExpired: 'Session over: {done} of {total} trophies.',
     headingActive: 'Follow the order · {done} of {total}',
@@ -374,6 +386,7 @@ function Route({ plan }: { plan: SessionPlan }) {
             </header>
             <h3>{trophyName({ name: s.trophy, nameEn: s.nameEn })}</h3>
             {trophyDetail(s) && <p className="route-detail">{trophyDetail(s)}</p>}
+            {s.core === false && !s.done && <p className="route-bonus-note">{t('bonusNote')}</p>}
             <Markdown text={s.how} />
             {s.trick && (
               <div className="plan-trick">
@@ -541,6 +554,30 @@ function PlanReasonAsk({ ask }: { ask?: ReasonAskProps }) {
   )
 }
 
+/** How full the bar is: by what the session is for, like the heading. */
+function routeProgress(plan: SessionPlan) {
+  const total = plan.coreCount ?? plan.steps.length
+  if (!total) return 0
+  return Math.min(100, Math.round(((plan.coreDone ?? plan.doneCount) / total) * 100))
+}
+
+/** One step's segment of the bar: done, the one to play now, and thinner when it is an extra. */
+const segment = (step: PlanStep, now: boolean) =>
+  `${step.done ? 'on' : now ? 'now' : ''}${step.core === false ? ' bonus' : ''}`
+
+/** What the session promises, apart from what is only for spare time; nothing without extras. */
+function PlanGoal({ plan }: { plan: SessionPlan }) {
+  const t = useMessages(messages)
+  const bonus = plan.steps.filter((s) => s.core === false).length
+  if (!bonus) return null
+  return (
+    <p className="plan-goal">
+      <b>{t('goal', { count: plan.coreCount ?? plan.steps.length - bonus })}</b>{' '}
+      <span>{t('bonusMore', { count: bonus })}</span>
+    </p>
+  )
+}
+
 function planHeading(t: Translator<typeof messages>, plan: SessionPlan) {
   // Counted by what the session is for: the extras are for spare time.
   const total = plan.coreCount ?? plan.steps.length
@@ -643,11 +680,7 @@ export function Plan({
         {readOnly && <DemoNote />}
       </>,
     )
-  // The bar fills by what the session is for, like the heading.
-  const total = plan.coreCount ?? plan.steps.length
-  const progress = total
-    ? Math.min(100, Math.round(((plan.coreDone ?? plan.doneCount) / total) * 100))
-    : 0
+  const progress = routeProgress(plan)
   const closed = plan.status !== 'active'
   const heading = planHeading(t, plan)
   const sub = planSub(t, plan)
@@ -667,6 +700,7 @@ export function Plan({
         <div className="mission-goal">
           <h2>{heading}</h2>
           <p>{plainText(plan.summary)}</p>
+          <PlanGoal plan={plan} />
         </div>
         <div className="mission-meter">
           <div
@@ -681,7 +715,7 @@ export function Plan({
               <i
                 // biome-ignore lint/suspicious/noArrayIndexKey: one segment per step, in order
                 key={i}
-                className={step.done ? 'on' : i === plan.nextIndex ? 'now' : ''}
+                className={segment(step, i === plan.nextIndex)}
               />
             ))}
           </div>

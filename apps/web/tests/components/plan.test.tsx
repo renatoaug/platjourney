@@ -58,6 +58,13 @@ describe('Plan', () => {
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('50')
     expect(screen.getAllByText('Bônus')).toHaveLength(2)
     expect(document.querySelectorAll('.route-stop.bonus')).toHaveLength(2)
+    // What the session promises is said in words, and an open extra says it does not count.
+    expect(screen.getByText('Meta desta sessão: 2 troféus')).toBeTruthy()
+    expect(screen.getByText('+2 de bônus, se sobrar tempo')).toBeTruthy()
+    expect(document.querySelectorAll('.mission-segs i.bonus')).toHaveLength(2)
+    expect(screen.queryByText(/Não conta para cumprir o roteiro/)).toBeNull()
+    fireEvent.click(document.querySelector('.route-stop.bonus button') as HTMLElement)
+    expect(screen.getByText(/Não conta para cumprir o roteiro/)).toBeTruthy()
   })
 
   test('a finished plan offers a new route and to dismiss it', () => {

@@ -805,13 +805,43 @@
     color: var(--color-fg-tint-muted);
   }
 
-  /* An extra for spare time: quieter than what the session is for, until it is its turn. */
-  .route-stop.bonus.later .route-art {
-    opacity: 0.55;
+  /* An extra for spare time: a dashed frame, like the session's end, and its own tag. */
+  .route-stop.bonus:not(.done) .route-art {
+    border-style: dashed;
   }
 
   .route-stop.bonus.later .route-tag {
-    color: var(--color-fg-subtle);
+    color: var(--color-highlight-warm);
+  }
+
+  /* What the session promises, under its summary. */
+  .plan-goal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin-top: 8px;
+    color: var(--color-fg);
+    font-size: var(--text-sm);
+  }
+
+  .plan-goal span {
+    color: var(--color-highlight-warm);
+  }
+
+  /* The bonus steps' share of the bar: thinner, they do not count toward the route. */
+  .mission-segs i.bonus {
+    flex: 0.5;
+    opacity: 0.5;
+  }
+
+  .route-bonus-note {
+    margin: 0 0 8px;
+    padding: 6px 10px;
+    border: 1px dashed
+      color-mix(in srgb, var(--color-highlight-warm) var(--alpha-strong), transparent);
+    border-radius: var(--radius-control);
+    color: var(--color-highlight-warm);
+    font-size: var(--text-sm);
   }
 
   .route-clock {

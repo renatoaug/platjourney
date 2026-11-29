@@ -53,7 +53,8 @@ function usePlanBar(): SessionPlan | null {
   // biome-ignore lint/correctness/useExhaustiveDependencies: each screen and each return reads it again
   useEffect(() => {
     let live = true
-    api<{ plan: SessionPlan | null }>('/api/plan')
+    // The plan on, whatever its game: one made for a game other than the one being played counts.
+    api<{ plan: SessionPlan | null }>('/api/plan?any=1')
       .then((r) => live && setPlan(planOn(r.plan)))
       // The bar is a shortcut: without it, the screen is whole.
       .catch(() => {})
