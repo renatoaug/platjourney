@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.110.5](https://github.com/renatoaug/platjourney/compare/v0.110.4...v0.110.5) (2026-11-29)
+
+### Bug Fixes
+
+* **ai:** link the game map when the question is about a trophy it has spots for ([#259](https://github.com/renatoaug/platjourney/issues/259)) ([22cf60e](https://github.com/renatoaug/platjourney/commit/22cf60e639d595c282b6bdea298b8d30c5e7835e))
+
 ## [0.110.4](https://github.com/renatoaug/platjourney/compare/v0.110.3...v0.110.4) (2026-11-28)
 
 ### Bug Fixes
