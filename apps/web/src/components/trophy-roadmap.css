@@ -1445,12 +1445,6 @@
     padding: 6px 0 0;
   }
 
-  .roadmap-context-note {
-    color: var(--color-fg-muted);
-    font-size: var(--text-base);
-    line-height: var(--leading-body);
-  }
-
   .roadmap-facts {
     padding: 0 32px 24px;
   }
@@ -1865,6 +1859,19 @@
   }
 
   @media (max-width: 760px) {
+    /* On a phone the card runs from edge to edge, past the page's side margins (as wide as
+       .content's padding): no corners and no outline, only the gold line above it. */
+    .roadmap-expedition {
+      margin-right: -22px;
+      margin-left: -22px;
+      /* It is the last thing on the page: its background runs on under the tab bar (the page's
+         30px and .content's 85px below it), so no empty band of page shows after it. */
+      margin-bottom: -115px;
+      padding-bottom: 115px;
+      border-radius: 0;
+      box-shadow: 0 -1px 0 color-mix(in srgb, var(--color-trophy-gold) 22%, transparent);
+    }
+
     .roadmap-intro {
       align-items: flex-start;
       flex-direction: column;
@@ -2404,6 +2411,13 @@
   @media (prefers-reduced-motion: reduce) {
     .jroute-stop.is-next .jroute-node {
       animation: none;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .roadmap-expedition {
+      margin-right: -16px;
+      margin-left: -16px;
     }
   }
 }

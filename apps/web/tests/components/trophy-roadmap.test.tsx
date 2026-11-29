@@ -208,7 +208,7 @@ test('zero counter remains visible, unavailable counters are not invented and em
   expect(
     screen.getByRole('progressbar', { name: 'Progresso do troféu na PSN: 0 / 10' }),
   ).toBeTruthy()
-  expect(container.textContent).toContain('não têm uma correspondência única')
+  expect(container.textContent).not.toContain('não têm uma correspondência única')
   unmount()
   renderApp(<TrophyRoadmap game={{ ...game, trophies: [] }} />)
   expect(screen.getByText(/Os troféus ainda não estão disponíveis/)).toBeTruthy()
@@ -854,7 +854,7 @@ test('undated achievements remain explicit and start preview discards personal c
   expect(container.querySelector('.roadmap-route > li:first-child')?.textContent).toContain(
     'Data indisponível',
   )
-  expect(container.querySelector('.roadmap-past')?.textContent).toContain(
+  expect(container.querySelector('.roadmap-past')?.textContent).not.toContain(
     'sem ordem cronológica conhecida',
   )
   expect(container.querySelector('.roadmap-past time')).toBeNull()
