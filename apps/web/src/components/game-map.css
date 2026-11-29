@@ -530,9 +530,10 @@
      .content's padding), and down to the tab bar. */
   @media (max-width: 760px) {
     .game-map {
-      /* From under the page's title to the bottom of the screen, behind the tab bar: the
-         page's own bottom margin (30px and .content's 85px) goes, so nothing shows below. */
-      height: calc(100dvh - 150px);
+      /* From where it starts (measured: the header is taller in the iPhone app) to the bottom
+         of the screen, behind the tab bar: the page's own bottom margin (30px and .content's
+         85px) goes, so nothing shows below. */
+      height: calc(100dvh - var(--map-top, 150px));
       min-height: 420px;
       margin-right: -22px;
       margin-bottom: -115px;
@@ -541,9 +542,11 @@
       border-radius: 0;
     }
 
+    /* The bar stands a little taller than --bottom-bar (its icons reach into that space), so the
+       gap above it is wider than the one at the sides. */
     .game-map-panel,
     .game-map-spot.card {
-      bottom: calc(var(--bottom-bar, 0px) + 12px);
+      bottom: calc(var(--bottom-bar, 0px) + 28px);
     }
   }
 

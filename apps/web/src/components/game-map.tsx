@@ -1,6 +1,15 @@
 /** A game's interactive map: what there is to collect and where, over the game's own map. The
  * map engine loads only with this page (game-map-canvas.tsx); the points come from the server. */
-import { type CSSProperties, lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import {
+  type CSSProperties,
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useApp } from '../app/app-state'
 import { defineMessages, getLocale, Language, useMessages } from '../i18n/i18n'
 import { api } from '../lib/api'
@@ -203,9 +212,27 @@ export function GameMap({ game }: { game: string }) {
   return <GameMapView game={game} map={loaded.map} />
 }
 
+/** Where the map starts down the page, kept in --map-top: on a phone it runs from there to the
+ * bottom of the screen, and the header above it is taller in the iPhone app (the safe area) than
+ * in a browser, so a fixed guess would push the panel under the tab bar. */
+function useMapTop() {
+  const ref = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () =>
+      el.style.setProperty('--map-top', `${el.getBoundingClientRect().top + window.scrollY}px`)
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
+  return ref
+}
+
 /** The map with its panel and the card of the chosen spot; takes the data as it is. */
 export function GameMapView({ game, map }: { game: string; map: GameMapData }) {
   const t = useMessages(messages)
+  const top = useMapTop()
   const signedIn = useApp().me.visitor !== true
   const { done, toggle } = useCollected(game, signedIn)
   // The one category the panel shows alone; null shows all of them.
@@ -265,7 +292,7 @@ export function GameMapView({ game, map }: { game: string; map: GameMapData }) {
   const point = map.points.find((p) => p.id === selected) ?? null
   const category = point ? map.categories.find((c) => c.id === point.category) : undefined
   return (
-    <section className={`game-map is-${map.background}`} aria-label={t('title')}>
+    <section ref={top} className={`game-map is-${map.background}`} aria-label={t('title')}>
       <Suspense fallback={<div className="game-map-canvas" aria-busy="true" />}>
         <MapCanvas
           game={game}
