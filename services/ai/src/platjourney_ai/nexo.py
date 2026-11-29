@@ -4,6 +4,7 @@ notice asks for, and the call that answers."""
 import itertools
 import logging
 import re
+from collections.abc import Sequence
 from datetime import date, timedelta
 from typing import Any, Literal, cast
 
@@ -834,6 +835,7 @@ def map_note(game_map: MapSummary | None) -> str:
     return (
         f'\n\nMapa interativo do jogo no app, com a posição de cada um: {lines}.'
         ' Quando a pergunta for onde ficam colecionáveis, locais ou atividades dessas categorias,'
+        ' ou como fazer o troféu de uma delas,'
         ' responda com um resumo curto (quantos são, quantos o troféu pede, a dica que mais ajuda)'
         f' e termine com {MAP_MARK} sozinho na última linha, sem mais nada; o app troca pelo link'
         ' do mapa. Não liste os locais um por um. Em qualquer outra pergunta, não fale do mapa.'
@@ -844,10 +846,17 @@ def map_note(game_map: MapSummary | None) -> str:
 _MAP_MARK = re.compile(r'[ \t]*\[(?:mapa|map)\][ \t]*', re.I)
 
 
-def map_link(text: str, game_map: MapSummary | None, locale: str) -> str:
+def map_link(text: str, game_map: MapSummary | None, locale: str, focus: Sequence[str] = ()) -> str:
     """The mark becomes the link to the game's map, always at the very end (after the source line);
-    without a map, it goes."""
-    if not _MAP_MARK.search(text):
+    without a map, it goes. A question about a trophy the map has spots for gets the link even when
+    the model left the mark out."""
+    asked = {t.lower() for t in focus}
+    on_map = (
+        any(c.trophy and c.trophy.lower() in asked for c in game_map.categories)
+        if game_map
+        else False
+    )
+    if not _MAP_MARK.search(text) and not on_map:
         return text
     body = re.sub(r'\n{3,}', '\n\n', _MAP_MARK.sub('', text)).strip()
     if not game_map:
@@ -1062,7 +1071,8 @@ async def reply(
     game_map: MapSummary | None = None,
 ) -> str:
     answer = await _reply(text, ctx, history, locale, resume, player, hook, game_map)
-    return map_link(answer, game_map, ctx.locale if ctx else locale)
+    focus = mentioned_trophies(text, ctx) if ctx else []
+    return map_link(answer, game_map, ctx.locale if ctx else locale, focus)
 
 
 async def _reply(
