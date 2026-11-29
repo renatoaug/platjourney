@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.110.6](https://github.com/renatoaug/platjourney/compare/v0.110.5...v0.110.6) (2026-11-29)
+
+### Bug Fixes
+
+* **ai:** a short follow-up keeps the chat topic over a notice and searches with the names the last answer gave ([#260](https://github.com/renatoaug/platjourney/issues/260)) ([12e283a](https://github.com/renatoaug/platjourney/commit/12e283a9d0bc095a55232c27513d8f557381a41c))
+
 ## [0.110.5](https://github.com/renatoaug/platjourney/compare/v0.110.4...v0.110.5) (2026-11-29)
 
 ### Bug Fixes
