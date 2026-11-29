@@ -849,6 +849,13 @@ test('plans are read, discarded and made for 15 to 600 minutes', async () => {
   const discard = spyOn(planner, 'discardPlan').mockResolvedValue(null)
   const make = spyOn(planner, 'planSession').mockResolvedValue({ minutes: 60 } as never)
   expect((await send('GET', '/api/plan')).body).toEqual({ plan: null })
+  // The bar asks for the plan on, whatever its game: the stored plan's own list is looked up.
+  const stored = spyOn(plans, 'activePlan').mockResolvedValue({
+    npCommunicationId: 'NPWR_OTHER',
+  } as never)
+  await send('GET', '/api/plan?any=1')
+  expect(stored).toHaveBeenCalledTimes(1)
+  stored.mockRestore()
   expect((await send('DELETE', '/api/plan')).status).toBe(409)
   expect(discard).not.toHaveBeenCalled()
   read.mockResolvedValue({ minutes: 60 } as never)

@@ -290,6 +290,7 @@ export type Target =
   | 'PlanBar'
   | 'PlanBarView'
   | 'PlanCard'
+  | 'PlanGoal'
   | 'PlanPicker'
   | 'PlanReasonAsk'
   | 'PlanSkeleton'

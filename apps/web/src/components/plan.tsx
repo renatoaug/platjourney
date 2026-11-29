@@ -43,6 +43,7 @@ const messages = defineMessages({
       after: 'Depois do passo {step}',
       short: 'Passo {step}',
       free: 'Livre',
+      bonus: 'Bônus',
       trick: 'Macete',
     },
     sectionLabel: 'Roteiro da sessão',
@@ -55,6 +56,14 @@ const messages = defineMessages({
     inviteTitle: 'Vai jogar agora? Eu monto o caminho.',
     inviteLead:
       'Você diz quanto tempo tem; o Nexo escolhe os troféus que cabem e a ordem para pegá-los. Vale só para esta sessão.',
+    goal: {
+      one: 'Meta desta sessão: {count} troféu',
+      other: 'Meta desta sessão: {count} troféus',
+    },
+    bonusMore: '+{count} de bônus, se sobrar tempo',
+    bonusNote: 'Bônus: só se sobrar tempo. Não conta para cumprir o roteiro.',
+    partialNote: 'Este troféu pede mais do que esta sessão. A meta de hoje é avançar nele.',
+    goalPartial: 'Meta desta sessão: avançar neste troféu',
     headingDone: 'Roteiro cumprido.',
     headingExpired: 'Sessão encerrada: {done} de {total} troféus.',
     headingActive: 'Siga na ordem · {done} de {total}',
@@ -104,6 +113,7 @@ const messages = defineMessages({
       after: 'After step {step}',
       short: 'Step {step}',
       free: 'Any time',
+      bonus: 'Bonus',
       trick: 'Trick',
     },
     sectionLabel: 'Session route',
@@ -116,6 +126,14 @@ const messages = defineMessages({
     inviteTitle: 'Playing now? I’ll map the way.',
     inviteLead:
       'Tell me how much time you have; Nexo picks the trophies that fit and the order to get them. Good for this session only.',
+    goal: {
+      one: "This session's goal: {count} trophy",
+      other: "This session's goal: {count} trophies",
+    },
+    bonusMore: '+{count} as a bonus, if time is left',
+    bonusNote: 'Bonus: only if time is left. It does not count toward the route.',
+    partialNote: "This trophy takes more than this session. Today's goal is to move it forward.",
+    goalPartial: "This session's goal: move this trophy forward",
     headingDone: 'Route complete.',
     headingExpired: 'Session over: {done} of {total} trophies.',
     headingActive: 'Follow the order · {done} of {total}',
@@ -165,6 +183,10 @@ interface PlanStep {
   trick: string | null
   // Can be done at any point of the session (a grind, a purchase).
   flexible: boolean
+  // false for an extra, done only if time is left; absent on older plans, where every step counts.
+  core?: boolean
+  // Longer than the session itself: the goal is to move it forward, not to see it pop.
+  partial?: boolean
   done: boolean
   startsAt: number
   iconUrl: string | null
@@ -189,6 +211,9 @@ export interface SessionPlan {
   /** A plan a connected assistant made in its chat: which one. */
   assistant?: AssistantKey | null
   doneCount: number
+  // The steps the session is for and how many are done: the route is done by these.
+  coreCount?: number
+  coreDone?: number
   status: 'active' | 'done' | 'expired'
   // The step to play now, or -1 when nothing is left.
   nextIndex: number
@@ -258,6 +283,7 @@ function PlanPicker({
 function stepLabel(t: Translator<typeof messages>, s: PlanStep, i: number, state: string) {
   if (s.done) return t('step.done')
   if (state === 'next') return t('step.now')
+  if (s.core === false) return t('step.bonus')
   if (s.flexible) return t('step.anytime')
   return t('step.after', { step: i })
 }
@@ -283,9 +309,11 @@ function Route({ plan }: { plan: SessionPlan }) {
       ? t('step.done')
       : i === next
         ? t('step.now')
-        : step.flexible
-          ? t('step.free')
-          : t('step.short', { step: i + 1 })
+        : step.core === false
+          ? t('step.bonus')
+          : step.flexible
+            ? t('step.free')
+            : t('step.short', { step: i + 1 })
   // The stop open below stays in view on a track that scrolls sideways.
   const track = useRef<HTMLDivElement>(null)
   // biome-ignore lint/correctness/useExhaustiveDependencies: `open` is the trigger: the stop it presses
@@ -309,7 +337,7 @@ function Route({ plan }: { plan: SessionPlan }) {
             <li
               // biome-ignore lint/suspicious/noArrayIndexKey: the route's order is fixed; a trophy can repeat
               key={`${step.trophy}-${i}`}
-              className={`route-stop ${state(i)}${step.flexible ? ' flexible' : ''}`}
+              className={`route-stop ${state(i)}${step.flexible ? ' flexible' : ''}${step.core === false ? ' bonus' : ''}`}
               style={{ '--i': i } as CSSProperties}
             >
               <button
@@ -364,6 +392,8 @@ function Route({ plan }: { plan: SessionPlan }) {
             </header>
             <h3>{trophyName({ name: s.trophy, nameEn: s.nameEn })}</h3>
             {trophyDetail(s) && <p className="route-detail">{trophyDetail(s)}</p>}
+            {s.core === false && !s.done && <p className="route-bonus-note">{t('bonusNote')}</p>}
+            {s.partial && !s.done && <p className="route-bonus-note">{t('partialNote')}</p>}
             <Markdown text={s.how} />
             {s.trick && (
               <div className="plan-trick">
@@ -531,11 +561,43 @@ function PlanReasonAsk({ ask }: { ask?: ReasonAskProps }) {
   )
 }
 
+/** How full the bar is: by what the session is for, like the heading. */
+function routeProgress(plan: SessionPlan) {
+  const total = plan.coreCount ?? plan.steps.length
+  if (!total) return 0
+  return Math.min(100, Math.round(((plan.coreDone ?? plan.doneCount) / total) * 100))
+}
+
+/** One step's segment of the bar: done, the one to play now, and thinner when it is an extra. */
+const segment = (step: PlanStep, now: boolean) =>
+  `${step.done ? 'on' : now ? 'now' : ''}${step.core === false ? ' bonus' : ''}`
+
+/** What the session promises, apart from what is only for spare time; nothing without extras. */
+function PlanGoal({ plan }: { plan: SessionPlan }) {
+  const t = useMessages(messages)
+  const bonus = plan.steps.filter((s) => s.core === false).length
+  // A goal longer than the session is said as progress: the trophy is not promised to pop.
+  const partial = plan.steps.some((s) => s.partial && !s.done)
+  if (!bonus && !partial) return null
+  return (
+    <p className="plan-goal">
+      <b>
+        {partial
+          ? t('goalPartial')
+          : t('goal', { count: plan.coreCount ?? plan.steps.length - bonus })}
+      </b>{' '}
+      {bonus > 0 && <span>{t('bonusMore', { count: bonus })}</span>}
+    </p>
+  )
+}
+
 function planHeading(t: Translator<typeof messages>, plan: SessionPlan) {
-  const total = plan.steps.length
+  // Counted by what the session is for: the extras are for spare time.
+  const total = plan.coreCount ?? plan.steps.length
+  const done = plan.coreDone ?? plan.doneCount
   if (plan.status === 'done') return t('headingDone')
-  if (plan.status === 'expired') return t('headingExpired', { done: plan.doneCount, total })
-  return t('headingActive', { done: plan.doneCount, total })
+  if (plan.status === 'expired') return t('headingExpired', { done, total })
+  return t('headingActive', { done, total })
 }
 
 /** Under the heading: until when an active route holds, or when a closed one was made; and the
@@ -631,8 +693,7 @@ export function Plan({
         {readOnly && <DemoNote />}
       </>,
     )
-  const total = plan.steps.length
-  const progress = total ? Math.round((plan.doneCount / total) * 100) : 0
+  const progress = routeProgress(plan)
   const closed = plan.status !== 'active'
   const heading = planHeading(t, plan)
   const sub = planSub(t, plan)
@@ -652,6 +713,7 @@ export function Plan({
         <div className="mission-goal">
           <h2>{heading}</h2>
           <p>{plainText(plan.summary)}</p>
+          <PlanGoal plan={plan} />
         </div>
         <div className="mission-meter">
           <div
@@ -666,7 +728,7 @@ export function Plan({
               <i
                 // biome-ignore lint/suspicious/noArrayIndexKey: one segment per step, in order
                 key={i}
-                className={step.done ? 'on' : i === plan.nextIndex ? 'now' : ''}
+                className={segment(step, i === plan.nextIndex)}
               />
             ))}
           </div>

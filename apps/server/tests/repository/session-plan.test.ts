@@ -6,6 +6,7 @@ import {
   activePlan,
   activePlans,
   closePlan,
+  planHistory,
   savePlan,
   setPlanReason,
 } from '../../src/repository/session-plan.ts'
@@ -113,4 +114,50 @@ test('a plan saved with a doubled game id is read as the game it means', async (
     steps: [],
   })
   expect((await activePlan('user:u1'))?.game).toBe('game:152242')
+})
+
+test("the history of a list's plans counts each trophy and names what the player left undone", async () => {
+  const query = spyOn(db, 'q')
+    // Every player's closed plans of the list.
+    .mockResolvedValueOnce([
+      {
+        steps: [
+          { trophy: 'A', done: true },
+          { trophy: 'B', done: false },
+        ],
+      },
+      {
+        steps: [
+          { trophy: 'A', done: false },
+          { trophy: 'B', done: false },
+        ],
+      },
+      { steps: [{ trophy: 'C', done: true }] },
+    ] as never)
+    // This player's latest ones: B was left twice, A was earned in the end.
+    .mockResolvedValueOnce([
+      {
+        steps: [
+          { trophy: 'A', done: true },
+          { trophy: 'B', done: false },
+        ],
+      },
+      {
+        steps: [
+          { trophy: 'A', done: false },
+          { trophy: 'B', done: false },
+        ],
+      },
+    ] as never)
+  expect(await planHistory('user:u1', 'NPWR1')).toEqual({
+    outcomes: [
+      { trophy: 'A', offered: 2, done: 1 },
+      { trophy: 'B', offered: 2, done: 0 },
+      { trophy: 'C', offered: 1, done: 1 },
+    ],
+    missed: ['B'],
+  })
+  // A plan replaced by another never had its sitting: only the closed ones are read.
+  expect(String(query.mock.calls[0][0])).toContain("status IN ['expired', 'ended', 'dismissed']")
+  expect(query.mock.calls[0][1]).toEqual({ np: 'NPWR1' })
 })
