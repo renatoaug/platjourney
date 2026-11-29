@@ -67,6 +67,17 @@ describe('Plan', () => {
     expect(screen.getByText(/Não conta para cumprir o roteiro/)).toBeTruthy()
   })
 
+  test('a goal longer than the session is said as progress, not as a trophy that will pop', () => {
+    show({
+      plan: {
+        ...samplePlan,
+        steps: samplePlan.steps.map((s, i) => (i === 1 ? { ...s, partial: true } : s)),
+      },
+    })
+    expect(screen.getByText('Meta desta sessão: avançar neste troféu')).toBeTruthy()
+    expect(screen.getByText(/A meta de hoje é avançar nele/)).toBeTruthy()
+  })
+
   test('a finished plan offers a new route and to dismiss it', () => {
     show({
       plan: {

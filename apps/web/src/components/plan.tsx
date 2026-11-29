@@ -62,6 +62,8 @@ const messages = defineMessages({
     },
     bonusMore: '+{count} de bônus, se sobrar tempo',
     bonusNote: 'Bônus: só se sobrar tempo. Não conta para cumprir o roteiro.',
+    partialNote: 'Este troféu pede mais do que esta sessão. A meta de hoje é avançar nele.',
+    goalPartial: 'Meta desta sessão: avançar neste troféu',
     headingDone: 'Roteiro cumprido.',
     headingExpired: 'Sessão encerrada: {done} de {total} troféus.',
     headingActive: 'Siga na ordem · {done} de {total}',
@@ -130,6 +132,8 @@ const messages = defineMessages({
     },
     bonusMore: '+{count} as a bonus, if time is left',
     bonusNote: 'Bonus: only if time is left. It does not count toward the route.',
+    partialNote: "This trophy takes more than this session. Today's goal is to move it forward.",
+    goalPartial: "This session's goal: move this trophy forward",
     headingDone: 'Route complete.',
     headingExpired: 'Session over: {done} of {total} trophies.',
     headingActive: 'Follow the order · {done} of {total}',
@@ -181,6 +185,8 @@ interface PlanStep {
   flexible: boolean
   // false for an extra, done only if time is left; absent on older plans, where every step counts.
   core?: boolean
+  // Longer than the session itself: the goal is to move it forward, not to see it pop.
+  partial?: boolean
   done: boolean
   startsAt: number
   iconUrl: string | null
@@ -387,6 +393,7 @@ function Route({ plan }: { plan: SessionPlan }) {
             <h3>{trophyName({ name: s.trophy, nameEn: s.nameEn })}</h3>
             {trophyDetail(s) && <p className="route-detail">{trophyDetail(s)}</p>}
             {s.core === false && !s.done && <p className="route-bonus-note">{t('bonusNote')}</p>}
+            {s.partial && !s.done && <p className="route-bonus-note">{t('partialNote')}</p>}
             <Markdown text={s.how} />
             {s.trick && (
               <div className="plan-trick">
@@ -569,11 +576,17 @@ const segment = (step: PlanStep, now: boolean) =>
 function PlanGoal({ plan }: { plan: SessionPlan }) {
   const t = useMessages(messages)
   const bonus = plan.steps.filter((s) => s.core === false).length
-  if (!bonus) return null
+  // A goal longer than the session is said as progress: the trophy is not promised to pop.
+  const partial = plan.steps.some((s) => s.partial && !s.done)
+  if (!bonus && !partial) return null
   return (
     <p className="plan-goal">
-      <b>{t('goal', { count: plan.coreCount ?? plan.steps.length - bonus })}</b>{' '}
-      <span>{t('bonusMore', { count: bonus })}</span>
+      <b>
+        {partial
+          ? t('goalPartial')
+          : t('goal', { count: plan.coreCount ?? plan.steps.length - bonus })}
+      </b>{' '}
+      {bonus > 0 && <span>{t('bonusMore', { count: bonus })}</span>}
     </p>
   )
 }

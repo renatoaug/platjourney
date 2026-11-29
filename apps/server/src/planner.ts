@@ -48,6 +48,9 @@ export interface PlanStep {
   // false for an extra, done only if time is left; the others are what the session is for, and the
   // plan is done when they are. Absent (older plans, an assistant's) means it counts.
   core?: boolean
+  // true when the step alone takes longer than the session: the goal is to move its trophy
+  // forward, and the plan does not promise it pops.
+  partial?: boolean
   // The trophy's id on the plan's PSN list, to check it later without PSN; absent on old plans.
   trophyId?: number | null
   // Earned by the time the plan ended; false while it is on screen.
@@ -217,8 +220,9 @@ const CORE_SHARE = 0.6
 const SHORT_SESSION = 30
 
 /** Keeps as the core the first steps that fit what a session can promise (one step in a short
- * session, three at most, within 60% of the time; the first always counts); what the model marked
- * beyond that becomes an extra. */
+ * session, three at most, within 60% of the time); what the model marked beyond that becomes an
+ * extra. The first step always counts, since a session needs a goal; when it alone is longer than
+ * the session, it is marked `partial`: the goal is to move it forward, not to see it pop. */
 export function shapeCore(steps: PlanStep[], minutes: number): PlanStep[] {
   const most = minutes <= SHORT_SESSION ? 1 : CORE_STEPS
   let kept = 0
@@ -230,7 +234,7 @@ export function shapeCore(steps: PlanStep[], minutes: number): PlanStep[] {
     if (closed) return { ...s, core: false }
     kept++
     used += s.minutes
-    return s
+    return s.minutes > minutes ? { ...s, partial: true } : s
   })
 }
 
@@ -299,7 +303,17 @@ async function lastPlayedOn(user: string, plan: SessionPlan): Promise<string | n
 // The steps with whether each was earned: from the trophies just read when they are this game's,
 // otherwise from the earned trophies the last sync stored.
 async function ticked(user: User, plan: SessionPlan, ctx?: GameContext): Promise<PlanStep[]> {
-  const strip = ({ trophy, trophyId, minutes, how, why, trick, flexible, core }: PlanStep) => ({
+  const strip = ({
+    trophy,
+    trophyId,
+    minutes,
+    how,
+    why,
+    trick,
+    flexible,
+    core,
+    partial,
+  }: PlanStep) => ({
     trophy,
     trophyId: trophyId ?? null,
     minutes,
@@ -308,6 +322,7 @@ async function ticked(user: User, plan: SessionPlan, ctx?: GameContext): Promise
     trick,
     flexible,
     ...(core === false ? { core } : {}),
+    ...(partial ? { partial } : {}),
   })
   if (ctx?.game.id === plan.game)
     return view(plan, ctx).steps.map((s) => ({ ...strip(s), done: s.done }))

@@ -216,6 +216,15 @@ test('the core is held to what a session can promise, whatever the model marked'
   // The first step always counts, and a short session promises one.
   expect(marks(shapeCore([step('A', 100), step('B', 10)], 120))).toEqual([true, false])
   expect(marks(shapeCore([step('A', 10), step('B', 10)], 30))).toEqual([true, false])
+  // A first step longer than the session itself (40 minutes asked for 30) is still the goal, but
+  // as progress: the plan does not promise the trophy pops. One that fits is promised whole.
+  const long = shapeCore([step('A', 40), step('B', 10)], 30)
+  expect(long.map((s) => [s.core !== false, s.partial === true])).toEqual([
+    [true, true],
+    [false, false],
+  ])
+  expect(shapeCore([step('A', 30)], 30)[0].partial).toBeUndefined()
+  expect(shapeCore([step('A', 100), step('B', 10)], 120)[0].partial).toBeUndefined()
   // What the model already left as an extra stays one, after the core.
   const mixed = [{ ...step('X', 10), core: false }, step('A', 10)]
   expect(shapeCore(mixed, 120).map((s) => [s.trophy, s.core !== false])).toEqual([
