@@ -825,6 +825,28 @@ def test_a_short_follow_up_searches_with_the_last_question() -> None:
     assert nexo.search_query(long, history) == long
 
 
+def test_a_short_follow_up_searches_with_the_names_nexo_just_gave() -> None:
+    # The Shadow Warrior 3 case: "E os orbes?" after an answer naming the next chapter.
+    history = [
+        nexo.Turn(role='user', content='Eu já fiz esse capítulo, próximo dps dele'),
+        nexo.Turn(
+            role='assistant',
+            content='O próximo é **Lanchinho da Meia-noite**. Ao concluir, cai **Do avesso**.',
+        ),
+        # A notice that arrived after it is not what the player follows up on.
+        nexo.Turn(role='assistant', content='(Aviso automático) 🏆 **Passagem radical**'),
+    ]
+    assert nexo.search_query('E os orbes?????', history) == (
+        'Eu já fiz esse capítulo, próximo dps dele '
+        'Lanchinho da Meia-noite Do avesso E os orbes?????'
+    )
+
+
+def test_a_follow_up_keeps_the_chat_topic_over_a_notice_that_came_after() -> None:
+    assert 'mesmo que um "(Aviso automático)" tenha chegado depois' in nexo.SYSTEM
+    assert 'os colecionáveis, os passos ou os capítulos desse troféu' in nexo.CLOSING
+
+
 def test_the_rules_hold_back_filler_and_unsourced_advice() -> None:
     assert 'não cite o que o jogador já conquistou' in nexo.SYSTEM
     assert 'nem conselho que pareça óbvio' in nexo.SYSTEM
