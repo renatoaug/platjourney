@@ -123,4 +123,7 @@ export const config = {
   // Or the address the maps are published at (https://maps.example.com, the same layout): map.json
   // is read from there and the tiles load straight from it. Takes the place of MAP_DATA_DIR.
   mapsUrl: (process.env.MAP_BASE_URL ?? '').replace(/\/+$/, '') || null,
+  // Players' comments under a trophy. Off unless set to 1: the section is hidden and the API
+  // turns them away, so they open only once moderation is in place.
+  trophyComments: process.env.TROPHY_COMMENTS === '1',
 }

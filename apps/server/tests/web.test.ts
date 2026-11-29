@@ -194,6 +194,7 @@ test('register and login sign in, start watching and set the cookie', async () =
       onlineId: 'Kratos',
       avatarUrl: null,
       telegramLinked: true,
+      trophyComments: false,
       includeDlcProgress: false,
       revealedTrophyGames: [],
       psPlus: 'none',
