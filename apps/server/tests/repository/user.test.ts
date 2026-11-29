@@ -109,7 +109,7 @@ test('wiping deletes every personal table and resets the profile fields', async 
   const q = spyOn(db, 'q').mockResolvedValue(undefined)
   await wipeUserData('user:u1')
   const sqls = q.mock.calls.map(([sql]) => sql)
-  expect(sqls.slice(0, 13)).toEqual(
+  expect(sqls.slice(0, 14)).toEqual(
     [
       'title',
       'interest',
@@ -124,12 +124,17 @@ test('wiping deletes every personal table and resets the profile fields', async 
       'medal',
       'reaction',
       'map_collected',
+      'trophy_comment_report',
     ].map((t) => `DELETE ${t} WHERE user = $user`),
   )
+  // The player's trophy comments, with the reports others made on them.
+  expect(sqls[14]).toBe(
+    'DELETE trophy_comment_report WHERE comment.user = $user; DELETE trophy_comment WHERE user = $user',
+  )
   // The community: whom the player follows and who follows them.
-  expect(sqls[13]).toBe('DELETE follow WHERE user = $user OR target = $user')
-  expect(sqls[14]).toContain('goal_targets = {}')
-  expect(q.mock.calls.map(([, vars]) => vars)).toEqual(Array(15).fill({ user }))
+  expect(sqls[15]).toBe('DELETE follow WHERE user = $user OR target = $user')
+  expect(sqls[16]).toContain('goal_targets = {}')
+  expect(q.mock.calls.map(([, vars]) => vars)).toEqual(Array(17).fill({ user }))
 })
 
 test('deleting a user removes its record', async () => {

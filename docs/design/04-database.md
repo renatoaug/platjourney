@@ -37,6 +37,9 @@ erDiagram
     user ||--o{ follow : "follows"
     user ||--o{ follow : "is followed by"
     user ||--o{ reaction : "reacts"
+    user ||--o{ trophy_comment : "wrote"
+    trophy_comment ||--o{ trophy_comment_report : "reported in"
+    user ||--o{ trophy_comment_report : "reported"
     user ||--o{ medal : "earned medals"
     user ||--o{ playtime : "played"
     game ||--o{ playtime : "for"
@@ -141,6 +144,23 @@ erDiagram
         user record(user) FK
         event string
         kind string
+        created_at datetime
+    }
+    trophy_comment {
+        id record(trophy_comment) PK
+        user record(user) FK
+        np_communication_id string
+        trophy_id int
+        text string
+        hidden bool
+        hidden_by option(string)
+        created_at datetime
+        updated_at datetime
+    }
+    trophy_comment_report {
+        id record(trophy_comment_report) PK
+        comment record(trophy_comment) FK
+        user record(user) FK
         created_at datetime
     }
     medal {
@@ -547,6 +567,8 @@ erDiagram
 | `trophy_rarity` | trophy on a PSN list | `np_communication_id, trophy_id` | Its share of players on PSN (`earned_rate`, in %), with its grade and names, from the last list a player who owns the game opened (a catalog list has no rates); kept at most every six hours per list by `keepRarities` (`community.ts`). Shared, not personal. Feeds the community's rare trophies and medals |
 | `follow` | player and a player they follow in the community | `user, target` | Written by `POST /api/community/follow`, only for a player who shows up in the community; deleted with either account |
 | `reaction` | player, feed event and kind | `user, event, kind` | `kind`: `like`, `gg`, `fire`, `wow`, `skull`. `event` is the feed event's stable key (`plat:<user>:<np>`, `rare:<user>:<np>:<trophy>`, `start:<user>:<np>`, `medal:<user>:<kind>`): the feed itself is never stored, it is read from `unlock`, `platinum`, `trophy_rarity` and `medal`. Deleted with the account |
+| `trophy_comment` | comment a player wrote under a trophy | | The trophy is the PSN list (`np_communication_id`) and the trophy's id on it. `text` is 1 to 500 characters, kept apart from the guide, which it never changes. Written by `POST /api/trophy-comments`, at most 10 a day per player; the author deletes their own. `hidden` takes it out of sight: `hidden_by` is `reports` when three players reported it, `team` when the team hid it. Deleted with the account, with the reports on it |
+| `trophy_comment_report` | player reporting a comment | `comment, user` | Written by `POST /api/trophy-comments/report`, never for one's own comment; the third report hides the comment. Deleted with the comment or the reporting player's data |
 | `medal` | player and medal | `user, kind` | `kind`: `rare_hunter` (five trophies under 5% of players), `quick_platinum` (a platinum within seven days of the game's first trophy), `no_day_off` (trophies on seven days in a row), `year_goal` (the year's platinum goal reached). `earned_at` is the trophy or platinum that earned it. Written by the server, at most hourly, the first time it finds one earned; deleted with the account |
 | `playtime` | game played | `user, game` | Seconds and play count from PSN, matched to a catalog game by the store name without its console and edition tags; a name neither the player's trophy lists, the catalog nor IGDB knows is left out, never added as a game |
 | `interest` | game the player wants to platinum | `user, game` | Ordered by `position`, per `year`. `recommended_at`: when Nexo last recommended the game before it was saved, set by the server and never overwritten. `source`: where the player saved it from (`releases`, the home's calendar; `recommendations`, Nexo's picks; `similar`, the lists of similar games; `title`, a game's page; `search`, the add panel), shown under the game on Interests, kept from the first save; none for older saves and Telegram. `next_pick_at`: when Nexo picked it as the next platinum on request (a pick among the interests, kept in `recommendation`), on one interest of the player at a time. `owned_at`: when the player said they already have it ("I have it" on a deal), for a game bought but never started, which PSN does not list yet; it is no longer shown as a deal nor in deal notices |

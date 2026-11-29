@@ -27,6 +27,7 @@ import { HOME_ROUTES } from './routes/home.ts'
 import { INTEREST_ROUTES } from './routes/interests.ts'
 import { PLAN_ROUTES } from './routes/plan.ts'
 import { SHARE_ROUTES } from './routes/share.ts'
+import { TROPHY_COMMENT_ROUTES } from './routes/trophy-comments.ts'
 import { visitorAnswered } from './routes/visitor.ts'
 
 // What a failed request says, whichever route threw it.
@@ -113,6 +114,7 @@ const API_ROUTES: Record<string, ApiHandler> = {
   ...INTEREST_ROUTES,
   ...COMMUNITY_ROUTES,
   ...SHARE_ROUTES,
+  ...TROPHY_COMMENT_ROUTES,
 }
 
 async function api(

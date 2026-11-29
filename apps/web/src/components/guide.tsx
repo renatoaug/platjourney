@@ -27,6 +27,7 @@ import { ExplainAsk } from './nexo-asks'
 import { NexoHero } from './nexo-hero'
 import { nexoHref } from './tip'
 import '../ui/section-tabs.css'
+import { TrophyComments } from './trophy-comments'
 import './guide.css'
 
 const messages = defineMessages({
@@ -443,6 +444,7 @@ function KeyTrophies({ c, g }: { c: GuideGame; g: GuideDetail }) {
                       </p>
                     )}
                     <KeyFoot c={c} trophy={trophy} name={f.item.trophy} />
+                    {c.np && trophy && <TrophyComments np={c.np} trophy={trophy.id} />}
                   </div>
                 </details>
               )
@@ -482,6 +484,7 @@ function KeyTrophies({ c, g }: { c: GuideGame; g: GuideDetail }) {
                       </p>
                       {t.source && <SourceNote text={tr('key.source', { source: t.source })} />}
                       <KeyFoot c={c} trophy={trophy} name={t.trophy} />
+                      {c.np && trophy && <TrophyComments np={c.np} trophy={trophy.id} />}
                     </div>
                   </details>
                 )

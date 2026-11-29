@@ -34,6 +34,7 @@ import { image } from './game-showcase'
 import { JourneyLink } from './journey-link'
 import { TrophyAsks } from './nexo-asks'
 import { nexoHref } from './tip'
+import { TrophyComments } from './trophy-comments'
 import './trophy-roadmap.css'
 import { TrophyMedal } from '../ui/trophy-medal'
 
@@ -48,8 +49,6 @@ const messages = defineMessages({
     mapNote: 'Rota sugerida, não sua localização no jogo.',
     historyMapNote: 'Conquistas confirmadas · próximos objetivos recalculados.',
     undated: 'Data indisponível',
-    undatedNote:
-      'Conquistas sem data aparecem agrupadas após as datadas, sem ordem cronológica conhecida. Datas iguais não informam a ordem entre si.',
     phasePlan: 'Plano da fase',
     tipsCount: { one: 'Ver {count} ponto do roteiro', other: 'Ver os {count} pontos do roteiro' },
     chapters: 'Por capítulo',
@@ -85,7 +84,7 @@ const messages = defineMessages({
     selected: 'Desafio em foco',
     guidance: 'Objetivo',
     map: 'MAPA DA JORNADA',
-    lead: 'Montada a partir do seu progresso na PSN: o que você já conquistou sai da frente, e a rota segue a ordem do guia até a platina.',
+    lead: 'Montada a partir do seu progresso na PSN: uma rota só sua, com o próximo troféu sugerido pelo momento do jogo em que você está.',
     leadPreview:
       'A ordem do guia até a platina. Com o jogo na sua biblioteca, a rota segue o seu progresso na PSN.',
     route: {
@@ -111,13 +110,8 @@ const messages = defineMessages({
       grind: { one: '{count} grind', other: '{count} grinds' },
     },
     count: '{earned} de {total} conquistados',
-    unplacedNote:
-      'Estes troféus não têm uma correspondência única nas fases do guia. Esses marcos seguem a lista PSN, não uma recomendação.',
     platinum: 'A conquista final',
-    platinumNote: 'A platina só aparece concluída quando a PSN confirma sua conquista.',
     dlc: 'Além do jogo base',
-    dlcNote:
-      'Troféus adicionais, separados da rota da platina. Sua preferência de progresso continua valendo no resumo do jogo.',
     earned: 'Conquistado',
     suggestion: 'Sugestão para agora',
     note: 'Como fazer',
@@ -197,8 +191,6 @@ const messages = defineMessages({
     mapNote: 'Suggested route, not your location in the game.',
     historyMapNote: 'Confirmed achievements · next objectives recalculated.',
     undated: 'Date unavailable',
-    undatedNote:
-      'Undated achievements are grouped after dated ones, without a known chronological order. Equal timestamps do not establish order between them.',
     phasePlan: 'Phase plan',
     tipsCount: { one: 'See {count} route point', other: 'See all {count} route points' },
     chapters: 'By chapter',
@@ -234,7 +226,7 @@ const messages = defineMessages({
     selected: 'Challenge in focus',
     guidance: 'Objective',
     map: 'JOURNEY MAP',
-    lead: 'Built from your PSN progress: what you have earned moves out of the way, and the route follows the guide’s order to the platinum.',
+    lead: 'Built from your PSN progress: a route of your own, with the next trophy suggested for where you are in the game.',
     leadPreview:
       'The guide’s order to the platinum. With the game in your library, the route follows your PSN progress.',
     route: {
@@ -260,13 +252,8 @@ const messages = defineMessages({
       grind: { one: '{count} grind', other: '{count} grinds' },
     },
     count: '{earned} of {total} earned',
-    unplacedNote:
-      'These trophies do not have a unique match in the guide phases. These milestones follow the PSN list, not a recommendation.',
     platinum: 'The final achievement',
-    platinumNote: 'Platinum only appears complete when PSN confirms it has been earned.',
     dlc: 'Beyond the base game',
-    dlcNote:
-      'Additional trophies, separate from the platinum route. Your progress preference still applies to the game summary.',
     earned: 'Earned',
     suggestion: 'Suggested for now',
     note: 'How to do it',
@@ -1042,6 +1029,7 @@ function TrophyStep({
       id="roadmap-advice"
     >
       {!hidden && <TrophyAdvice trophy={trophy} game={game} />}
+      {!hidden && game.np && <TrophyComments np={game.np} trophy={trophy.id} />}
     </article>
   )
 }
@@ -1933,9 +1921,6 @@ export function TrophyRoadmap({
                   {t('past', { count: past.length })}
                   <Icon name="chevron-down" />
                 </summary>
-                <p className="roadmap-context-note" hidden={!history.uncertain}>
-                  {t('undatedNote')}
-                </p>
                 <ul>
                   {past.map((trophy) => (
                     <li key={anchor(trophy)}>
@@ -1971,9 +1956,6 @@ export function TrophyRoadmap({
               </details>
             )}
           </div>
-          {stage.kind !== 'phase' && (
-            <p className="roadmap-context-note">{t(`${stage.kind}Note`)}</p>
-          )}
         </>
       )}
     </section>
