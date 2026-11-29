@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.114.0](https://github.com/renatoaug/platjourney/compare/v0.113.1...v0.114.0) (2026-11-29)
+
+### Features
+
+* **ai:** the session plan follows the journey, promises a core and learns from players ([#265](https://github.com/renatoaug/platjourney/issues/265)) ([ff9bd14](https://github.com/renatoaug/platjourney/commit/ff9bd148f26cfa212b41378f1512ac82bfb5e1e9))
+
 ## [0.113.1](https://github.com/renatoaug/platjourney/compare/v0.113.0...v0.113.1) (2026-11-29)
 
 ### Bug Fixes
