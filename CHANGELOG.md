@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.113.1](https://github.com/renatoaug/platjourney/compare/v0.113.0...v0.113.1) (2026-11-29)
+
+### Bug Fixes
+
+* **web:** the map panel sits above the tab bar in the iPhone app ([#264](https://github.com/renatoaug/platjourney/issues/264)) ([ee2a618](https://github.com/renatoaug/platjourney/commit/ee2a618c4ee39999e82e5edcaebeee7a45633d56))
+
 ## [0.113.0](https://github.com/renatoaug/platjourney/compare/v0.112.0...v0.113.0) (2026-11-29)
 
 ### Features
