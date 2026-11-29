@@ -6,7 +6,7 @@ from datetime import date
 from typing import Any
 
 from . import llm, method
-from .schemas import GameContext, PlanHistory, Trophy, shown_progress
+from .schemas import GameContext, PlanHistory, PlanJourney, Trophy, shown_progress
 
 SCHEMA: dict[str, Any] = {
     'type': 'object',
@@ -117,7 +117,14 @@ INSTRUCTIONS = (
     'troféu que quase ninguém fez nos roteiros (menos de um terço) nunca entra no núcleo; só como '
     'bônus, com mais tempo do que você estimaria, ou fica de fora. Um troféu que este jogador não '
     'fez num roteiro anterior não volta ao núcleo, a menos que não reste outro; se voltar, o como '
-    'fazer muda a abordagem. Marque '
+    'fazer muda a abordagem. Quando houver a rota da jornada, ela é a ordem em que o app já sugere '
+    'os próximos troféus a este jogador, do mais próximo ao mais distante: o núcleo sai do começo '
+    'dela, na ordem dela, e o primeiro passo é o primeiro troféu da rota, a menos que ele não '
+    'caiba no tempo ou o histórico mostre que quase ninguém o faz; nunca ponha no núcleo um troféu '
+    'que a rota deixa para depois de outro que ficou de fora. Os bônus podem vir de qualquer '
+    'ponto dela. Quando um troféu traz o tempo real dos jogadores, ele é a base do minutes: mede '
+    'do troféu anterior até este, numa mesma sessão, então nunca estime menos do que ele; se '
+    'poucos o fizeram na mesma sessão, ele costuma pedir mais de uma e só entra como bônus. Marque '
     'flexible=true só nos passos que podem ser feitos em qualquer '
     'momento da sessão (grinds, compras, contadores) e coloque-os onde atrapalham menos. Se um '
     'troféu de grind não cabe inteiro, inclua o avanço parcial e diga a meta da sessão. Explique '
@@ -205,6 +212,30 @@ def context(ctx: GameContext) -> str:
 MIN_OFFERED = 3
 
 
+def journey_lines(ctx: GameContext, journey: PlanJourney | None) -> str:
+    """The journey's say: where the player is, the route from there and the real times of the
+    trophies still missing."""
+    if not journey:
+        return ''
+    missing = {t.name for t in ctx.trophies if not t.earned}
+    at = journey.position
+    route = [name for name in journey.route if name in missing]
+    times = [
+        f'{t.trophy} ~{t.minutes} min ({t.players} jogadores, '
+        f'{round(t.same_sitting * 100)}% na mesma sessão)'
+        for t in journey.times
+        if t.trophy in missing
+    ]
+    lines = [
+        f'Posição do jogador na história: {at.unit} {at.at} de {at.total}.' if at else '',
+        f'Rota da jornada, do mais próximo ao mais distante: {"; ".join(route)}.' if route else '',
+        'Tempo real dos jogadores, do troféu anterior até este: ' + '; '.join(times) + '.'
+        if times
+        else '',
+    ]
+    return ''.join(f'\n{line}' for line in lines if line)
+
+
 def history_lines(ctx: GameContext, history: PlanHistory | None) -> str:
     """How the routes of this game went: per trophy still missing, how many of the routes that had
     it saw it earned, and the ones this player left undone before."""
@@ -233,9 +264,11 @@ def plan_input(
     avoid: list[str] | None = None,
     today: str | None = None,
     history: PlanHistory | None = None,
+    journey: PlanJourney | None = None,
 ) -> str:
     """`avoid` is the route the player asked to replace: its trophies are asked to change.
-    `history` is how the routes of this game went, for everyone and for this player."""
+    `history` is how the routes of this game went, for everyone and for this player; `journey`,
+    the journey's route from where the player is and the trophies' real times."""
     day = today or date.today().isoformat()
     redo = (
         f'\nO jogador pediu outro roteiro. O atual tem: {", ".join(avoid)}. Monte um caminho '
@@ -244,7 +277,8 @@ def plan_input(
         else ''
     )
     return (
-        f'{context(ctx)}\n\n---\nHoje: {day}.{redo}{history_lines(ctx, history)}\n'
+        f'{context(ctx)}\n\n---\nHoje: {day}.{redo}'
+        f'{journey_lines(ctx, journey)}{history_lines(ctx, history)}\n'
         f'Tempo disponível nesta sessão: {js_number(minutes)} minutos.'
     )
 
@@ -254,6 +288,7 @@ async def plan_session(
     minutes: float,
     avoid: list[str] | None = None,
     history: PlanHistory | None = None,
+    journey: PlanJourney | None = None,
 ) -> dict[str, Any]:
     """Base-game trophies come first; the platinum itself is never a step."""
     response = await llm.respond(
@@ -267,6 +302,6 @@ async def plan_session(
                 'strict': True,
             }
         },
-        input=plan_input(ctx, minutes, avoid, history=history),
+        input=plan_input(ctx, minutes, avoid, history=history, journey=journey),
     )
     return json.loads(response.output_text)

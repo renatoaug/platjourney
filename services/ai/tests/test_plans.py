@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from platjourney_ai import llm, planner
 from platjourney_ai.config import settings
 from platjourney_ai.main import app
-from platjourney_ai.schemas import GameContext, PlanHistory
+from platjourney_ai.schemas import GameContext, PlanHistory, PlanJourney
 
 HEADERS = {'x-internal-token': settings.ai_token}
 
@@ -183,14 +183,17 @@ async def test_a_player_in_english_reads_the_plan_in_english(
 
 def test_plan_route(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: list[tuple[GameContext, float, list[str] | None, PlanHistory | None]] = []
+    journeys: list[PlanJourney | None] = []
 
     async def plan_session(
         context: GameContext,
         minutes: float,
         avoid: list[str] | None = None,
         history: PlanHistory | None = None,
+        journey: PlanJourney | None = None,
     ) -> dict[str, Any]:
         seen.append((context, minutes, avoid, history))
+        journeys.append(journey)
         return PLAN
 
     monkeypatch.setattr(planner, 'plan_session', plan_session)
@@ -220,6 +223,11 @@ def test_plan_route(monkeypatch: pytest.MonkeyPatch) -> None:
                 'outcomes': [{'trophy': 'Coletor', 'offered': 5, 'done': 0}],
                 'missed': ['Coletor'],
             },
+            'journey': {
+                'route': ['Coletor'],
+                'position': {'unit': 'mission', 'at': 12, 'total': 35},
+                'times': [{'trophy': 'Coletor', 'minutes': 40, 'players': 6, 'sameSitting': 0.5}],
+            },
         },
         headers=HEADERS,
     )
@@ -227,6 +235,34 @@ def test_plan_route(monkeypatch: pytest.MonkeyPatch) -> None:
     assert history is not None
     assert history.outcomes[0].offered == 5
     assert history.missed == ['Coletor']
+    assert journeys[:2] == [None, None]
+    journey = journeys[2]
+    assert journey is not None
+    assert journey.route == ['Coletor']
+    assert journey.times[0].same_sitting == 0.5
+
+
+def test_the_journey_gives_the_route_the_position_and_the_real_times() -> None:
+    journey = PlanJourney.model_validate(
+        {
+            # One already earned stays out of the route and of the times.
+            'route': ['Coletor', 'Recente', 'Extra'],
+            'position': {'unit': 'mission', 'at': 12, 'total': 35},
+            'times': [
+                {'trophy': 'Coletor', 'minutes': 40, 'players': 6, 'sameSitting': 0.5},
+                {'trophy': 'Recente', 'minutes': 5, 'players': 9, 'sameSitting': 1},
+            ],
+        }
+    )
+    text = planner.plan_input(ctx(), 120, today='2026-10-29', journey=journey)
+    assert 'Posição do jogador na história: mission 12 de 35.' in text
+    assert 'Rota da jornada, do mais próximo ao mais distante: Coletor; Extra.' in text
+    assert 'Coletor ~40 min (6 jogadores, 50% na mesma sessão)' in text
+    assert 'Recente ~5 min' not in text
+    assert text.endswith('Tempo disponível nesta sessão: 120 minutos.')
+    assert 'Rota da jornada' not in planner.plan_input(ctx(), 120, today='2026-10-29')
+    assert 'o primeiro passo é o primeiro troféu da rota' in planner.INSTRUCTIONS
+    assert 'nunca estime menos do que ele' in planner.INSTRUCTIONS
 
 
 def test_the_route_history_names_only_missing_trophies_with_enough_routes() -> None:

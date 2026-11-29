@@ -80,6 +80,33 @@ class PlanHistory(Wire):
     missed: list[str] = []
 
 
+class TrophyTime(Wire):
+    """How long a trophy took the players who earned it: the median minutes after the trophy
+    before it, among those who got both in one sitting, and the share of players that did."""
+
+    trophy: str
+    minutes: int
+    players: int
+    same_sitting: float = 1
+
+
+class PlayerPosition(Wire):
+    """Where the player is along the game, in the guide's steps (mission 12 of 35)."""
+
+    unit: str
+    at: int
+    total: int
+
+
+class PlanJourney(Wire):
+    """What the journey says, for the plan to follow: its route from where the player is, the
+    nearest trophy first, the player's place along the game and the trophies' real times."""
+
+    route: list[str] = []
+    position: PlayerPosition | None = None
+    times: list[TrophyTime] = []
+
+
 class GameContext(Wire):
     """The game a player is on: PSN progress, the trophy list and the researched guide."""
 

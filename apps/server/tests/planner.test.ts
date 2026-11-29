@@ -2,6 +2,7 @@ import './env.ts'
 import { afterEach, expect, mock, spyOn, test } from 'bun:test'
 import * as aiModule from '../src/ai.ts'
 import { currentTag } from '../src/costs.ts'
+import * as planFactsModule from '../src/plan-facts.ts'
 import {
   currentPlan,
   discardPlan,
@@ -175,13 +176,17 @@ test('the extras go after what the session is for, and the routes so far reach t
     ['B', false],
   ])
   expect(ai.mock.calls[0][1]).toMatchObject({ history })
+  // The journey's route travels too: the plan follows it instead of choosing on its own.
+  expect(ai.mock.calls[0][1]).toMatchObject({ journey: { route: ['B'], times: [] } })
   // No closed route of the game yet, or a failed read: the model is asked without it.
   read.mockResolvedValue({ outcomes: [], missed: [] })
   await planSession(user, ctx, 60)
   expect(ai.mock.calls[1][1]).not.toHaveProperty('history')
   read.mockRejectedValue(new Error('db'))
+  spyOn(planFactsModule, 'planFacts').mockRejectedValue(new Error('db'))
   await planSession(user, ctx, 60)
   expect(ai.mock.calls[2][1]).not.toHaveProperty('history')
+  expect(ai.mock.calls[2][1]).not.toHaveProperty('journey')
 })
 
 test('without a game context nothing is ticked off', async () => {

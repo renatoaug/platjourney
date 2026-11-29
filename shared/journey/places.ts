@@ -219,6 +219,32 @@ export function nextPlaced<T extends PlacedTrophy>(
 }
 
 /**
+ * The open trophies as the journey walks them from where the player is: the ones ahead, in the
+ * order they are expected to fall, then the ones left behind. As given when the guide places nothing.
+ */
+export function routeAhead<T extends PlacedTrophy>(
+  open: T[],
+  trophies: T[],
+  guide?: PlacedGuide | null,
+) {
+  if (!usable(guide)) return open
+  const ordered = placedOrder(open, trophies, guide)
+  const at = playerStep(trophies, guide)
+  if (at === undefined || free(guide)) return ordered
+  const ahead = (t: T) => (expectedStep(t, trophies, guide, at) ?? 0) >= at
+  return [...ordered.filter(ahead), ...ordered.filter((t) => !ahead(t))]
+}
+
+/** Where the player is along the game, in the guide's steps; undefined when it cannot be told. */
+export function playerPosition<T extends PlacedTrophy>(trophies: T[], guide?: PlacedGuide | null) {
+  if (!usable(guide) || free(guide)) return undefined
+  const at = playerStep(trophies, guide)
+  return at === undefined
+    ? undefined
+    : { unit: guide.storyline.unit, at, total: guide.storyline.total }
+}
+
+/**
  * When an open trophy falls, for its advice: its place in the guide, where the player is, where it
  * is expected to fall (for a count, at the pace so far; `late` when not before the story ends), and
  * whether it was left behind. Undefined when the guide does not place it.

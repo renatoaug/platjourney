@@ -4,6 +4,7 @@ import { tagged } from './costs.ts'
 import { isDemo } from './demo.ts'
 import { DEFAULT_LOCALE, defineMessages, Language, type Locale, translator } from './i18n.ts'
 import type { GameContext } from './nexo.ts'
+import { planFacts } from './plan-facts.ts'
 import { aroundModel } from './plugins.ts'
 import type { TrophyStatus } from './psn.ts'
 import type { AssistantKey } from './repository/activity.ts'
@@ -136,6 +137,9 @@ export async function planSession(
   const np = ctx.title.npCommunicationId
   const history =
     isDemo(user) || !np ? undefined : await planHistory(user.id, np).catch(() => undefined)
+  // The journey's route and the trophies' real times: the plan sizes the journey to the time asked
+  // instead of choosing on its own.
+  const facts = isDemo(user) ? undefined : await planFacts(ctx).catch(() => undefined)
   const plan = await aroundModel({ user, action: 'plan', game: ctx.game.id }, () =>
     tagged({ user: user.id, buddyName: user.buddy_name, action: 'plan' }, () =>
       ai<Omit<SessionPlan, 'game' | 'gameName' | 'minutes' | 'createdAt'>>('/plans/session', {
@@ -143,6 +147,7 @@ export async function planSession(
         minutes,
         avoid,
         ...(history?.outcomes.length ? { history } : {}),
+        ...(facts ? { journey: facts } : {}),
       }),
     ),
   )
