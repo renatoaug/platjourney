@@ -52,19 +52,61 @@ const map: GameMapData = {
 }
 const game = 'game:52189'
 
-test('the map shows every spot, one category at a time, and only what is left', async () => {
+test('the panel filters by category, hides what is collected and searches the spots', async () => {
   mockApi({ '/api/game-map': map, '/api/game-map/collected': { spots: ['banks-1'] } })
   renderApp(<GameMap game={game} />)
   await screen.findByText('pin cards-1')
   expect(screen.getAllByText(/^pin /)).toHaveLength(3)
-  fireEvent.click(screen.getByRole('button', { name: /Cartas/ }))
-  expect(screen.getAllByText(/^pin /)).toHaveLength(2)
-  fireEvent.click(screen.getByRole('button', { name: /Tudo/ }))
-  await screen.findByText('1 de 3 coletados')
-  fireEvent.click(screen.getByRole('button', { name: /Só o que falta/ }))
-  expect(screen.queryByText('pin banks-1')).toBeNull()
+  await screen.findByText('1 / 3 achados')
+  // The filter opens from the panel; a category tapped shows alone, tapped again shows everything.
+  expect(screen.queryByRole('button', { name: /Cartas/ })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Categorias' }))
+  const all = screen.getByRole('button', { name: /^Tudo/ })
+  const cards = screen.getByRole('button', { name: /Cartas/ })
+  expect(all.getAttribute('aria-pressed')).toBe('true')
+  expect(cards.getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(cards)
+  expect(cards.getAttribute('aria-pressed')).toBe('true')
+  expect(all.getAttribute('aria-pressed')).toBe('false')
+  expect(screen.getAllByText(/^pin /).map((p) => p.textContent)).toEqual([
+    'pin cards-1',
+    'pin cards-2',
+  ])
+  expect(screen.getByText('Cartas: 0 / 2 achados')).toBeTruthy()
+  fireEvent.click(cards)
+  expect(screen.getAllByText(/^pin /)).toHaveLength(3)
   fireEvent.click(screen.getByRole('button', { name: /Bancos/ }))
+  fireEvent.click(all)
+  expect(screen.getAllByText(/^pin /)).toHaveLength(3)
+  // Hiding what is collected is a labeled option of the filter; "show all" brings everything back.
+  fireEvent.click(screen.getByRole('button', { name: 'Esconder o que já coletei' }))
+  expect(screen.queryByText('pin banks-1')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Mostrar tudo' }))
+  expect(screen.getAllByText(/^pin /)).toHaveLength(3)
+  // The search looks through the whole map, even with one category shown alone.
+  fireEvent.click(screen.getByRole('button', { name: /Bancos/ }))
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'cartas' } })
+  expect(screen.getAllByText(/^pin /)).toHaveLength(2)
+  expect(screen.getByRole('button', { name: /^Tudo/ }).getAttribute('aria-pressed')).toBe('true')
+  // The search finds a spot by its name, without case or accents.
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'sammy' } })
+  expect(screen.getAllByText(/^pin /).map((p) => p.textContent)).toEqual(['pin cards-1'])
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'nada disso' } })
   expect(screen.getByText('Nada para mostrar com esses filtros.')).toBeTruthy()
+  expect(screen.getByText('Nada com “nada disso”.')).toBeTruthy()
+  // What matches opens to pick from: a category shows it alone, a spot opens its card.
+  const box = screen.getByRole('combobox')
+  fireEvent.change(box, { target: { value: 'cart' } })
+  const options = screen.getAllByRole('option')
+  expect(options[0].textContent).toContain('Cartas')
+  expect(options[0].textContent).toContain('2 pontos')
+  fireEvent.click(options[0])
+  expect((box as HTMLInputElement).value).toBe('')
+  expect(screen.getByText('Cartas: 0 / 2 achados')).toBeTruthy()
+  fireEvent.change(box, { target: { value: 'flee' } })
+  expect(screen.getByRole('option', { selected: true }).textContent).toContain('Fleeca')
+  fireEvent.keyDown(box, { key: 'Enter' })
+  expect(await screen.findByRole('button', { name: 'Desmarcar' })).toBeTruthy()
 })
 
 test('a chosen spot shows its card in the page language, and marking it goes to the account', async () => {
@@ -108,10 +150,11 @@ test('without an account the marks stay on the device', async () => {
   localStorage.setItem(`pj-map-collected:${game}`, JSON.stringify(['cards-2']))
   const calls = mockApi({ '/api/game-map': map })
   renderApp(<GameMap game={game} />, { value: { me: { ...SAMPLE_ME, visitor: true } } })
-  await screen.findByText('1 de 3 coletados')
+  await screen.findByText('1 / 3 achados')
   fireEvent.click(screen.getByText('pin cards-1'))
   fireEvent.click(screen.getByRole('button', { name: /Marcar como coletado/ }))
-  await screen.findByText('2 de 3 coletados')
+  fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+  await screen.findByText('2 / 3 achados')
   expect(JSON.parse(localStorage.getItem(`pj-map-collected:${game}`) ?? '[]')).toEqual([
     'cards-2',
     'cards-1',
@@ -132,7 +175,7 @@ test('a game without a map says so; a failed map offers to try again', async () 
   await waitFor(() => expect(screen.getAllByText(/^pin /)).toHaveLength(3))
 })
 
-test('the skeleton keeps the map and the filters in place', () => {
+test('the skeleton keeps the map and its panel in place', () => {
   const { container } = renderApp(<GameMapSkeleton />)
-  expect(container.querySelector('.game-map[aria-busy="true"] .game-map-chips')).toBeTruthy()
+  expect(container.querySelector('.game-map[aria-busy="true"] .game-map-panel')).toBeTruthy()
 })

@@ -1,7 +1,7 @@
 /** Nexo floating over every screen, like a chat head: drag it anywhere, it stays where it was left
  * (this browser only), and a tap opens a conversation above the screen, which stays mounted
  * underneath: about the game on screen when there is one, else the latest. It hides on the
- * conversation page itself. When Nexo wrote while the player was away (an answer it owed), it
+ * conversation page itself and over a game's map, whose panel takes the bottom of the screen. When Nexo wrote while the player was away (an answer it owed), it
  * calls for attention: a count, a soft pulse and, once per message, a note beside it with how the
  * message starts. A tap then opens that conversation, and opening it is what clears the call. */
 import {
@@ -252,7 +252,8 @@ export function NexoBubble({ initial }: { initial?: Point }) {
     navigate(href, { state: { journey: location, fresh: news?.latest.content } })
   }
 
-  if (location.pathname === '/nexo') return null
+  if (location.pathname === '/nexo' || new URLSearchParams(location.search).get('view') === 'map')
+    return null
   return (
     <>
       {note && <NexoNote news={note} point={point} onOpen={go} onClose={closeNote} />}
