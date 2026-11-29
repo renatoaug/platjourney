@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from platjourney_ai import llm, planner
 from platjourney_ai.config import settings
 from platjourney_ai.main import app
-from platjourney_ai.schemas import GameContext
+from platjourney_ai.schemas import GameContext, PlanHistory
 
 HEADERS = {'x-internal-token': settings.ai_token}
 
@@ -182,12 +182,15 @@ async def test_a_player_in_english_reads_the_plan_in_english(
 
 
 def test_plan_route(monkeypatch: pytest.MonkeyPatch) -> None:
-    seen: list[tuple[GameContext, float, list[str] | None]] = []
+    seen: list[tuple[GameContext, float, list[str] | None, PlanHistory | None]] = []
 
     async def plan_session(
-        context: GameContext, minutes: float, avoid: list[str] | None = None
+        context: GameContext,
+        minutes: float,
+        avoid: list[str] | None = None,
+        history: PlanHistory | None = None,
     ) -> dict[str, Any]:
-        seen.append((context, minutes, avoid))
+        seen.append((context, minutes, avoid, history))
         return PLAN
 
     monkeypatch.setattr(planner, 'plan_session', plan_session)
@@ -206,3 +209,52 @@ def test_plan_route(monkeypatch: pytest.MonkeyPatch) -> None:
         headers=HEADERS,
     )
     assert seen[1][2] == ['Coletor']
+    assert seen[1][3] is None
+    # How the routes of the game went travels with the request.
+    TestClient(app).post(
+        '/plans/session',
+        json={
+            'context': ctx_payload(),
+            'minutes': 45,
+            'history': {
+                'outcomes': [{'trophy': 'Coletor', 'offered': 5, 'done': 0}],
+                'missed': ['Coletor'],
+            },
+        },
+        headers=HEADERS,
+    )
+    history = seen[2][3]
+    assert history is not None
+    assert history.outcomes[0].offered == 5
+    assert history.missed == ['Coletor']
+
+
+def test_the_route_history_names_only_missing_trophies_with_enough_routes() -> None:
+    history = PlanHistory.model_validate(
+        {
+            'outcomes': [
+                {'trophy': 'Coletor', 'offered': 11, 'done': 0},
+                # Too few routes to say anything, and one already earned: both stay out.
+                {'trophy': 'Extra', 'offered': 2, 'done': 2},
+                {'trophy': 'Recente', 'offered': 9, 'done': 9},
+            ],
+            'missed': ['Coletor', 'Recente'],
+        }
+    )
+    text = planner.plan_input(ctx(), 120, today='2026-10-29', history=history)
+    assert 'Coletor 0/11' in text
+    assert 'Extra 2/2' not in text
+    assert 'Recente 9/9' not in text
+    assert 'Este jogador não fez, em roteiros anteriores: Coletor.' in text
+    assert text.endswith('Tempo disponível nesta sessão: 120 minutos.')
+    # Without a history the prompt reads as before.
+    assert 'Histórico' not in planner.plan_input(ctx(), 120, today='2026-10-29')
+    empty = PlanHistory.model_validate({'outcomes': [], 'missed': []})
+    assert 'Histórico' not in planner.plan_input(ctx(), 120, today='2026-10-29', history=empty)
+
+
+def test_the_plan_asks_for_a_core_and_extras() -> None:
+    step = planner.SCHEMA['properties']['steps']['items']
+    assert 'core' in step['required']
+    assert 'no máximo 60% do tempo' in planner.INSTRUCTIONS
+    assert 'não passam de 85% do tempo' in planner.INSTRUCTIONS

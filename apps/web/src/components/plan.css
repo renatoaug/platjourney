@@ -805,6 +805,15 @@
     color: var(--color-fg-tint-muted);
   }
 
+  /* An extra for spare time: quieter than what the session is for, until it is its turn. */
+  .route-stop.bonus.later .route-art {
+    opacity: 0.55;
+  }
+
+  .route-stop.bonus.later .route-tag {
+    color: var(--color-fg-subtle);
+  }
+
   .route-clock {
     color: var(--color-fg-subtle);
     font-size: var(--text-xs);

@@ -64,6 +64,22 @@ class TitleGroups(Wire):
     dlc: GroupCounts | None = None
 
 
+class TrophyOutcome(Wire):
+    """One trophy across the closed session plans of a game: in how many it was, and earned in."""
+
+    trophy: str
+    offered: int
+    done: int
+
+
+class PlanHistory(Wire):
+    """How the session plans of a game went: every player's outcomes per trophy, and the trophies
+    this player left undone in their own earlier plans."""
+
+    outcomes: list[TrophyOutcome] = []
+    missed: list[str] = []
+
+
 class GameContext(Wire):
     """The game a player is on: PSN progress, the trophy list and the researched guide."""
 

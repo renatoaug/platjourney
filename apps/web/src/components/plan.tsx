@@ -43,6 +43,7 @@ const messages = defineMessages({
       after: 'Depois do passo {step}',
       short: 'Passo {step}',
       free: 'Livre',
+      bonus: 'Bônus',
       trick: 'Macete',
     },
     sectionLabel: 'Roteiro da sessão',
@@ -104,6 +105,7 @@ const messages = defineMessages({
       after: 'After step {step}',
       short: 'Step {step}',
       free: 'Any time',
+      bonus: 'Bonus',
       trick: 'Trick',
     },
     sectionLabel: 'Session route',
@@ -165,6 +167,8 @@ interface PlanStep {
   trick: string | null
   // Can be done at any point of the session (a grind, a purchase).
   flexible: boolean
+  // false for an extra, done only if time is left; absent on older plans, where every step counts.
+  core?: boolean
   done: boolean
   startsAt: number
   iconUrl: string | null
@@ -189,6 +193,9 @@ export interface SessionPlan {
   /** A plan a connected assistant made in its chat: which one. */
   assistant?: AssistantKey | null
   doneCount: number
+  // The steps the session is for and how many are done: the route is done by these.
+  coreCount?: number
+  coreDone?: number
   status: 'active' | 'done' | 'expired'
   // The step to play now, or -1 when nothing is left.
   nextIndex: number
@@ -258,6 +265,7 @@ function PlanPicker({
 function stepLabel(t: Translator<typeof messages>, s: PlanStep, i: number, state: string) {
   if (s.done) return t('step.done')
   if (state === 'next') return t('step.now')
+  if (s.core === false) return t('step.bonus')
   if (s.flexible) return t('step.anytime')
   return t('step.after', { step: i })
 }
@@ -283,9 +291,11 @@ function Route({ plan }: { plan: SessionPlan }) {
       ? t('step.done')
       : i === next
         ? t('step.now')
-        : step.flexible
-          ? t('step.free')
-          : t('step.short', { step: i + 1 })
+        : step.core === false
+          ? t('step.bonus')
+          : step.flexible
+            ? t('step.free')
+            : t('step.short', { step: i + 1 })
   // The stop open below stays in view on a track that scrolls sideways.
   const track = useRef<HTMLDivElement>(null)
   // biome-ignore lint/correctness/useExhaustiveDependencies: `open` is the trigger: the stop it presses
@@ -309,7 +319,7 @@ function Route({ plan }: { plan: SessionPlan }) {
             <li
               // biome-ignore lint/suspicious/noArrayIndexKey: the route's order is fixed; a trophy can repeat
               key={`${step.trophy}-${i}`}
-              className={`route-stop ${state(i)}${step.flexible ? ' flexible' : ''}`}
+              className={`route-stop ${state(i)}${step.flexible ? ' flexible' : ''}${step.core === false ? ' bonus' : ''}`}
               style={{ '--i': i } as CSSProperties}
             >
               <button
@@ -532,10 +542,12 @@ function PlanReasonAsk({ ask }: { ask?: ReasonAskProps }) {
 }
 
 function planHeading(t: Translator<typeof messages>, plan: SessionPlan) {
-  const total = plan.steps.length
+  // Counted by what the session is for: the extras are for spare time.
+  const total = plan.coreCount ?? plan.steps.length
+  const done = plan.coreDone ?? plan.doneCount
   if (plan.status === 'done') return t('headingDone')
-  if (plan.status === 'expired') return t('headingExpired', { done: plan.doneCount, total })
-  return t('headingActive', { done: plan.doneCount, total })
+  if (plan.status === 'expired') return t('headingExpired', { done, total })
+  return t('headingActive', { done, total })
 }
 
 /** Under the heading: until when an active route holds, or when a closed one was made; and the
@@ -631,8 +643,11 @@ export function Plan({
         {readOnly && <DemoNote />}
       </>,
     )
-  const total = plan.steps.length
-  const progress = total ? Math.round((plan.doneCount / total) * 100) : 0
+  // The bar fills by what the session is for, like the heading.
+  const total = plan.coreCount ?? plan.steps.length
+  const progress = total
+    ? Math.min(100, Math.round(((plan.coreDone ?? plan.doneCount) / total) * 100))
+    : 0
   const closed = plan.status !== 'active'
   const heading = planHeading(t, plan)
   const sub = planSub(t, plan)

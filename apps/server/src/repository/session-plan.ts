@@ -88,3 +88,46 @@ export async function activePlans(): Promise<(SessionPlan & { user: string })[]>
   )
   return (rows ?? []).map((r) => fromRow(r) as SessionPlan & { user: string })
 }
+
+type Outcome = { steps: { trophy: string; done?: boolean }[] }
+const CLOSED = "status IN ['expired', 'ended', 'dismissed']"
+// How many of the player's latest plans say what they left undone.
+const OWN_PLANS = 3
+
+/** How the closed plans of a trophy list went, for the next plan of it: per trophy, in how many
+ * plans it was and in how many it was earned (every player's), and the trophies this player left
+ * undone in their own latest plans. A plan replaced by another never had its sitting: left out. */
+export async function planHistory(
+  user: string,
+  np: string,
+): Promise<{ outcomes: { trophy: string; offered: number; done: number }[]; missed: string[] }> {
+  const [all, own] = await Promise.all([
+    q<Outcome[]>(
+      `SELECT steps, created_at FROM session_plan
+       WHERE np_communication_id = $np AND ${CLOSED} AND user.demo != true
+       ORDER BY created_at DESC LIMIT 300`,
+      { np },
+    ).then(plain),
+    q<Outcome[]>(
+      `SELECT steps, created_at FROM session_plan
+       WHERE user = $user AND np_communication_id = $np AND ${CLOSED}
+       ORDER BY created_at DESC LIMIT ${OWN_PLANS}`,
+      { user: userRef(user), np },
+    ).then(plain),
+  ])
+  const tally = new Map<string, { offered: number; done: number }>()
+  for (const s of all.flatMap((r) => r.steps ?? [])) {
+    const t = tally.get(s.trophy) ?? { offered: 0, done: 0 }
+    t.offered++
+    if (s.done) t.done++
+    tally.set(s.trophy, t)
+  }
+  const steps = own.flatMap((r) => r.steps ?? [])
+  const earned = new Set(steps.filter((s) => s.done).map((s) => s.trophy))
+  return {
+    outcomes: [...tally].map(([trophy, t]) => ({ trophy, ...t })),
+    missed: [
+      ...new Set(steps.filter((s) => !s.done && !earned.has(s.trophy)).map((s) => s.trophy)),
+    ],
+  }
+}

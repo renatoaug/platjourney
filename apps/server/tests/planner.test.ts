@@ -135,6 +135,55 @@ test('a plan with every step earned is done', async () => {
   })
 })
 
+test('a plan is done by what the session is for: an extra left undone does not keep it open', async () => {
+  spyOn(plans, 'activePlan').mockResolvedValue(
+    plan({ steps: [step('A', 30), { ...step('B', 20), core: false }] }),
+  )
+  const view = await currentPlan(user, ctx)
+  expect(view).toMatchObject({ status: 'done', coreCount: 1, coreDone: 1, doneCount: 1 })
+  expect(view?.steps.map((s) => s.core)).toEqual([true, false])
+  // With the extra as the only step earned, the route is still on.
+  spyOn(plans, 'activePlan').mockResolvedValue(
+    plan({ steps: [{ ...step('A', 30), core: false }, step('B', 20)] }),
+  )
+  expect(await currentPlan(user, playedAgo(5))).toMatchObject({
+    status: 'active',
+    coreCount: 1,
+    coreDone: 0,
+    doneCount: 1,
+  })
+})
+
+test('the extras go after what the session is for, and the routes so far reach the model', async () => {
+  const ai = spyOn(aiModule, 'ai').mockImplementation((async () => {
+    const { game, gameName, minutes, createdAt, ...rest } = plan()
+    return {
+      ...rest,
+      steps: [
+        { ...step('B', 20), core: false },
+        { ...step('A', 30), core: true },
+      ],
+    }
+  }) as never)
+  spyOn(plans, 'activePlan').mockResolvedValue(undefined)
+  const save = spyOn(plans, 'savePlan').mockImplementation(async (_u, p) => ({ ...p, id: 'p:1' }))
+  const history = { outcomes: [{ trophy: 'B', offered: 4, done: 0 }], missed: ['B'] }
+  const read = spyOn(plans, 'planHistory').mockResolvedValue(history)
+  await planSession(user, ctx, 60)
+  expect(save.mock.calls[0][1].steps.map((s) => [s.trophy, s.core])).toEqual([
+    ['A', true],
+    ['B', false],
+  ])
+  expect(ai.mock.calls[0][1]).toMatchObject({ history })
+  // No closed route of the game yet, or a failed read: the model is asked without it.
+  read.mockResolvedValue({ outcomes: [], missed: [] })
+  await planSession(user, ctx, 60)
+  expect(ai.mock.calls[1][1]).not.toHaveProperty('history')
+  read.mockRejectedValue(new Error('db'))
+  await planSession(user, ctx, 60)
+  expect(ai.mock.calls[2][1]).not.toHaveProperty('history')
+})
+
 test('without a game context nothing is ticked off', async () => {
   spyOn(plans, 'activePlan').mockResolvedValue(plan())
   const view = (await currentPlan(user)) as PlanView
@@ -274,6 +323,7 @@ test('the report shows durations, done steps, tricks, warnings and spare time', 
         ...step('A', 45),
         trick: 'pule',
         done: true,
+        core: true,
         startsAt: 0,
         iconUrl: null,
         type: null,
@@ -284,6 +334,7 @@ test('the report shows durations, done steps, tricks, warnings and spare time', 
       {
         ...step('B', 60),
         done: false,
+        core: true,
         startsAt: 45,
         iconUrl: null,
         type: null,
@@ -293,6 +344,8 @@ test('the report shows durations, done steps, tricks, warnings and spare time', 
       },
     ],
     doneCount: 1,
+    coreCount: 2,
+    coreDone: 1,
     status: 'active',
     nextIndex: 1,
     expiresAt: '',
