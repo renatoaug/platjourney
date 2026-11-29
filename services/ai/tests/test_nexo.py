@@ -1150,3 +1150,32 @@ def test_a_collectibles_answer_ends_with_the_link_to_the_game_map() -> None:
     assert nexo.map_link('Resumo.\n[map]\nFonte: Guia', game_map, 'pt-BR') == (
         'Resumo.\n\nFonte: Guia\n\n[Abrir o mapa](/title/game/52189?view=map)'
     )
+    # A question about the trophy the map is for gets the link even when the mark was left out.
+    assert nexo.map_link('Faça 250.', game_map, 'pt-BR', ["don't touch my deck"]) == (
+        'Faça 250.\n\n[Abrir o mapa](/title/game/52189?view=map)'
+    )
+    assert nexo.map_link('Faça 250.', game_map, 'pt-BR', ['Other Trophy']) == 'Faça 250.'
+
+
+async def test_an_answer_that_names_a_trophy_on_the_map_links_to_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def no_passages(*_: Any, **__: Any) -> list[Any]:
+        return []
+
+    async def answer_reply(*_: Any, **__: Any) -> llm.Reply:
+        return llm.Reply('- **Colecionador**: 250. Você está em 7/250.')
+
+    async def record(*_: Any, **__: Any) -> None:
+        return None
+
+    monkeypatch.setattr(nexo.deepguide, 'retrieve', no_passages)
+    monkeypatch.setattr(nexo, 'record_gap', record)
+    monkeypatch.setattr(nexo, 'ask_reply', answer_reply)
+    game_map = nexo.MapSummary(
+        path='/title/game/1?view=map',
+        categories=[nexo.MapCategory(name='Acrobacias', count=397, trophy='Collector')],
+    )
+    # The question names no trophy, only the activity; the answer does.
+    answer = await nexo.reply('quantas acrobacias?', context(), [], game_map=game_map)
+    assert answer.endswith('[Abrir o mapa](/title/game/1?view=map)')

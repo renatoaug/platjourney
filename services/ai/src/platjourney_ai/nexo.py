@@ -4,6 +4,7 @@ notice asks for, and the call that answers."""
 import itertools
 import logging
 import re
+from collections.abc import Sequence
 from datetime import date, timedelta
 from typing import Any, Literal, cast
 
@@ -33,7 +34,7 @@ Escopo:
 - Nunca peça nem repita senhas, e-mails ou dados pessoais.
 
 Exatidão:
-- Quando trechos discordarem entre si ou do guia, vale o mais recente (a data vem no cabeçalho do trecho): jogos mudam com atualizações e versões novas.
+- Quando um trecho discordar do guia, vale o guia: ele é revisado, e um trecho pode trazer dúvida que o guia já resolveu ("não confirmado", "talvez seja perdível"). Quando trechos discordarem entre si, vale o mais recente (a data vem no cabeçalho do trecho): jogos mudam com atualizações e versões novas.
 - Quando houver "Trechos dos guias", eles são a fonte mais detalhada: responda a partir deles (locais, ordem, números exatos) e diga de qual site veio. Se os trechos não cobrirem a pergunta, diga que o guia não detalha e só então pesquise na web.
 - Não acrescente regra, restrição ou exceção do jogo que nem o guia, nem os trechos, nem a busca trouxeram: dica sem base não entra, nem conselho que pareça óbvio ("evite trocar de dificuldade no meio da campanha", "use a seleção de fases para praticar", "aprenda os padrões dos chefes", "jogue em cooperação"). Se pedirem dicas que o guia não traz, use a frase de quando não tem a resposta, abaixo.
 - Nunca fale das fontes no meio da resposta ("as fontes não informam", "a fonte indica", "segundo o guia"): diga só o fato. Quando o jogador perguntar algo que não está no guia nem nos trechos, diga em primeira pessoa: "Essa me pegou! Ainda não tenho isso mapeado em <nome do jogo>, mas deixei anotado pra investigar. Assim que descobrir, te chamo." Um detalhe que ele não pediu e que você não tem (os locais exatos, uma ordem, um número) fica de fora da resposta: nunca aponte o que falta sem ele ter perguntado. Troféu listado em "Naturais" não tem macete porque vem sozinho: responda que ele sai seguindo a história e onde (o capítulo, a missão ou a fase que o contexto dá), nunca com "Essa me pegou".
@@ -834,6 +835,7 @@ def map_note(game_map: MapSummary | None) -> str:
     return (
         f'\n\nMapa interativo do jogo no app, com a posição de cada um: {lines}.'
         ' Quando a pergunta for onde ficam colecionáveis, locais ou atividades dessas categorias,'
+        ' ou como fazer o troféu de uma delas,'
         ' responda com um resumo curto (quantos são, quantos o troféu pede, a dica que mais ajuda)'
         f' e termine com {MAP_MARK} sozinho na última linha, sem mais nada; o app troca pelo link'
         ' do mapa. Não liste os locais um por um. Em qualquer outra pergunta, não fale do mapa.'
@@ -844,10 +846,17 @@ def map_note(game_map: MapSummary | None) -> str:
 _MAP_MARK = re.compile(r'[ \t]*\[(?:mapa|map)\][ \t]*', re.I)
 
 
-def map_link(text: str, game_map: MapSummary | None, locale: str) -> str:
+def map_link(text: str, game_map: MapSummary | None, locale: str, focus: Sequence[str] = ()) -> str:
     """The mark becomes the link to the game's map, always at the very end (after the source line);
-    without a map, it goes."""
-    if not _MAP_MARK.search(text):
+    without a map, it goes. A question about a trophy the map has spots for gets the link even when
+    the model left the mark out."""
+    asked = {t.lower() for t in focus}
+    on_map = (
+        any(c.trophy and c.trophy.lower() in asked for c in game_map.categories)
+        if game_map
+        else False
+    )
+    if not _MAP_MARK.search(text) and not on_map:
         return text
     body = re.sub(r'\n{3,}', '\n\n', _MAP_MARK.sub('', text)).strip()
     if not game_map:
@@ -1062,7 +1071,9 @@ async def reply(
     game_map: MapSummary | None = None,
 ) -> str:
     answer = await _reply(text, ctx, history, locale, resume, player, hook, game_map)
-    return map_link(answer, game_map, ctx.locale if ctx else locale)
+    # The trophies the question or the answer names: "how many stunts?" names none, its answer does.
+    focus = mentioned_trophies(f'{text}\n{answer}', ctx) if ctx else []
+    return map_link(answer, game_map, ctx.locale if ctx else locale, focus)
 
 
 async def _reply(
