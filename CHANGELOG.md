@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.111.0](https://github.com/renatoaug/platjourney/compare/v0.110.6...v0.111.0) (2026-11-29)
+
+### Features
+
+* **web:** players comment under a trophy ([#261](https://github.com/renatoaug/platjourney/issues/261)) ([293bcfb](https://github.com/renatoaug/platjourney/commit/293bcfb6a9578f90ceb1290846364e9faf13d0e0))
+
 ## [0.110.6](https://github.com/renatoaug/platjourney/compare/v0.110.5...v0.110.6) (2026-11-29)
 
 ### Bug Fixes
