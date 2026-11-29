@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.112.0](https://github.com/renatoaug/platjourney/compare/v0.111.0...v0.112.0) (2026-11-29)
+
+### Features
+
+* **web:** game map with grouped spots, a bottom panel filter and search suggestions ([#262](https://github.com/renatoaug/platjourney/issues/262)) ([4829911](https://github.com/renatoaug/platjourney/commit/4829911b77229bb8eba73d04aa81780fed82909c))
+
 ## [0.111.0](https://github.com/renatoaug/platjourney/compare/v0.110.6...v0.111.0) (2026-11-29)
 
 ### Features
