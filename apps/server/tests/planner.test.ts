@@ -8,11 +8,13 @@ import {
   discardPlan,
   expirePlans,
   foldProgress,
+  listNames,
   oneStepPerTrophy,
   type PlanView,
   planReport,
   planSession,
   type SessionPlan,
+  shapeCore,
   startPlan,
 } from '../src/planner.ts'
 import * as plans from '../src/repository/session-plan.ts'
@@ -57,7 +59,8 @@ test('a session plan is saved and ticks off what is already earned', async () =>
   const ai = spyOn(aiModule, 'ai').mockImplementation((async () => {
     tag = currentTag()
     const { game, gameName, minutes, createdAt, ...rest } = plan()
-    return { ...rest, steps: [{ ...step('A', 30), flexible: undefined }, step('B', 60)] }
+    // Both within what a session of 90 minutes can promise: both are its core.
+    return { ...rest, steps: [{ ...step('A', 30), flexible: undefined }, step('B', 20)] }
   }) as never)
   spyOn(plans, 'activePlan').mockResolvedValue(undefined)
   const save = spyOn(plans, 'savePlan').mockImplementation(async (_u, p) => ({
@@ -187,6 +190,38 @@ test('the extras go after what the session is for, and the routes so far reach t
   await planSession(user, ctx, 60)
   expect(ai.mock.calls[2][1]).not.toHaveProperty('history')
   expect(ai.mock.calls[2][1]).not.toHaveProperty('journey')
+})
+
+test("a step named as the list's line goes under the trophy's own name", () => {
+  const list = [makeTrophy({ id: 1, name: 'Um médico!', nameEn: 'Medic!' })]
+  const fixed = listNames([step('Um médico! (Medic!)', 10), step('Outro (Other)', 5)], list)
+  // One that matches no trophy is left as the model wrote it.
+  expect(fixed.map((s) => s.trophy)).toEqual(['Um médico!', 'Outro (Other)'])
+})
+
+test('the core is held to what a session can promise, whatever the model marked', () => {
+  const marks = (steps: { core?: boolean }[]) => steps.map((s) => s.core !== false)
+  // Four steps all marked as the core, filling the two hours: the first two fit 60% of it.
+  const all = [step('A', 10), step('B', 15), step('C', 15), step('D', 80)]
+  expect(marks(shapeCore(all, 120))).toEqual([true, true, true, false])
+  // Three at most, even when more would fit.
+  const short = [step('A', 5), step('B', 5), step('C', 5), step('D', 5)]
+  expect(marks(shapeCore(short, 120))).toEqual([true, true, true, false])
+  // A step past the share closes the core: a later short one does not jump back in.
+  expect(marks(shapeCore([step('A', 30), step('B', 60), step('C', 5)], 120))).toEqual([
+    true,
+    false,
+    false,
+  ])
+  // The first step always counts, and a short session promises one.
+  expect(marks(shapeCore([step('A', 100), step('B', 10)], 120))).toEqual([true, false])
+  expect(marks(shapeCore([step('A', 10), step('B', 10)], 30))).toEqual([true, false])
+  // What the model already left as an extra stays one, after the core.
+  const mixed = [{ ...step('X', 10), core: false }, step('A', 10)]
+  expect(shapeCore(mixed, 120).map((s) => [s.trophy, s.core !== false])).toEqual([
+    ['A', true],
+    ['X', false],
+  ])
 })
 
 test('without a game context nothing is ticked off', async () => {

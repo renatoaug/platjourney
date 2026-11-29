@@ -155,6 +155,10 @@ export async function planSession(
     user,
     {
       ...plan,
+      steps: shapeCore(
+        foldProgress(oneStepPerTrophy(listNames(plan.steps, ctx.trophies)), ctx.trophies),
+        minutes,
+      ),
       game: ctx.game.id,
       gameName: ctx.game.name,
       minutes,
@@ -195,6 +199,40 @@ export const coreFirst = (steps: PlanStep[]): PlanStep[] => [
   ...steps.filter((s) => s.core !== false),
   ...steps.filter((s) => s.core === false),
 ]
+
+/** The steps under the names the trophy list gives. The model sometimes copies the list's line,
+ * "Um médico! (Medic!)", and a step under that name would never tick off. */
+export function listNames(steps: PlanStep[], trophies: TrophyStatus[]): PlanStep[] {
+  const names = new Set(trophies.map((t) => t.name))
+  const lined = new Map(trophies.map((t) => [`${t.name} (${t.nameEn})`, t.name]))
+  return steps.map((s) =>
+    names.has(s.trophy) ? s : { ...s, trophy: lined.get(s.trophy) ?? s.trophy },
+  )
+}
+
+// What a session can promise: a few steps, in well under the time asked. The model is told so, and
+// does not always listen, so the plan is held to it here.
+const CORE_STEPS = 3
+const CORE_SHARE = 0.6
+const SHORT_SESSION = 30
+
+/** Keeps as the core the first steps that fit what a session can promise (one step in a short
+ * session, three at most, within 60% of the time; the first always counts); what the model marked
+ * beyond that becomes an extra. */
+export function shapeCore(steps: PlanStep[], minutes: number): PlanStep[] {
+  const most = minutes <= SHORT_SESSION ? 1 : CORE_STEPS
+  let kept = 0
+  let used = 0
+  let closed = false
+  return coreFirst(steps).map((s) => {
+    if (s.core === false) return s
+    closed ||= kept > 0 && (kept >= most || used + s.minutes > minutes * CORE_SHARE)
+    if (closed) return { ...s, core: false }
+    kept++
+    used += s.minutes
+    return s
+  })
+}
 
 /** A session lists only trophies that pop in it. A step that only moves a collectible trophy forward
  * goes inside the next step whose trophy pops (the one before, at the end), said as progress toward
