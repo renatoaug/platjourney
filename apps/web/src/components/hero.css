@@ -549,7 +549,6 @@
   }
 
   .hero.immersive .hero-title {
-    max-width: 18ch;
     font-size: clamp(38px, 4.4vw, 72px);
     line-height: 0.92;
     letter-spacing: -0.04em;

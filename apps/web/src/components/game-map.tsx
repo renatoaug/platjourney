@@ -1,20 +1,28 @@
 /** A game's interactive map: what there is to collect and where, over the game's own map. The
  * map engine loads only with this page (game-map-canvas.tsx); the points come from the server. */
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { type CSSProperties, lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useApp } from '../app/app-state'
 import { defineMessages, getLocale, Language, useMessages } from '../i18n/i18n'
 import { api } from '../lib/api'
 import { Icon } from '../ui/icon'
 import { Sk } from '../ui/skeleton'
 import { EmptyState, ErrorState } from '../ui/states'
+import { categoryColors } from './game-map-pins'
+import { fold, GameMapSearch, type SearchCategory, type SearchSpot } from './game-map-search'
 import './game-map.css'
 
 const messages = defineMessages({
   [Language.PtBR]: {
     title: 'Mapa',
     categories: 'O que mostrar',
+    search: 'Buscar no mapa',
+    hideDone: 'Esconder o que já coletei',
+    filters: 'Categorias',
+    showAll: 'Mostrar tudo',
     all: 'Tudo',
-    missing: 'Só o que falta',
+    found: '{done} / {total} achados',
+    foundIn: '{name}: {done} / {total} achados',
+    groupLabel: '{count} pontos aqui. Aproximar',
     collected: 'Coletado',
     collect: 'Marcar como coletado',
     uncollect: 'Desmarcar',
@@ -22,7 +30,6 @@ const messages = defineMessages({
     approx: 'Posição aproximada: o centro do bairro.',
     zoomIn: 'Aproximar',
     zoomOut: 'Afastar',
-    progress: '{done} de {total} coletados',
     none: 'Este jogo ainda não tem mapa.',
     noneFiltered: 'Nada para mostrar com esses filtros.',
     failed: 'Não deu para abrir o mapa agora.',
@@ -32,8 +39,14 @@ const messages = defineMessages({
   [Language.En]: {
     title: 'Map',
     categories: 'What to show',
-    all: 'All',
-    missing: 'Only what is left',
+    search: 'Search the map',
+    hideDone: 'Hide what I collected',
+    filters: 'Categories',
+    showAll: 'Show all',
+    all: 'Everything',
+    found: '{done} / {total} found',
+    foundIn: '{name}: {done} / {total} found',
+    groupLabel: '{count} spots here. Zoom in',
     collected: 'Collected',
     collect: 'Mark as collected',
     uncollect: 'Unmark',
@@ -41,7 +54,6 @@ const messages = defineMessages({
     approx: 'Approximate spot: the middle of the district.',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
-    progress: '{done} of {total} collected',
     none: 'This game has no map yet.',
     noneFiltered: 'Nothing to show with these filters.',
     failed: 'The map could not open right now.',
@@ -191,21 +203,65 @@ export function GameMap({ game }: { game: string }) {
   return <GameMapView game={game} map={loaded.map} />
 }
 
-/** The map with its filters and the card of the chosen spot; takes the data as it is. */
+/** The map with its panel and the card of the chosen spot; takes the data as it is. */
 export function GameMapView({ game, map }: { game: string; map: GameMapData }) {
   const t = useMessages(messages)
   const signedIn = useApp().me.visitor !== true
   const { done, toggle } = useCollected(game, signedIn)
-  // One category at a time; null shows them all.
+  // The one category the panel shows alone; null shows all of them.
   const [only, setOnly] = useState<string | null>(null)
   const [missing, setMissing] = useState(false)
+  const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<string | null>(null)
   const [credit, setCredit] = useState(false)
   const icons = useMemo(() => Object.fromEntries(map.categories.map((c) => [c.id, c.icon])), [map])
-  const shown = useMemo(
-    () => map.points.filter((p) => (!only || p.category === only) && !(missing && done.has(p.id))),
-    [map, only, missing, done],
+  const colors = useMemo(() => categoryColors(map.categories.map((c) => c.id)), [map])
+  const names = useMemo(
+    () => Object.fromEntries(map.categories.map((c) => [c.id, fold(categoryName(c))])),
+    [map],
   )
+  const shown = useMemo(() => {
+    const q = fold(query.trim())
+    return map.points.filter(
+      (p) =>
+        (!only || p.category === only) &&
+        !(missing && done.has(p.id)) &&
+        (!q ||
+          fold(p.title ?? '').includes(q) ||
+          fold(inLanguage(p.detail) ?? '').includes(q) ||
+          names[p.category]?.includes(q)),
+    )
+  }, [map, only, missing, done, query, names])
+  // Each category's size and how much of it is collected: the bar and the list read them.
+  const counts = useMemo(
+    () =>
+      map.categories.map((c) => {
+        const pts = map.points.filter((p) => p.category === c.id)
+        return { c, total: pts.length, done: pts.filter((p) => done.has(p.id)).length }
+      }),
+    [map, done],
+  )
+  // What the search can offer: the categories and every spot, by name.
+  const searchCategories = useMemo<SearchCategory[]>(
+    () => counts.map(({ c, total }) => ({ id: c.id, name: categoryName(c), icon: c.icon, total })),
+    [counts],
+  )
+  const searchSpots = useMemo<SearchSpot[]>(() => {
+    const byId = Object.fromEntries(map.categories.map((c) => [c.id, c]))
+    return map.points.map((p) => {
+      const c = byId[p.category]
+      return {
+        id: p.id,
+        title: p.title ?? (c ? categoryName(c) : p.category),
+        place: c ? categoryName(c) : undefined,
+        icon: c?.icon ?? 'map',
+        done: done.has(p.id),
+      }
+    })
+  }, [map, done])
+  const doneAll = counts.reduce((a, x) => a + x.done, 0)
+  const total = map.points.length
+  const filtered = !!only || missing || !!query.trim()
   const point = map.points.find((p) => p.id === selected) ?? null
   const category = point ? map.categories.find((c) => c.id === point.category) : undefined
   return (
@@ -216,80 +272,60 @@ export function GameMapView({ game, map }: { game: string; map: GameMapData }) {
           map={map}
           points={shown}
           icons={icons}
+          colors={colors}
           done={done}
           selected={selected}
           onSelect={setSelected}
-          labels={{ zoomIn: t('zoomIn'), zoomOut: t('zoomOut') }}
+          labels={{
+            zoomIn: t('zoomIn'),
+            zoomOut: t('zoomOut'),
+            group: (count) => t('groupLabel', { count }),
+          }}
         />
       </Suspense>
-      <div className="game-map-top">
-        <div className="game-map-progress">
-          <Icon name="map" />
-          <span>
-            {t('progress', {
-              done: map.points.filter((p) => done.has(p.id)).length,
-              total: map.points.length,
-            })}
-          </span>
-        </div>
-        <fieldset className="game-map-chips">
-          <legend className="sr-only">{t('categories')}</legend>
-          <button
-            type="button"
-            className="chip"
-            aria-pressed={missing}
-            onClick={() => setMissing((m) => !m)}
-          >
-            <Icon name="check" /> {t('missing')}
-          </button>
-          <span className="game-map-chips-gap" aria-hidden="true" />
-          <button type="button" className="chip" aria-pressed={!only} onClick={() => setOnly(null)}>
-            {t('all')}
-            <small>{map.points.length}</small>
-          </button>
-          {map.categories.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className="chip"
-              aria-pressed={only === c.id}
-              onClick={() => setOnly(only === c.id ? null : c.id)}
-            >
-              <Icon name={c.icon} /> {categoryName(c)}
-              <small>{map.points.filter((p) => p.category === c.id).length}</small>
-            </button>
-          ))}
-        </fieldset>
-      </div>
       {!shown.length && <p className="game-map-filtered">{t('noneFiltered')}</p>}
-      {point && (
-        <article className="card game-map-spot">
-          <span className="game-map-spot-icon">
-            <Icon name={category?.icon ?? 'map'} />
-          </span>
-          <div className="game-map-spot-copy">
-            {/* A spot without a name of its own is named by its category, said once. */}
-            {point.title && <small>{category ? categoryName(category) : ''}</small>}
-            <b>{point.title ?? (category ? categoryName(category) : '')}</b>
-            {inLanguage(point.detail) && <p>{inLanguage(point.detail)}</p>}
-            {point.approx && <p className="game-map-spot-approx">{t('approx')}</p>}
-          </div>
-          <button
-            type="button"
-            className="game-map-close"
-            aria-label={t('close')}
-            onClick={() => setSelected(null)}
-          >
-            <Icon name="close" />
-          </button>
-          <button
-            type="button"
-            className={`game-map-collect${done.has(point.id) ? ' ghost' : ''}`}
-            onClick={() => toggle(point.id)}
-          >
-            <Icon name="check" /> {done.has(point.id) ? t('uncollect') : t('collect')}
-          </button>
-        </article>
+      {point ? (
+        <SpotCard
+          point={point}
+          category={category}
+          color={colors[point.category]}
+          done={done.has(point.id)}
+          onClose={() => setSelected(null)}
+          onToggle={() => toggle(point.id)}
+        />
+      ) : (
+        <MapPanel
+          counts={counts}
+          colors={colors}
+          only={only}
+          onPick={setOnly}
+          missing={missing}
+          onMissing={() => setMissing((m) => !m)}
+          query={query}
+          searchCategories={searchCategories}
+          searchSpots={searchSpots}
+          onPickCategory={(id) => {
+            setOnly(id)
+            setQuery('')
+          }}
+          onPickSpot={(id) => {
+            setQuery('')
+            setSelected(id)
+          }}
+          onQuery={(q) => {
+            // A search looks through the whole map: the category shown alone gives way to it.
+            setQuery(q)
+            if (q.trim()) setOnly(null)
+          }}
+          total={total}
+          doneAll={doneAll}
+          filtered={filtered}
+          onShowAll={() => {
+            setOnly(null)
+            setMissing(false)
+            setQuery('')
+          }}
+        />
       )}
       {/* Only a map whose license asks for credit carries one, behind an info button. */}
       {map.attribution && (
@@ -309,18 +345,198 @@ export function GameMapView({ game, map }: { game: string; map: GameMapData }) {
   )
 }
 
-/** The map's shape while it loads: the filter row over a blank map. */
+type CategoryCount = { c: MapCategory; total: number; done: number }
+
+/** The card of the chosen spot: what it is, where, and the mark as collected. */
+function SpotCard({
+  point,
+  category,
+  color,
+  done,
+  onClose,
+  onToggle,
+}: {
+  point: MapPoint
+  category: MapCategory | undefined
+  color: string | undefined
+  done: boolean
+  onClose: () => void
+  onToggle: () => void
+}) {
+  const t = useMessages(messages)
+  return (
+    <article className="card game-map-spot">
+      <span className="game-map-spot-icon" style={{ '--pin': color } as CSSProperties}>
+        <Icon name={category?.icon ?? 'map'} />
+      </span>
+      <div className="game-map-spot-copy">
+        {/* A spot without a name of its own is named by its category, said once. */}
+        {point.title && <small>{category ? categoryName(category) : ''}</small>}
+        <b>{point.title ?? (category ? categoryName(category) : '')}</b>
+        {inLanguage(point.detail) && <p>{inLanguage(point.detail)}</p>}
+        {point.approx && <p className="game-map-spot-approx">{t('approx')}</p>}
+      </div>
+      <button type="button" className="game-map-close" aria-label={t('close')} onClick={onClose}>
+        <Icon name="close" />
+      </button>
+      <button
+        type="button"
+        className={`game-map-collect${done ? ' ghost' : ''}`}
+        onClick={onToggle}
+      >
+        <Icon name="check" /> {done ? t('uncollect') : t('collect')}
+      </button>
+    </article>
+  )
+}
+
+/** The panel along the bottom: search, the progress, and the filter, open only when asked: one
+ * category alone or all of them, and hiding what is collected. */
+function MapPanel({
+  counts,
+  colors,
+  only,
+  onPick,
+  missing,
+  onMissing,
+  query,
+  onQuery,
+  searchCategories,
+  searchSpots,
+  onPickCategory,
+  onPickSpot,
+  total,
+  doneAll,
+  filtered,
+  onShowAll,
+}: {
+  counts: CategoryCount[]
+  colors: Record<string, string>
+  only: string | null
+  onPick: (id: string | null) => void
+  missing: boolean
+  onMissing: () => void
+  query: string
+  onQuery: (q: string) => void
+  searchCategories: SearchCategory[]
+  searchSpots: SearchSpot[]
+  onPickCategory: (id: string) => void
+  onPickSpot: (id: string) => void
+  total: number
+  doneAll: number
+  filtered: boolean
+  onShowAll: () => void
+}) {
+  const t = useMessages(messages)
+  const [open, setOpen] = useState(false)
+  const picked = only ? counts.find((x) => x.c.id === only) : undefined
+  return (
+    <div className={`game-map-panel${query.trim() ? ' is-searching' : ''}`}>
+      <div className="game-map-panel-bar">
+        <GameMapSearch
+          query={query}
+          onQuery={onQuery}
+          categories={searchCategories}
+          spots={searchSpots}
+          onPickCategory={onPickCategory}
+          onPickSpot={onPickSpot}
+        />
+        <button
+          type="button"
+          className="game-map-round"
+          aria-label={t('filters')}
+          title={t('filters')}
+          aria-expanded={open}
+          aria-pressed={filtered && !query.trim() ? true : undefined}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <Icon name="layers" />
+        </button>
+      </div>
+      <div className="game-map-found">
+        <span
+          className="game-map-found-ring"
+          style={{ '--done': `${total ? (doneAll / total) * 100 : 0}%` } as CSSProperties}
+          aria-hidden="true"
+        />
+        <span>
+          {picked
+            ? t('foundIn', { name: categoryName(picked.c), done: picked.done, total: picked.total })
+            : t('found', { done: doneAll, total })}
+        </span>
+        {filtered && (
+          <button type="button" className="text-link" onClick={onShowAll}>
+            {t('showAll')}
+          </button>
+        )}
+      </div>
+      {/* Every category as wide as its share of the map; one turned off fades. */}
+      <div className="game-map-share" aria-hidden="true">
+        {counts.map(({ c, total: n }) => (
+          <i
+            key={c.id}
+            className={only && only !== c.id ? 'is-off' : undefined}
+            style={{ flexGrow: n, background: colors[c.id] }}
+          />
+        ))}
+      </div>
+      {open && (
+        <fieldset className="game-map-cats">
+          <legend className="sr-only">{t('categories')}</legend>
+          <button type="button" aria-pressed={!only} onClick={() => onPick(null)}>
+            <span className="game-map-cat-icon">
+              <Icon name="layers" />
+            </span>
+            <span className="game-map-cat-name">{t('all')}</span>
+            <small>
+              {doneAll}/{total}
+            </small>
+          </button>
+          {counts.map(({ c, total: n, done: d }) => (
+            <button
+              key={c.id}
+              type="button"
+              aria-pressed={only === c.id}
+              onClick={() => onPick(only === c.id ? null : c.id)}
+              style={{ '--pin': colors[c.id] } as CSSProperties}
+            >
+              <span className="game-map-cat-icon">
+                <Icon name={c.icon} />
+              </span>
+              <span className="game-map-cat-name">{categoryName(c)}</span>
+              <small>
+                {d}/{n}
+              </small>
+            </button>
+          ))}
+          <button
+            type="button"
+            className="game-map-hide-done"
+            aria-pressed={missing}
+            onClick={onMissing}
+          >
+            <span className="game-map-check" aria-hidden="true">
+              {missing && <Icon name="check" />}
+            </span>
+            {t('hideDone')}
+          </button>
+        </fieldset>
+      )}
+    </div>
+  )
+}
+
+/** The map's shape while it loads: a blank map with the panel along the bottom. */
 export function GameMapSkeleton() {
   return (
     <section className="game-map" aria-busy="true">
       <div className="game-map-canvas" />
-      <div className="game-map-top">
-        <Sk w="140px" h={14} />
-        <div className="game-map-chips">
-          <Sk w="110px" h={32} />
-          <Sk w="150px" h={32} />
-          <Sk w="130px" h={32} />
+      <div className="game-map-panel">
+        <div className="game-map-panel-bar">
+          <Sk w="100%" h={40} />
         </div>
+        <Sk w="160px" h={14} />
+        <Sk w="100%" h={6} />
       </div>
     </section>
   )
