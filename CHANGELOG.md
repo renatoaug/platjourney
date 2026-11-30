@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.118.2](https://github.com/renatoaug/platjourney/compare/v0.118.1...v0.118.2) (2026-11-30)
+
+### Bug Fixes
+
+* **ai:** a trophy's minutes are the median span, and the building stages match a route's real time ([#271](https://github.com/renatoaug/platjourney/issues/271)) ([7fd0dd1](https://github.com/renatoaug/platjourney/commit/7fd0dd1d34199faa9ce464da0b62eba7205b2527))
+
 ## [0.118.1](https://github.com/renatoaug/platjourney/compare/v0.118.0...v0.118.1) (2026-11-30)
 
 ## [0.118.0](https://github.com/renatoaug/platjourney/compare/v0.117.0...v0.118.0) (2026-11-30)
