@@ -259,12 +259,25 @@ def _probs(answer: object) -> dict[str, float]:
     }
 
 
+def median_span(spans: dict[str, float]) -> float:
+    """The minutes of the span where half the probability is reached, shortest first. A mean would
+    let a small chance of "more than 4 hours" turn a quick trophy into an hour and a half."""
+    known = sorted((SPANS[k][0], p) for k, p in spans.items() if k in SPANS)
+    total = sum(p for _, p in known) or 1
+    seen = 0.0
+    for minutes, p in known:
+        seen += p
+        if seen >= total / 2:
+            return minutes
+    return known[-1][0] if known else SPANS['45'][0]
+
+
 def read(
     trophies: list[Trophy], answers: dict[str, Any], journey: PlanJourney | None
 ) -> list[Odds]:
-    """The answers as odds. A trophy without both answers is left out. Real times, when enough
-    players have them, are a floor for the minutes: the model never makes a trophy faster than the
-    players who earned it."""
+    """The answers as odds. A trophy without both answers is left out. The minutes are the median
+    span (`median_span`). Real times, when enough players have them, are a floor for the minutes:
+    the model never makes a trophy faster than the players who earned it."""
     times = {x.trophy: x for x in (journey.times if journey else []) if x.players >= MIN_PLAYERS}
     out: list[Odds] = []
     for i, t in enumerate(trophies):
@@ -273,15 +286,12 @@ def read(
         if not chance or not spans:
             continue
         yes = chance.get('yes', 0) / (sum(chance.values()) or 1)
-        mean = sum(SPANS[k][0] * p for k, p in spans.items() if k in SPANS) / (
-            sum(p for k, p in spans.items() if k in SPANS) or 1
-        )
         real = times.get(t.name)
         out.append(
             Odds(
                 trophy=t.name,
                 chance=round(yes, 2),
-                minutes=max(5, round(max(mean, real.minutes if real else 0))),
+                minutes=max(5, round(max(median_span(spans), real.minutes if real else 0))),
                 order=i,
             )
         )

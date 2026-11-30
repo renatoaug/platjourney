@@ -16,10 +16,10 @@ test('the stages tick off with time and the last one waits for the route', async
     setSystemTime(new Date(start.getTime() + seconds * 1000))
     await act(() => new Promise((r) => setTimeout(r, 1100)))
   }
-  await at(3)
+  await at(2)
   expect(stageNow()).toBe('Calculando a chance de cada troféu')
-  expect(screen.getByText('00:03')).toBeTruthy()
-  await at(15)
+  expect(screen.getByText('00:02')).toBeTruthy()
+  await at(4)
   expect(stageNow()).toBe('Escolhendo o que cabe em 1h')
   // Long past the last stage's start it stays on, never ticked off before the route arrives.
   await at(120)
