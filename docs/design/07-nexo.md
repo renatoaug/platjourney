@@ -140,7 +140,7 @@ flowchart TB
 | Permission | Only pages allowed by the site's `robots.txt`, fetched with a user agent that links to this repository |
 | Text extraction | The page's `<article>` (or a forum's posts), without scripts, menus, headers and footers. Headings, lists and the page's last-updated date are kept |
 | Passages | Split at headings; long sections split at paragraph breaks, around 900 characters each. Each passage keeps its heading path (`TEXT GUIDE > Chapter 10`) |
-| Embeddings | Each passage is embedded as `game name — heading path + text` with the configured embedding model (`EMBEDDING_PROVIDER`). An embedding is a vector that represents the text's meaning; close meanings give close vectors, across languages. Every call is recorded in `llm_call` with its cost |
+| Embeddings | Each passage is embedded as `game name — heading path + text` with the configured embedding model (`EMBEDDING_MODEL`, on OpenAI). An embedding is a vector that represents the text's meaning; close meanings give close vectors, across languages. Every call is recorded in `llm_call` with its cost |
 
 Each `guide_chunk` row has the game, the source site, the URL, the heading path, the text, its position in the page, the page date and the embedding.
 
@@ -217,7 +217,7 @@ In both modes, a chapter named in the question adds its passages and leaves out 
 
 A small model translates the question to English: a question in Portuguese about the Virginia vinyl becomes "where is the Virginia vinyl?". The prompt asks for the translation only, with game terms as English guides name them, and returns an English question unchanged.
 
-- Model: `AI_MODEL_SEARCH`, in the `provider:model` format of the other features. Unset, it is `gpt-5.4-nano` on OpenAI, or the local model with a local provider.
+- Model: `AI_MODEL_SEARCH`, in the `provider:model` format of the other features. Unset, it is `gpt-5.4-nano` on OpenAI.
 - Cost: the call runs as a step of the chat request, so it is recorded against that request.
 - Cache: the last 1,000 translations are kept in memory; a repeated question is not translated again.
 - Failure: retrieval runs in vector-only mode. There is no retry inside the request.

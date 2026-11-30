@@ -70,7 +70,7 @@ and open http://localhost:3000 (only this machine can reach it). The first time,
 |---|---|
 | `PSN_NPSSO` | NPSSO of the throwaway PSN account. Treat it like a password |
 | `TELEGRAM_BOT_TOKEN` | The bot's token |
-| `OPENAI_API_KEY`, `OPENAI_MODEL` | OpenAI key and default model (not needed with local models) |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | OpenAI key and default model; the key is always needed, for the embeddings |
 | `TYPESAFE_API_KEY`, `DECISION_MODEL` | Optional. The decision model the content pipeline asks where a trophy falls before players say, when it saves a guide ([ADR-017](../decisions/ADR-017-predicted-steps.md)); default `jev-latest`. The app also asks it, live, for the odds of each trophy when a player makes a session plan or asks Nexo what to go for now; without it, both choose as before |
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | The IGDB app |
 | `SURREAL_URL`, `SURREAL_USER`, `SURREAL_PASS`, `SURREAL_NS`, `SURREAL_DB` | SurrealDB; Docker Compose reads the user and password too |
@@ -88,23 +88,6 @@ By default the app also calls the model without a player asking. Each switch tur
 | `AI_GAP_SEARCH_DAILY` | 0 | With `AI_WEB_SEARCH=0`, how many chat questions the deep guide does not answer (no passage, or passages without the answer) may still search the web per day, for the whole instance. Each is recorded in `guide_request` with `searched` and the pages cited |
 
 With all three off, the instance only spends when a player chats, asks for a plan or for recommendations.
-
-## Local models
-
-The AI service can run on your own machine, for free, with any server that speaks the OpenAI API: [LM Studio](https://lmstudio.ai) or [mlx-lm](https://github.com/ml-explore/mlx-lm) (fastest on Apple Silicon), [llama.cpp](https://github.com/ggml-org/llama.cpp), [Ollama](https://ollama.com).
-
-| Setting | What it is |
-|---|---|
-| `AI_PROVIDER=local` | Every feature on the local server |
-| `EMBEDDING_PROVIDER=local` | The vectors too |
-| `LOCAL_BASE_URL` | The server's address (e.g. `http://localhost:1234/v1`) |
-| `LOCAL_MODEL`, `LOCAL_EMBEDDING_MODEL` | Model names on that server |
-| `LOCAL_REASONING_EFFORT` | `none` by default: thinking models on a laptop can think for minutes |
-| `LOCAL_MAX_TOKENS` | Caps each reply (2000), so a model stuck repeating itself stops |
-
-- Local models have no web search: pair them with `AI_RESEARCH=0`.
-- Calls are still recorded in `llm_call`, at $0.
-- After changing the embedding model, run `bun run embed --all`: vectors from different models do not compare.
 
 ## Claude
 
@@ -178,6 +161,6 @@ Web search follows each feature's provider. An OpenAI or Claude model needs its 
 | `UI_USER` | the first user | Development only: the PSN online id `ui-check.ts` signs in as |
 | `UI_VERBOSE` | empty | Development only: any value makes `ui-check.ts` list the elements behind each accessibility violation |
 | `CHAT_MAX_OUTPUT_TOKENS` | 1500 | Caps each Nexo answer |
-| `EMBEDDING_MODEL` | text-embedding-3-small | OpenAI embedding model (with `EMBEDDING_PROVIDER=openai`) |
+| `EMBEDDING_MODEL` | text-embedding-3-small | OpenAI embedding model. After changing it, run `bun run embed --all`: vectors from different models do not compare |
 | `EVAL_SURREAL_URL`, `EVAL_SURREAL_USER`, `EVAL_SURREAL_PASS`, `EVAL_SURREAL_NS`, `EVAL_SURREAL_DB` | the `SURREAL_*` values, database `evals` | Where the evals keep their questions and runs ([evals](08-evals.md)) |
 | `EVAL_VIEW_PORT` | 8200 | The eval viewer's port |

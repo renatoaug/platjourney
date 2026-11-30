@@ -8,7 +8,6 @@ from platjourney_ai.costs import CostTag, current_tag
 def default_providers(monkeypatch: pytest.MonkeyPatch) -> None:
     """Tests describe the defaults (OpenAI with web search), whatever the local .env says."""
     monkeypatch.setattr(settings, 'ai_provider', 'openai')
-    monkeypatch.setattr(settings, 'embedding_provider', 'openai')
     monkeypatch.setattr(settings, 'ai_web_search', True)
     monkeypatch.setattr(settings, 'ai_gap_search_daily', 0)
     for name in type(settings).model_fields:
