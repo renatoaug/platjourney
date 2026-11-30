@@ -670,6 +670,21 @@ test('trophy kinds count what is left, mark the route and tag the focus trophy',
   expect(container.querySelector('.roadmap-destination .roadmap-kind')?.textContent).toBe('Caçada')
 })
 
+test('what each kind means waits behind an info toggle at the top of the route', () => {
+  const game = routeGame()
+  const open = game.trophies.filter((x) => !x.earned && x.groupId === 'default' && !x.hidden)
+  const guide = {
+    ...(game.guide as GuideDetail),
+    trophyKinds: [{ trophy: open[0].name, kind: 'natural' as const }],
+  }
+  const { container } = renderApp(<TrophyRoadmap game={{ ...game, guide }} layout="route" />)
+  const toggle = screen.getByRole('button', { name: /O que cada tipo quer dizer/ })
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  expect(container.querySelector('.jroute-legend')).toBeNull()
+  fireEvent.click(toggle)
+  expect(screen.getByText('vem jogando a história')).toBeTruthy()
+})
+
 test('a guide without kinds shows none of it', () => {
   const { container } = renderApp(<TrophyRoadmap game={routeGame()} />)
   expect(container.querySelector('.roadmap-kinds')).toBeNull()
