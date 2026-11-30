@@ -381,7 +381,9 @@ def fits_in(odds: list[Odds]) -> int | None:
     return next((m for m in SESSIONS if choose(odds, m)), None)
 
 
-def likeliest(odds: list[Odds], most: int = 5) -> list[Odds]:
-    """The trophies most likely to pop now, for Nexo's "what is the easiest now": the likeliest
-    first, the quicker one when two are as likely."""
-    return sorted(odds, key=lambda o: (-o.chance, o.minutes, o.order))[:most]
+def likeliest(odds: list[Odds], minutes: float, most: int = 5) -> list[Odds]:
+    """The trophies most likely to pop now, for Nexo's "what is the easiest now": only the ones
+    that fit in the session (`minutes`), the likeliest first, the quicker one when two are as
+    likely. Empty when nothing fits."""
+    fits = [o for o in odds if o.minutes <= minutes]
+    return sorted(fits, key=lambda o: (-o.chance, o.minutes, o.order))[:most]

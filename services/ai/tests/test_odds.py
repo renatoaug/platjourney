@@ -204,6 +204,13 @@ def test_when_nothing_is_likely_and_short_enough_there_is_no_plan_and_a_time_tha
     assert odds.fits_in(long) == 120
 
 
+def test_what_now_keeps_only_what_fits_the_session_however_likely() -> None:
+    found = [o('Longo', 0.95, 90, 0), o('Curto', 0.6, 10, 1), o('Médio', 0.6, 40, 2)]
+    # In an hour, the 90-minute trophy is not "now", likely as it is.
+    assert [x.trophy for x in odds.likeliest(found, 60)] == ['Curto', 'Médio']
+    assert odds.likeliest([o('Longo', 0.95, 90, 0)], 60) == []
+
+
 def test_a_trophy_below_an_even_chance_is_never_promised() -> None:
     picks = odds.choose([o('Certo', 0.9, 10, 0), o('Incerto', 0.45, 10, 1)], 120)
     assert [(p.odds.trophy, p.core) for p in picks] == [('Certo', True), ('Incerto', False)]
@@ -354,11 +361,10 @@ async def test_nexo_gets_the_likeliest_trophies_for_a_what_now_question(
     )
     monkeypatch.setattr(llm, 'decide', decide)
     note = await nexo.likely_note(ctx(), journey())
-    # As likely: the quicker first. The counter far from its target is last.
+    # As likely: the quicker first. The counter, 6 hours away, does not fit the hour at all.
     assert note == (
         '\nMais prováveis de sair agora, numa sessão de 1h de onde o jogador está: '
-        'Extra (80% de chance, ~10 min); Perto (80% de chance, ~25 min); '
-        'Contador (5% de chance, ~360 min).'
+        'Extra (80% de chance, ~10 min); Perto (80% de chance, ~25 min).'
     )
     assert 'one session of 60 minutes' in asked[0][0]
     # Without the journey (any other question) nothing is asked.

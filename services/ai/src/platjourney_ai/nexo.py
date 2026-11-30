@@ -140,7 +140,7 @@ async def likely_note(ctx: GameContext, journey: PlanJourney | None) -> str:
     question asks what to go for now and the server sent the journey for it (`odds`)."""
     if not journey or not ctx.owned:
         return ''
-    best = odds.likeliest(await odds.session_odds(ctx, NOW_MINUTES, journey))
+    best = odds.likeliest(await odds.session_odds(ctx, NOW_MINUTES, journey), NOW_MINUTES)
     if not best:
         return ''
     rows = '; '.join(
