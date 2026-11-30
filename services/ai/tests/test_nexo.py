@@ -428,6 +428,41 @@ async def test_a_question_without_passages_is_recorded_as_a_gap(
     assert recorded == ['onde fica o arco?']
 
 
+async def test_a_vague_question_gets_a_question_back_and_no_gap(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    recorded: list[str] = []
+
+    async def no_passages(*_: Any, **__: Any) -> list[Any]:
+        return []
+
+    async def record(ctx: Any, question: str, **found: Any) -> None:
+        recorded.append(question)
+
+    async def asks(*_: Any, **__: Any) -> llm.Reply:
+        return llm.Reply('Portal de quê? Do OVNI de **A verdade está lá fora** ou de uma garagem?')
+
+    monkeypatch.setattr(nexo.deepguide, 'retrieve', no_passages)
+    monkeypatch.setattr(nexo, 'record_gap', record)
+    monkeypatch.setattr(nexo, 'ask_reply', asks)
+    answer = await nexo.reply('abrir portal', context(), [])
+    assert answer.startswith('Portal de quê?')
+    # Nothing for the guides to cover until the player says what they meant.
+    assert recorded == []
+
+
+def test_only_a_short_question_back_counts_as_asking_what_they_meant() -> None:
+    assert nexo.asks_back('Portal de quê? Do OVNI ou de uma garagem?')
+    assert not nexo.asks_back('O OVNI aparece às 2h em Kelly County.')
+    assert not nexo.asks_back(f'{nexo.NOT_YET} Ainda não tenho isso mapeado. Quer outra dica?')
+    assert not nexo.asks_back('É assim: ' + 'passo. ' * 60 + 'Ficou claro?')
+    assert not nexo.asks_back('')
+
+
+def test_the_chat_prompt_asks_back_on_a_vague_question() -> None:
+    assert 'Pergunta vaga não recebe "Essa me pegou"' in nexo.SYSTEM
+
+
 async def test_a_question_the_guide_cannot_answer_searches_the_web_first(
     model: Model, monkeypatch: pytest.MonkeyPatch
 ) -> None:
