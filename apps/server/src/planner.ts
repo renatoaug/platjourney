@@ -51,6 +51,9 @@ export interface PlanStep {
   // true when the step alone takes longer than the session: the goal is to move its trophy
   // forward, and the plan does not promise it pops.
   partial?: boolean
+  // The chance the trophy pops this session, as the AI service weighed it when it chose the step;
+  // absent when the model chose (older plans, the decision model off, an assistant's plan).
+  chance?: number
   // The trophy's id on the plan's PSN list, to check it later without PSN; absent on old plans.
   trophyId?: number | null
   // Earned by the time the plan ended; false while it is on screen.
@@ -154,14 +157,17 @@ export async function planSession(
       }),
     ),
   )
+  const steps = shapeCore(
+    foldProgress(oneStepPerTrophy(listNames(plan.steps, ctx.trophies)), ctx.trophies),
+    minutes,
+  )
+  // A plan with nothing to do is a failed answer, not a plan: the one on screen stays.
+  if (!steps.length) throw new Error('session plan came back with no steps')
   const saved = await startPlan(
     user,
     {
       ...plan,
-      steps: shapeCore(
-        foldProgress(oneStepPerTrophy(listNames(plan.steps, ctx.trophies)), ctx.trophies),
-        minutes,
-      ),
+      steps,
       game: ctx.game.id,
       gameName: ctx.game.name,
       minutes,
@@ -313,6 +319,7 @@ async function ticked(user: User, plan: SessionPlan, ctx?: GameContext): Promise
     flexible,
     core,
     partial,
+    chance,
   }: PlanStep) => ({
     trophy,
     trophyId: trophyId ?? null,
@@ -323,6 +330,7 @@ async function ticked(user: User, plan: SessionPlan, ctx?: GameContext): Promise
     flexible,
     ...(core === false ? { core } : {}),
     ...(partial ? { partial } : {}),
+    ...(chance !== undefined ? { chance } : {}),
   })
   if (ctx?.game.id === plan.game)
     return view(plan, ctx).steps.map((s) => ({ ...strip(s), done: s.done }))

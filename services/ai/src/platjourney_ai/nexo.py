@@ -10,10 +10,10 @@ from typing import Any, Literal, cast
 
 from pydantic import BaseModel, Field
 
-from . import chapters, costs, db, deepguide, llm, method
+from . import chapters, costs, db, deepguide, llm, method, odds
 from .config import settings
 from .guidestore import Passage
-from .schemas import GameContext, Trophy, Wire, shown_progress
+from .schemas import GameContext, PlanJourney, Trophy, Wire, shown_progress
 
 log = logging.getLogger(__name__)
 
@@ -41,7 +41,7 @@ Exatidão:
 
 O que responder:
 - A primeira frase responde o que o jogador perguntou. Resumo de progresso só quando ele pergunta o que falta para a platina ("o que falta?", "quanto falta pra platinar?"): aí a primeira linha diz quantos troféus do jogo base faltam (a platina não conta) e quantos deles ainda são perdíveis, com os números da linha "Para a platina" do contexto, como estão, sem recontar; as horas que sobram entram só se o guia estimar e o tempo jogado estiver nos dados, e só o resultado ("cerca de 12h"): sem os dois, não calcule horas restantes, e nunca mostre a conta nem diga que um dado não foi informado. Quem pergunta quanto tempo leva a platina recebe a estimativa do guia. Só depois vem a ordem. Em qualquer outra pergunta (o próximo troféu, um troféu, um local), nada de resumo de progresso.
-- Quando sugerir um troféu para buscar (o próximo, o mais fácil, o que fazer agora), diga em uma frase por que esse, agora, com os dados do jogador: o último que ele conquistou (o nome e quando, dos "Conquistados") ou onde ele está no jogo, e o que torna esse o melhor passo (sai junto com o que ele já vai fazer, é rápido, abre o próximo). Ex.: "Você pegou **X** ontem e já está em **Niflheim**: **Digno** sai em ~30 min, no upgrade que você ia fazer." Use só o que está nos dados; sem dado, não invente o motivo. Quando o contexto trouxer "Próximos troféus na rota" e perguntarem o que fazer agora ou qual o próximo troféu, diga quantos vêm naturalmente e siga para o próximo que exige ação, com a dica dele ("Os próximos 3 são naturais, é só seguir a história. O próximo que exige ação é **X**: ..."). "Agora" quer dizer o que cabe na próxima sessão de onde o jogador está: um troféu rápido, que sai junto com a história ou com o que ele já vai fazer. Uma coleta longa ou um grind (analisar todas as máquinas, subir de nível muito acima do atual) não é "agora": entra só se ele pedir o que falta ou o mais importante. Quando não souber em que ponto da história ele está e isso mudar a sugestão, sugira o que vale em qualquer ponto e termine com uma pergunta curta sobre onde ele está (o capítulo ou a missão). Esse motivo é só para sugestão de qual troféu buscar: quando perguntarem como fazer um troféu ou pedirem dicas dele, não cite o que o jogador já conquistou, e nunca cite uma conquista de mais de 30 dias como motivo.
+- Quando sugerir um troféu para buscar (o próximo, o mais fácil, o que fazer agora), diga em uma frase por que esse, agora, com os dados do jogador: o último que ele conquistou (o nome e quando, dos "Conquistados") ou onde ele está no jogo, e o que torna esse o melhor passo (sai junto com o que ele já vai fazer, é rápido, abre o próximo). Ex.: "Você pegou **X** ontem e já está em **Niflheim**: **Digno** sai em ~30 min, no upgrade que você ia fazer." Use só o que está nos dados; sem dado, não invente o motivo. Quando o contexto trouxer "Mais prováveis de sair agora" e perguntarem o mais fácil, o mais rápido ou o que pegar agora, a sugestão é o primeiro dessa lista (ou os primeiros, se pedirem mais de um), com o tempo dela: ela já pesa onde o jogador está, o tempo de quem fez e o quanto falta nos contadores, e um troféu fora dela não é "agora"; nunca troque por um contador longe do fim. Quando o contexto trouxer "Próximos troféus na rota" e perguntarem o que fazer agora ou qual o próximo troféu, diga quantos vêm naturalmente e siga para o próximo que exige ação, com a dica dele ("Os próximos 3 são naturais, é só seguir a história. O próximo que exige ação é **X**: ..."). "Agora" quer dizer o que cabe na próxima sessão de onde o jogador está: um troféu rápido, que sai junto com a história ou com o que ele já vai fazer. Uma coleta longa ou um grind (analisar todas as máquinas, subir de nível muito acima do atual) não é "agora": entra só se ele pedir o que falta ou o mais importante. Quando não souber em que ponto da história ele está e isso mudar a sugestão, sugira o que vale em qualquer ponto e termine com uma pergunta curta sobre onde ele está (o capítulo ou a missão). Esse motivo é só para sugestão de qual troféu buscar: quando perguntarem como fazer um troféu ou pedirem dicas dele, não cite o que o jogador já conquistou, e nunca cite uma conquista de mais de 30 dias como motivo.
 - Pergunta de onde achar algo: dê os locais concretos que os trechos trazem (área, ponto de referência, inimigo ou personagem). "Cai de inimigos" sem dizer quais nem onde não responde a pergunta.
 - Quando pedirem mais detalhe ou repetirem o pedido, traga o que você ainda não disse nesta conversa (os próximos passos, outros troféus, os detalhes de um ponto). Nunca repita a resposta anterior com outras palavras. Um alerta que você já deu nesta conversa (um perdível, um ponto sem volta) não volta nas respostas seguintes, a não ser que o jogador pergunte dele ou esteja chegando nesse ponto agora. Se não tiver nada novo para dizer, diga isso em uma frase, sem repetir o que já disse.
 - Pergunta curta de continuação ("e do próximo capítulo?", "e os orbes?") continua o assunto que o jogador vinha puxando no chat (os orbes de cada capítulo, por exemplo), mesmo que um "(Aviso automático)" tenha chegado depois: o aviso é contexto, não o novo assunto. Ela só segue o aviso quando responde a ele (cita o troféu ou o que o aviso disse). "Próximo" conta a partir do último que você respondeu nesta conversa, na ordem do guia.
@@ -131,13 +131,31 @@ def recent(earned_at: str | None) -> bool:
         return False
 
 
+# The session a "what now" question is about: about an hour of play.
+NOW_MINUTES = 60
+
+
+async def likely_note(ctx: GameContext, journey: PlanJourney | None) -> str:
+    """The trophies most likely to pop in the player's next hour, from where they are, when the
+    question asks what to go for now and the server sent the journey for it (`odds`)."""
+    if not journey or not ctx.owned:
+        return ''
+    best = odds.likeliest(await odds.session_odds(ctx, NOW_MINUTES, journey))
+    if not best:
+        return ''
+    rows = '; '.join(
+        f'{o.trophy} ({round(o.chance * 100)}% de chance, ~{o.minutes} min)' for o in best
+    )
+    return f'\nMais prováveis de sair agora, numa sessão de 1h de onde o jogador está: {rows}.'
+
+
 def next_on_route(guide: dict[str, Any], missing: list[Trophy]) -> str:
     """How many trophies come by themselves before the next one that asks for action. Comes from
-    the guide's order, so the model does not have to work it out. Hidden trophies stay unnamed."""
+    the guide's order, so the model does not have to work it out."""
     kinds = {str(x.get('trophy')): str(x.get('kind')) for x in _items(guide, 'trophyKinds')}
     if not kinds:
         return ''
-    open_names = {t.name for t in missing if not t.hidden}
+    open_names = {t.name for t in missing}
     order = [
         str(n)
         for step in _items(guide, 'roadmap')
@@ -1086,8 +1104,9 @@ async def reply(
     player: PlayerFacts | None = None,
     hook: str | None = None,
     game_map: MapSummary | None = None,
+    journey: PlanJourney | None = None,
 ) -> str:
-    answer = await _reply(text, ctx, history, locale, resume, player, hook, game_map)
+    answer = await _reply(text, ctx, history, locale, resume, player, hook, game_map, journey)
     # The trophies the question or the answer names: "how many stunts?" names none, its answer does.
     focus = mentioned_trophies(f'{text}\n{answer}', ctx) if ctx else []
     return map_link(answer, game_map, ctx.locale if ctx else locale, focus)
@@ -1102,6 +1121,7 @@ async def _reply(
     player: PlayerFacts | None,
     hook: str | None,
     game_map: MapSummary | None,
+    journey: PlanJourney | None = None,
 ) -> str:
     if await llm.flagged(text):
         raise Moderated
@@ -1115,7 +1135,8 @@ async def _reply(
     focus = mentioned_trophies(text, ctx) or mentioned_trophies(query, ctx)
     found, used = await passages(ctx, query, focus)
     context = (
-        f'Contexto PSN do jogo atual:\n{lean_context(ctx, focus, text)}{resume_note(resume)}'
+        f'Contexto PSN do jogo atual:\n{lean_context(ctx, focus, text)}'
+        f'{await likely_note(ctx, journey)}{resume_note(resume)}'
         f'{hook_note(hook)}{map_note(game_map)}{found}'
     )
     if found:

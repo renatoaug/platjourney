@@ -886,13 +886,15 @@ def test_the_next_action_comes_after_the_natural_trophies() -> None:
     assert nexo.next_on_route({'roadmap': guide['roadmap']}, open_all) == ''
 
 
-def test_a_hidden_trophy_stays_out_of_the_route_note() -> None:
+def test_a_hidden_trophy_counts_in_the_route_note_like_any_other() -> None:
     guide: dict[str, Any] = {
         'roadmap': [{'phase': 'Fase 1', 'trophies': ['Segredo']}],
         'trophyKinds': [{'trophy': 'Segredo', 'kind': 'hunt'}],
     }
     secret = Trophy.model_validate(trophy(id=1, name='Segredo', hidden=True))
-    assert nexo.next_on_route(guide, [secret]) == ''
+    assert nexo.next_on_route(guide, [secret]) == (
+        'Próximos troféus na rota: o próximo que exige ação é Segredo (caçada).'
+    )
 
 
 def _with_platinum(*extra: dict[str, Any], **over: Any) -> GameContext:

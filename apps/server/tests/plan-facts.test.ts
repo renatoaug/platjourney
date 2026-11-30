@@ -2,7 +2,7 @@ import './env.ts'
 import { afterEach, expect, mock, spyOn, test } from 'bun:test'
 import { type PlacedGuide, playerPosition, routeAhead } from '../../../shared/journey/places.ts'
 import { trophyTimes } from '../../../shared/journey/times.ts'
-import { journeyRoute, planFacts } from '../src/plan-facts.ts'
+import { journeyRoute, planFacts, reachOf } from '../src/plan-facts.ts'
 import * as steps from '../src/player-steps.ts'
 import { makeContext, makeTitle, makeTrophy } from './fixtures.ts'
 
@@ -92,5 +92,32 @@ test('the facts carry the real times of the trophies still open, by name', async
   expect(await planFacts(ctx)).toEqual({
     route: ['B'],
     times: [{ trophy: 'B', minutes: 45, players: 3, sameSitting: 1 }],
+    reach: [],
   })
+})
+
+test("each open trophy's reach: where it opens, where it is expected, and whether it keeps going", () => {
+  const ctx = makeContext({
+    trophies: [
+      ...placed,
+      makeTrophy({ id: 9, name: 'Contador', progressValue: 2, progressTarget: 50 }),
+      makeTrophy({ id: 10, name: 'Extra', groupId: '001', hidden: true }),
+      makeTrophy({ id: 11, name: 'Platina', type: 'platinum' }),
+    ],
+    guide: {
+      ...guide,
+      trophyPlaces: [...(guide.trophyPlaces ?? []), { trophy: 'Contador', from: 2, to: 9 }],
+    },
+  } as never)
+  // Every open trophy counts, the add-on's and a hidden one too; the platinum never does.
+  expect(reachOf(ctx)).toEqual([
+    { trophy: 'Um', from: 1, expected: 1, keepsGoing: false },
+    { trophy: 'Três', from: 3, expected: 3, keepsGoing: false },
+    { trophy: 'Oito', from: 8, expected: 8, keepsGoing: false },
+    { trophy: 'Contador', from: 2, expected: 11, keepsGoing: true },
+    // One the guide does not place is expected no earlier than where the player is.
+    { trophy: 'Extra', expected: 5, keepsGoing: false },
+  ])
+  // A guide that places nothing says nothing about reach.
+  expect(reachOf({ ...ctx, guide: undefined })).toEqual([])
 })

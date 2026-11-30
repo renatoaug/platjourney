@@ -98,13 +98,26 @@ class PlayerPosition(Wire):
     total: int
 
 
+class TrophyReach(Wire):
+    """Where an open trophy stands from the player's place, as the journey reads the guide: the step
+    it can first be worked on, the step it is expected to fall at, and whether it keeps going (a
+    count, a grind) instead of coming at one moment."""
+
+    trophy: str
+    from_: int | None = Field(default=None, alias='from')
+    expected: int | None = None
+    keeps_going: bool = False
+
+
 class PlanJourney(Wire):
     """What the journey says, for the plan to follow: its route from where the player is, the
-    nearest trophy first, the player's place along the game and the trophies' real times."""
+    nearest trophy first, the player's place along the game, the trophies' real times and where
+    each open trophy stands."""
 
     route: list[str] = []
     position: PlayerPosition | None = None
     times: list[TrophyTime] = []
+    reach: list[TrophyReach] = []
 
 
 class GameContext(Wire):

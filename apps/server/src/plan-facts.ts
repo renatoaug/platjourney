@@ -1,7 +1,7 @@
 /** What a session plan is built on besides the trophy list: the journey's own route from where the
  * player is, so the plan and the journey name the same next trophy, and how long each trophy took
  * the players who earned it. */
-import { playerPosition, routeAhead } from '../../../shared/journey/places.ts'
+import { playerPosition, routeAhead, trophyReach } from '../../../shared/journey/places.ts'
 import { trophyTimes } from '../../../shared/journey/times.ts'
 import { tidy, todaysFocus } from './focus.ts'
 import type { GameContext } from './nexo.ts'
@@ -27,13 +27,35 @@ export function journeyRoute(ctx: Pick<GameContext, 'trophies' | 'guide'>): stri
   return [...new Set([...(focus ? [focus] : []), ...names])].slice(0, ROUTE_LENGTH)
 }
 
+/** Where an open trophy stands from the player's place: the step it can first be worked on, the
+ * step it is expected to fall at, and whether it keeps going (a count, a grind) or comes at once. */
+export interface TrophyReach {
+  trophy: string
+  from?: number
+  expected?: number
+  keepsGoing: boolean
+}
+
 export interface PlanFacts {
   route: string[]
   position?: { unit: string; at: number; total: number }
   times: { trophy: string; minutes: number; players: number; sameSitting: number }[]
+  reach: TrophyReach[]
 }
 
-/** The route, the player's place along the game and the open trophies' real times. */
+/** Every open trophy but the platinum, the game's and its add-ons', as the guide places it. */
+export function reachOf(ctx: Pick<GameContext, 'trophies' | 'guide'>): TrophyReach[] {
+  const open = ctx.trophies.filter((t) => !t.earned && t.type !== 'platinum')
+  return trophyReach(open, ctx.trophies, ctx.guide).map((r) => ({
+    trophy: r.trophy.name,
+    ...(r.from !== undefined ? { from: r.from } : {}),
+    ...(r.expected !== undefined ? { expected: r.expected } : {}),
+    keepsGoing: r.keepsGoing,
+  }))
+}
+
+/** The route, the player's place along the game, the open trophies' real times and where each
+ * open trophy stands from that place. */
 export async function planFacts(ctx: GameContext): Promise<PlanFacts> {
   const np = ctx.title.npCommunicationId
   const open = new Map(ctx.trophies.filter((t) => !t.earned).map((t) => [t.id, t.name]))
@@ -47,5 +69,5 @@ export async function planFacts(ctx: GameContext): Promise<PlanFacts> {
     : []
   const base = ctx.trophies.filter((t) => t.groupId === 'default' && t.type !== 'platinum')
   const position = playerPosition(base, ctx.guide)
-  return { route: journeyRoute(ctx), ...(position ? { position } : {}), times }
+  return { route: journeyRoute(ctx), ...(position ? { position } : {}), times, reach: reachOf(ctx) }
 }

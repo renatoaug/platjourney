@@ -3,9 +3,9 @@
 import copy
 import json
 from datetime import date
-from typing import Any
+from typing import Any, cast
 
-from . import llm, method
+from . import llm, method, odds
 from .schemas import GameContext, PlanHistory, PlanJourney, Trophy, shown_progress
 
 SCHEMA: dict[str, Any] = {
@@ -128,7 +128,12 @@ INSTRUCTIONS = (
     'flexible=true só nos passos que podem ser feitos em qualquer '
     'momento da sessão (grinds, compras, contadores) e coloque-os onde atrapalham menos. Se um '
     'troféu de grind não cabe inteiro, inclua o avanço parcial e diga a meta da sessão. Explique '
-    'termos do jogo quando o progresso for menor que 20%. Seja telegráfico: o jogador lê isso '
+    'termos do jogo quando o progresso for menor que 20%. Quando a entrada trouxer "Roteiro '
+    'escolhido pelo app", ele já é a escolha, feita pelas chances de cada troféu sair desta '
+    'sessão: escreva um passo para cada troféu dele, na mesma ordem, sem trocar, tirar nem '
+    'acrescentar nenhum, e com o core e os minutos que ele dá; earns é sempre true. Nesse caso '
+    'as regras acima de escolha e de tempo já foram aplicadas: seu trabalho é o como, o porquê '
+    'e o macete de cada um, e o resumo, os avisos e a sobra. Seja telegráfico: o jogador lê isso '
     'com o controle na mão. Nada de conselhos genéricos nos avisos. Português do Brasil, sem '
     'marcar o gênero de quem joga (nada de "pronto", "preparado", "campeão").'
 )
@@ -258,6 +263,20 @@ def history_lines(ctx: GameContext, history: PlanHistory | None) -> str:
     return ''.join(f'\n{line}' for line in lines if line)
 
 
+def picked_lines(picks: list[odds.Pick]) -> str:
+    """The steps the app chose from the odds, for the model to write: in order, core first."""
+    if not picks:
+        return ''
+    rows = [
+        f'{i}. {p.odds.trophy}: {"núcleo" if p.core else "bônus"}, ~{p.odds.minutes} min, '
+        f'{round(p.odds.chance * 100)}% de chance de sair nesta sessão'
+        for i, p in enumerate(picks, 1)
+    ]
+    return '\nRoteiro escolhido pelo app (escreva exatamente estes passos, nesta ordem):\n' + (
+        '\n'.join(rows)
+    )
+
+
 def plan_input(
     ctx: GameContext,
     minutes: float,
@@ -265,6 +284,7 @@ def plan_input(
     today: str | None = None,
     history: PlanHistory | None = None,
     journey: PlanJourney | None = None,
+    picks: list[odds.Pick] | None = None,
 ) -> str:
     """`avoid` is the route the player asked to replace: its trophies are asked to change.
     `history` is how the routes of this game went, for everyone and for this player; `journey`,
@@ -279,7 +299,7 @@ def plan_input(
     return (
         f'{context(ctx)}\n\n---\nHoje: {day}.{redo}'
         f'{journey_lines(ctx, journey)}{history_lines(ctx, history)}\n'
-        f'Tempo disponível nesta sessão: {js_number(minutes)} minutos.'
+        f'Tempo disponível nesta sessão: {js_number(minutes)} minutos.{picked_lines(picks or [])}'
     )
 
 
@@ -290,7 +310,13 @@ async def plan_session(
     history: PlanHistory | None = None,
     journey: PlanJourney | None = None,
 ) -> dict[str, Any]:
-    """Base-game trophies come first; the platinum itself is never a step."""
+    """The steps come from the odds of each trophy popping this session (`odds.choose`), and the
+    model writes how to do them. Without odds (the decision model off or failing), the model
+    chooses as before. The platinum itself is never a step."""
+    found = await odds.session_odds(ctx, minutes, journey, history)
+    # Asked for another route: the trophies of the one on screen go, unless nothing else is left.
+    fresh = [o for o in found if o.trophy not in set(avoid or [])]
+    picks = odds.choose(fresh or found, minutes)
     response = await llm.respond(
         instructions=INSTRUCTIONS + LANGUAGE.get(ctx.locale, ''),
         reasoning={'effort': 'low'},
@@ -302,6 +328,31 @@ async def plan_session(
                 'strict': True,
             }
         },
-        input=plan_input(ctx, minutes, avoid, history=history, journey=journey),
+        input=plan_input(ctx, minutes, avoid, history=history, journey=journey, picks=picks),
     )
-    return json.loads(response.output_text)
+    plan = cast(dict[str, Any], json.loads(response.output_text))
+    return fit(plan, picks, ctx) if picks else plan
+
+
+def fit(plan: dict[str, Any], picks: list[odds.Pick], ctx: GameContext) -> dict[str, Any]:
+    """The plan held to the app's choice: one step per chosen trophy, in its order, with its
+    minutes, core and chance, whatever the model wrote; a trophy the model left out gets its own
+    description as the step. Every step pops: what only moves a trophy forward was never chosen."""
+    written = {str(s.get('trophy')): s for s in cast(list[dict[str, Any]], plan.get('steps') or [])}
+    detail = {t.name: t.detail for t in ctx.trophies}
+    steps = [
+        {
+            'how': detail.get(p.odds.trophy, ''),
+            'why': '',
+            'trick': None,
+            'flexible': False,
+            **written.get(p.odds.trophy, {}),
+            'trophy': p.odds.trophy,
+            'minutes': p.odds.minutes,
+            'core': p.core,
+            'earns': True,
+            'chance': p.odds.chance,
+        }
+        for p in picks
+    ]
+    return {**plan, 'steps': steps, 'totalMinutes': sum(p.odds.minutes for p in picks)}

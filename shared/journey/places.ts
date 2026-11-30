@@ -235,6 +235,30 @@ export function routeAhead<T extends PlacedTrophy>(
   return [...ordered.filter(ahead), ...ordered.filter((t) => !ahead(t))]
 }
 
+/**
+ * Where each open trophy stands from the player's place, for a session's odds: the step it can first
+ * be worked on (the guide's place; absent when the guide does not place it), the step it is expected
+ * to fall at (`expectedStep`), and whether it keeps going (a range, a grind or a counter) rather than
+ * coming at one moment. Empty when the guide places nothing.
+ */
+export function trophyReach<T extends PlacedTrophy>(
+  open: T[],
+  trophies: T[],
+  guide?: PlacedGuide | null,
+) {
+  if (!usable(guide)) return []
+  const at = playerStep(trophies, guide)
+  return open.map((t) => {
+    const place = placeOf(t, trophies, guide)
+    return {
+      trophy: t,
+      ...(place ? { from: place.from } : {}),
+      expected: expectedStep(t, trophies, guide, at),
+      keepsGoing: place ? keepsGoing(t, place, guide) : counter(t),
+    }
+  })
+}
+
 /** Where the player is along the game, in the guide's steps; undefined when it cannot be told. */
 export function playerPosition<T extends PlacedTrophy>(trophies: T[], guide?: PlacedGuide | null) {
   if (!usable(guide) || free(guide)) return undefined
