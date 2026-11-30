@@ -60,6 +60,8 @@ export interface Game {
   id: string
   name: string
   slug?: string
+  /** The game's PS Store page, when the catalog knows it. */
+  store_url?: string | null
   cover_url?: string
   /** A wide artwork of the game, for backgrounds. */
   art_url?: string | null

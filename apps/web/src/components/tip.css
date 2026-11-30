@@ -52,6 +52,11 @@
     background: var(--color-accent);
   }
 
+  /* A notice's own link under its text (a deal's store page). */
+  .tip-action {
+    margin-top: 10px;
+  }
+
   .tip-content p {
     margin: 0 0 10px;
   }

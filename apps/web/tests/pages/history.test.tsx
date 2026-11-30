@@ -206,3 +206,29 @@ test('a platinum notice only asks to be shared, even before the platinum reaches
   expect(await screen.findByRole('button', { name: /Compartilhar platina/ })).toBeTruthy()
   expect(screen.queryByRole('link', { name: /E agora, o que eu faço/ })).toBeNull()
 })
+
+test("a deal notice links to the game's PS Store page, and a digest of deals to the deals", async () => {
+  mockApi({ '/api/profile': { platinums: [] } })
+  const one: Tip = {
+    ...TIPS[0],
+    id: 'td',
+    kind: 'deal',
+    content: '**Dead Island 2** está com 90% de desconto na PS Store.',
+    game: { ...game, store_url: 'https://store.playstation.com/pt-br/concept/1' },
+  }
+  const digest: Tip = {
+    ...TIPS[0],
+    id: 'tg',
+    kind: 'deal',
+    content: '2 jogos dos seus interesses estão mais baratos na PS Store.',
+    game: null,
+    games: [game, { ...game, id: 'game:2' }],
+  }
+  renderApp(<History />, { value: { data: { ...SAMPLE_DATA, tips: [one, digest] } } })
+  const store = await screen.findByRole('link', { name: /Ver na PS Store/ })
+  expect(store.getAttribute('href')).toBe('https://store.playstation.com/pt-br/concept/1')
+  expect(store.getAttribute('target')).toBe('_blank')
+  expect(screen.getByRole('link', { name: /Ver as promoções/ }).getAttribute('href')).toBe(
+    '/games?tab=goals',
+  )
+})
