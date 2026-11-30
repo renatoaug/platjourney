@@ -7,6 +7,15 @@ from pydantic import BaseModel
 
 from . import db
 
+# The guide every filter and summary reads, as a query expression on a `guide` row (the same as
+# the server's GUIDE_READ): the pt-BR one, unless it was left behind by a change to the English
+# one (then the English one); the other when there is only one. `guide` is where the pt-BR guide
+# lived before guide_pt, read until it is moved.
+GUIDE_READ = (
+    "(IF outdated = 'pt-BR' { guide_en ?? guide_pt ?? guide } "
+    'ELSE { guide_pt ?? guide ?? guide_en })'
+)
+
 
 class Passage(BaseModel):
     source: str

@@ -1,6 +1,6 @@
 import './env.ts'
 import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { Surreal } from 'surrealdb'
 import { config } from '../src/config.ts'
 import {
@@ -164,4 +164,18 @@ test('stored objects swap camelCase and snake_case keys at any depth', () => {
   expect(camelKeys(stored) as unknown).toEqual(app)
   expect(snakeKeys(null)).toBeNull()
   expect(camelKeys('plain_text')).toBe('plain_text')
+})
+
+test('the guide migration only declares fields: it never moves or drops a guide', () => {
+  // The guides are copied into guide_pt by hand, once, after the deploy; a migration runs at every
+  // start, and the old field's event would drop guide_en on any write to guide.
+  const sql = readFileSync(
+    new URL('../../../db/migrations/003_guide.surql', import.meta.url),
+    'utf8',
+  )
+  expect(sql).toContain('DEFINE FIELD IF NOT EXISTS guide_pt ON guide')
+  expect(sql).toContain('DEFINE FIELD IF NOT EXISTS outdated ON guide')
+  expect(sql).toContain('DEFINE FIELD IF NOT EXISTS guide ON guide')
+  // No statement writes or removes: the old field's event, still defined, only reads `UPDATE`.
+  expect(sql).not.toMatch(/^\s*(UPDATE|UPSERT|DELETE|REMOVE)\b/m)
 })
