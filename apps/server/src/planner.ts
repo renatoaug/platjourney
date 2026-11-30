@@ -112,6 +112,14 @@ export interface PlanView extends Omit<SessionPlan, 'status'> {
   started: boolean
 }
 
+/** The odds say nothing is likely and short enough for the time asked: no plan is made, and
+ * `fitsIn` is the shortest session that would have one (null when none would). */
+export class NothingFits extends Error {
+  constructor(public readonly fitsIn: number | null) {
+    super('nothing fits in this session')
+  }
+}
+
 // A plan belongs to one sitting: it stays active for the time asked plus a grace period from when the
 // player plays (a trophy of that game lands), waiting for that sitting up to a day; then it remains
 // visible as a recap until the next day. Trophies that land after its time still tick it off for a
@@ -148,7 +156,11 @@ export async function planSession(
   const facts = isDemo(user) ? undefined : await planFacts(ctx).catch(() => undefined)
   const plan = await aroundModel({ user, action: 'plan', game: ctx.game.id }, () =>
     tagged({ user: user.id, buddyName: user.buddy_name, action: 'plan' }, () =>
-      ai<Omit<SessionPlan, 'game' | 'gameName' | 'minutes' | 'createdAt'>>('/plans/session', {
+      ai<
+        Omit<SessionPlan, 'game' | 'gameName' | 'minutes' | 'createdAt'> & {
+          fitsIn?: number | null
+        }
+      >('/plans/session', {
         context: aiContext(ctx, user),
         minutes,
         avoid,
@@ -157,6 +169,8 @@ export async function planSession(
       }),
     ),
   )
+  if (!plan.steps.length && plan.fitsIn !== undefined) throw new NothingFits(plan.fitsIn)
+  const { fitsIn: _, ...written } = plan
   const steps = shapeCore(
     foldProgress(oneStepPerTrophy(listNames(plan.steps, ctx.trophies)), ctx.trophies),
     minutes,
@@ -166,7 +180,7 @@ export async function planSession(
   const saved = await startPlan(
     user,
     {
-      ...plan,
+      ...written,
       steps,
       game: ctx.game.id,
       gameName: ctx.game.name,

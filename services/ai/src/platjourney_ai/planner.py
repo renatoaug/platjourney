@@ -311,12 +311,25 @@ async def plan_session(
     journey: PlanJourney | None = None,
 ) -> dict[str, Any]:
     """The steps come from the odds of each trophy popping this session (`odds.choose`), and the
-    model writes how to do them. Without odds (the decision model off or failing), the model
-    chooses as before. The platinum itself is never a step."""
+    model writes how to do them. When the odds say nothing is likely and short enough, the plan
+    has no steps and `fitsIn` is the shortest session that would have some (None when none would).
+    Without odds (the decision model off or failing), the model chooses as before. The platinum
+    itself is never a step."""
     found = await odds.session_odds(ctx, minutes, journey, history)
     # Asked for another route: the trophies of the one on screen go, unless nothing else is left.
-    fresh = [o for o in found if o.trophy not in set(avoid or [])]
-    picks = odds.choose(fresh or found, minutes)
+    pool = [o for o in found if o.trophy not in set(avoid or [])] or found
+    picks = odds.choose(pool, minutes)
+    if pool and not picks:
+        # With the odds in hand, nothing is likely and short enough for this session: say so, and
+        # how long would do, instead of a plan the odds already say will not pop.
+        return {
+            'summary': '',
+            'steps': [],
+            'totalMinutes': 0,
+            'warnings': [],
+            'ifTimeLeft': None,
+            'fitsIn': odds.fits_in(pool),
+        }
     response = await llm.respond(
         instructions=INSTRUCTIONS + LANGUAGE.get(ctx.locale, ''),
         reasoning={'effort': 'low'},

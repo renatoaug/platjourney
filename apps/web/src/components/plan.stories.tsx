@@ -129,3 +129,13 @@ export const Picking: Story = { render: () => <Demo picking /> }
 export const Building: Story = { render: () => <Demo plan={null} busy /> }
 
 export const Loading: Story = { render: () => <Demo plan={undefined} /> }
+
+/** The 30 minutes asked had nothing that pops for sure from where the player is: 2 hours would. */
+export const NothingFits: Story = {
+  render: () => <Demo plan={null} nothingFits={{ minutes: 30, fitsIn: 120, onTry: () => {} }} />,
+}
+
+/** Nothing within reach pops in one session at any length offered. */
+export const NothingFitsAtAll: Story = {
+  render: () => <Demo plan={null} nothingFits={{ minutes: 300, fitsIn: null, onTry: () => {} }} />,
+}

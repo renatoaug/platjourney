@@ -340,9 +340,10 @@ class Pick:
 
 def choose(odds: list[Odds], minutes: float) -> list[Pick]:
     """The session's steps from the odds. The core is what the session promises: the likeliest
-    trophies (one in a short session, three at most) within 60% of the time, each with at least an
-    even chance; the first one always, as a session needs a goal. The extras are the likeliest of
-    the rest that still fit in 85% of the time. Within each, the journey's order: story first."""
+    trophies (one in a short session, three at most), each with at least an even chance, within 60%
+    of the time. The extras are the likeliest of the rest (from 30%) that still fit in 85% of the
+    time. Within each, the journey's order: story first. Empty when nothing can be promised: no
+    trophy is likely enough and short enough for this session (`fits_in` says how long would do)."""
     ranked = sorted(odds, key=lambda o: (-o.chance, o.order))
     most = 1 if minutes <= SHORT_SESSION else CORE_STEPS
     core: list[Odds] = []
@@ -350,10 +351,12 @@ def choose(odds: list[Odds], minutes: float) -> list[Pick]:
     for o in ranked:
         if len(core) >= most:
             break
-        if core and (o.chance < CORE_CHANCE or used + o.minutes > minutes * CORE_SHARE):
+        if o.chance < CORE_CHANCE or used + o.minutes > minutes * CORE_SHARE:
             continue
         core.append(o)
         used += o.minutes
+    if not core:
+        return []
     extra: list[Odds] = []
     for o in ranked:
         if len(core) + len(extra) >= MOST_STEPS:
@@ -367,6 +370,15 @@ def choose(odds: list[Odds], minutes: float) -> list[Pick]:
         return sorted(xs, key=lambda o: o.order)
 
     return [Pick(o, True) for o in by_order(core)] + [Pick(o, False) for o in by_order(extra)]
+
+
+# The session lengths the app offers, in minutes.
+SESSIONS = (30, 60, 120, 180, 300)
+
+
+def fits_in(odds: list[Odds]) -> int | None:
+    """The shortest session the app offers in which something can be promised, or None."""
+    return next((m for m in SESSIONS if choose(odds, m)), None)
 
 
 def likeliest(odds: list[Odds], most: int = 5) -> list[Odds]:

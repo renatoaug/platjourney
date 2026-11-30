@@ -181,12 +181,27 @@ def test_the_core_is_the_likeliest_within_sixty_percent_in_the_journeys_order() 
     ]
 
 
-def test_a_short_session_promises_one_step_and_always_has_a_goal() -> None:
+def test_a_short_session_promises_one_step() -> None:
     short = odds.choose([o('A', 0.9, 10, 1), o('B', 0.8, 5, 0)], 30)
     assert [(p.odds.trophy, p.core) for p in short] == [('A', True), ('B', False)]
-    # Nothing likely: the best one still is the goal, and nothing unlikely is offered as extra.
-    unlikely = odds.choose([o('A', 0.2, 20, 0), o('B', 0.1, 10, 1)], 60)
-    assert [(p.odds.trophy, p.core) for p in unlikely] == [('A', True)]
+
+
+def test_every_candidate_goes_through_the_time_and_chance_filters() -> None:
+    # The likeliest takes 90 minutes: in 30 it is not promised, and the 10-minute one that fits is.
+    picks = odds.choose([o('Longo', 0.9, 90, 0), o('Curto', 0.7, 10, 1)], 30)
+    assert [(p.odds.trophy, p.core) for p in picks] == [('Curto', True)]
+
+
+def test_when_nothing_is_likely_and_short_enough_there_is_no_plan_and_a_time_that_would_do() -> (
+    None
+):
+    unlikely = [o('A', 0.2, 20, 0), o('B', 0.1, 10, 1)]
+    assert odds.choose(unlikely, 60) == []
+    assert odds.fits_in(unlikely) is None
+    long = [o('Longo', 0.9, 50, 0)]
+    assert odds.choose(long, 30) == []
+    # 50 minutes fit within 60% of 2 hours, not of 1.
+    assert odds.fits_in(long) == 120
 
 
 def test_a_trophy_below_an_even_chance_is_never_promised() -> None:
@@ -297,6 +312,20 @@ async def test_the_plan_is_the_apps_choice_and_the_model_only_writes_it(
     assert plan['steps'][0]['how'] == 'Vá até a missão 5.'
     assert plan['steps'][1]['how'] == 'Faça algo'
     assert plan['totalMinutes'] == 35
+
+
+async def test_with_odds_and_nothing_that_fits_the_model_is_not_asked(
+    monkeypatch: pytest.MonkeyPatch, decision_on: None
+) -> None:
+    decide, _ = decided({2: answer(0.8, {'90': 1.0}), 4: answer(0.05, {'360': 1.0})})
+
+    async def respond(**_params: Any) -> Any:
+        raise AssertionError('no plan to write')
+
+    monkeypatch.setattr(llm, 'decide', decide)
+    monkeypatch.setattr(llm, 'respond', respond)
+    plan = await planner.plan_session(ctx(), 30, journey=journey())
+    assert plan['steps'] == [] and plan['fitsIn'] == 180
 
 
 async def test_asked_for_another_route_the_trophies_on_screen_change(

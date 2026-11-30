@@ -13,7 +13,7 @@ import { ApiError, api, del } from '../lib/api'
 import { fmtClock, fmtDate, fmtMinutes } from '../lib/format'
 import { plainText } from '../lib/text'
 import { trophyDetail, trophyName } from '../lib/trophy-text'
-import type { AssistantKey } from '../lib/types'
+import type { AssistantKey, Trophy } from '../lib/types'
 import { modelWorkDone } from '../plugins'
 import { Icon } from '../ui/icon'
 import { GuideText, Markdown } from '../ui/markdown'
@@ -23,6 +23,7 @@ import { toast } from '../ui/toast'
 import { TrophyMedal } from '../ui/trophy-medal'
 import { assistantName } from './app-logo'
 import { DemoNote } from './demo'
+import { PlanBuilding, type ScanTrophy } from './plan-building'
 import './plan.css'
 
 const messages = defineMessages({
@@ -51,8 +52,11 @@ const messages = defineMessages({
     eyebrowGame: 'ROTEIRO DA SESSÃO · {game}',
     by: 'feito no {name}',
     byOther: 'feito num assistente',
-    building: 'Montando o roteiro de {time}…',
-    buildingLead: 'Escolhendo os troféus que cabem no seu tempo e a melhor ordem.',
+    nothingFits: 'Em {time}, nada sai com segurança de onde você está.',
+    nothingFitsLead: 'Os troféus ao seu alcance agora pedem mais tempo que isso.',
+    nothingFitsTry: 'Montar de {time}',
+    nothingFitsNever:
+      'Nenhum troféu ao seu alcance sai com segurança numa sessão só. Avance na história e tente de novo.',
     inviteTitle: 'Vai jogar agora? Eu monto o caminho.',
     inviteLead:
       'Você diz quanto tempo tem; o Nexo escolhe os troféus que cabem e a ordem para pegá-los. Vale só para esta sessão.',
@@ -121,8 +125,11 @@ const messages = defineMessages({
     eyebrowGame: 'SESSION ROUTE · {game}',
     by: 'made in {name}',
     byOther: 'made in an assistant',
-    building: 'Building your {time} route…',
-    buildingLead: 'Picking the trophies that fit your time and the best order.',
+    nothingFits: 'In {time}, nothing pops for sure from where you are.',
+    nothingFitsLead: 'The trophies within your reach now need more time than that.',
+    nothingFitsTry: 'Build a {time} route',
+    nothingFitsNever:
+      'No trophy within your reach pops for sure in one session. Move on in the story and try again.',
     inviteTitle: 'Playing now? I’ll map the way.',
     inviteLead:
       'Tell me how much time you have; Nexo picks the trophies that fit and the order to get them. Good for this session only.',
@@ -425,7 +432,7 @@ function Route({ plan }: { plan: SessionPlan }) {
 }
 
 /** Placeholder mission head: the band, the goal and an empty gauge, in the open plan's places. */
-function MissionSkeleton({ title, lead }: { title?: ReactNode; lead?: ReactNode }) {
+function MissionSkeleton() {
   return (
     <>
       <header className="mission-band">
@@ -434,8 +441,8 @@ function MissionSkeleton({ title, lead }: { title?: ReactNode; lead?: ReactNode 
       </header>
       <div className="mission-head">
         <div className="mission-goal">
-          {title ?? <Sk w="220px" h={26} />}
-          {lead ?? <Sk w="80%" h={12} style={{ marginTop: 10 }} />}
+          <Sk w="220px" h={26} />
+          <Sk w="80%" h={12} style={{ marginTop: 10 }} />
         </div>
         <div className="mission-meter">
           <div className="mission-segs">
@@ -450,7 +457,7 @@ function MissionSkeleton({ title, lead }: { title?: ReactNode; lead?: ReactNode 
   )
 }
 
-/** Placeholder route: four steps, used while the plan loads and while Nexo builds it. */
+/** Placeholder route: four steps, used while the plan loads. */
 function PlanSkeleton() {
   return (
     <>
@@ -532,6 +539,37 @@ export interface PlanProps {
   readOnly?: boolean
   /** The route just closed with no step done: ask why, optionally. */
   reasonAsk?: ReasonAskProps
+  /** The game's open trophies, for the scanner while the route is built. */
+  scan?: ScanTrophy[]
+  /** The time asked had nothing that pops for sure: what was asked, and the time that would do. */
+  nothingFits?: NothingFitsProps
+}
+
+interface NothingFitsProps {
+  minutes: number
+  fitsIn: number | null
+  onTry: (minutes: number) => void
+}
+
+/** Above the picker: the time asked had nothing that pops for sure, and the time that would. */
+function PlanNothingFits({ fits }: { fits?: NothingFitsProps }) {
+  const t = useMessages(messages)
+  if (!fits) return null
+  const { minutes, fitsIn, onTry } = fits
+  return (
+    <div className="plan-nothing-fits" role="status">
+      <Icon name="clock" />
+      <div>
+        <strong>{t('nothingFits', { time: fmtMinutes(minutes) })}</strong>
+        <p className="muted">{fitsIn ? t('nothingFitsLead') : t('nothingFitsNever')}</p>
+        {fitsIn ? (
+          <button type="button" className="button ghost sm" onClick={() => onTry(fitsIn)}>
+            {t('nothingFitsTry', { time: fmtMinutes(fitsIn) })}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  )
 }
 
 interface ReasonAskProps {
@@ -642,6 +680,8 @@ export function Plan({
   sectionRef,
   readOnly = false,
   reasonAsk,
+  nothingFits,
+  scan,
 }: PlanProps) {
   const t = useMessages(messages)
   const section = (className: string, children: ReactNode) => (
@@ -657,22 +697,13 @@ export function Plan({
         <PlanSkeleton />
       </>,
     )
-  if (busy)
-    return section(
-      'plan plan-open',
-      <>
-        <MissionSkeleton
-          title={<h2>{t('building', { time: fmtMinutes(minutes) })}</h2>}
-          lead={<p>{t('buildingLead')}</p>}
-        />
-        <PlanSkeleton />
-      </>,
-    )
+  if (busy) return section('plan plan-open', <PlanBuilding minutes={minutes} trophies={scan} />)
   if (!plan || picking)
     return section(
       'plan plan-empty',
       <>
         <PlanReasonAsk ask={reasonAsk} />
+        <PlanNothingFits fits={nothingFits} />
         <div className="plan-invite">
           <span className="plan-badge">
             <Icon name="compass" />
@@ -765,8 +796,26 @@ export function Plan({
   )
 }
 
+// Trophies on the scanner while a route is built: the open ones with art first.
+const SCAN = 12
+
+/** The game's open trophies for the scanner, the ones with art first. */
+function scanOf(trophies?: Trophy[]): ScanTrophy[] {
+  const open = (trophies ?? []).filter((t) => !t.earned && t.type !== 'platinum')
+  return [...open.filter((t) => t.iconUrl), ...open.filter((t) => !t.iconUrl)]
+    .slice(0, SCAN)
+    .map(({ iconUrl, type }) => ({ ...(iconUrl ? { iconUrl } : {}), type }))
+}
+
+/** When the server found nothing that pops for sure in the time asked: the time that would do
+ * (null when none would). Undefined for any other failure. */
+function nothingFitsIn(e: unknown): number | null | undefined {
+  if (!(e instanceof ApiError) || e.code !== 'nothing_fits') return undefined
+  return typeof e.data?.fitsIn === 'number' ? e.data.fitsIn : null
+}
+
 /** Loads the session plan, refreshes it with the app state and builds or discards it. */
-export function PlanCard({ np }: { np?: string } = {}) {
+export function PlanCard({ np, trophies }: { np?: string; trophies?: Trophy[] } = {}) {
   const endpoint = `/api/plan${np ? `?np=${encodeURIComponent(np)}` : ''}`
   const [failed, setFailed] = useState(false)
   const { syncedAt, me } = useApp()
@@ -776,6 +825,8 @@ export function PlanCard({ np }: { np?: string } = {}) {
   const [discarding, setDiscarding] = useState(false)
   // The route just closed with no step done, to ask why: its id.
   const [closed, setClosed] = useState<string | null>(null)
+  // The time asked last had nothing that pops for sure, and the time that would.
+  const [tooShort, setTooShort] = useState<{ minutes: number; fitsIn: number | null } | null>(null)
   const [minutes, setMinutes] = useState(lastMinutes)
   const sectionRef = useRef<HTMLElement>(null)
   // Background refreshes must not replace the picker or a plan being built.
@@ -797,9 +848,9 @@ export function PlanCard({ np }: { np?: string } = {}) {
     }
   }, [synced, endpoint])
 
-  const go = async () => {
-    const asked = minutes
+  const go = async (asked = minutes) => {
     setClosed(null)
+    setTooShort(null)
     setBusy(true)
     setPicking(false)
     try {
@@ -816,6 +867,13 @@ export function PlanCard({ np }: { np?: string } = {}) {
       modelWorkDone()
     } catch (e) {
       setBusy(false)
+      const short = nothingFitsIn(e)
+      if (short !== undefined) {
+        setTooShort({ minutes: asked, fitsIn: short })
+        // Back to the picker, the plan on screen (if any) still there to return to.
+        if (plan) setPicking(true)
+        return
+      }
       if (!(e instanceof ApiError && e.handled)) toast(tr('failed'))
     }
   }
@@ -851,12 +909,28 @@ export function PlanCard({ np }: { np?: string } = {}) {
         lastMinutes = m
         setMinutes(m)
       }}
-      onGo={go}
-      onCancel={() => setPicking(false)}
+      onGo={() => go()}
+      onCancel={() => {
+        setPicking(false)
+        setTooShort(null)
+      }}
       onNew={() => setPicking(true)}
       onDiscard={discard}
       readOnly={me.demo === true}
+      scan={scanOf(trophies)}
       reasonAsk={closed ? { onReason: reason, onSkip: () => setClosed(null) } : undefined}
+      nothingFits={
+        tooShort
+          ? {
+              ...tooShort,
+              onTry: (m) => {
+                lastMinutes = m
+                setMinutes(m)
+                go(m)
+              },
+            }
+          : undefined
+      }
     />
   )
 }

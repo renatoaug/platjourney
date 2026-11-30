@@ -25,6 +25,7 @@ import * as lib from '../src/library.ts'
 import * as nexo from '../src/nexo.ts'
 import * as nextPickModule from '../src/next-pick.ts'
 import * as planner from '../src/planner.ts'
+import { NothingFits } from '../src/planner.ts'
 import * as playtime from '../src/playtime.ts'
 import { Refused, registerPlugin, resetPlugins } from '../src/plugins.ts'
 import * as profile from '../src/profile.ts'
@@ -870,6 +871,10 @@ test('plans are read, discarded and made for 15 to 600 minutes', async () => {
   expect((await send('POST', '/api/plan', { minutes: '60' })).status).toBe(400)
   expect((await send('POST', '/api/plan', { minutes: 60 })).body).toEqual({ plan: { minutes: 60 } })
   expect(make).toHaveBeenCalledWith(me, ctx, 60)
+  // Nothing fits the time: not a failure, the page offers the time that would.
+  make.mockRejectedValueOnce(new NothingFits(120))
+  const none = await send('POST', '/api/plan', { minutes: 30 })
+  expect([none.status, none.body]).toEqual([422, { error: 'nothing_fits', fitsIn: 120 }])
 })
 
 test('a closed plan takes a known reason, only from its owner', async () => {
