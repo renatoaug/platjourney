@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.117.0](https://github.com/renatoaug/platjourney/compare/v0.116.1...v0.117.0) (2026-11-30)
+
+### Features
+
+* **ai:** session plans and what-now answers from each trophy's odds ([#269](https://github.com/renatoaug/platjourney/issues/269)) ([3f40183](https://github.com/renatoaug/platjourney/commit/3f40183a0be2debe0d48a7cb282c4d44159c02c5))
+
 ## [0.116.1](https://github.com/renatoaug/platjourney/compare/v0.116.0...v0.116.1) (2026-11-30)
 
 ## [0.116.0](https://github.com/renatoaug/platjourney/compare/v0.115.0...v0.116.0) (2026-11-30)
