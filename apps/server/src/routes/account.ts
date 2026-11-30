@@ -91,13 +91,12 @@ function buddyNameChoice(value: unknown, fields: Partial<User>): Partial<User> |
 async function savePreferences({ req, res, me, locale: language }: Api) {
   const t = translator(messages, language)
   const body = await readBody(req)
-  const { includeDlcProgress, aiNotices, notifyTelegram, communityVisible, locale } = body
+  const { includeDlcProgress, aiNotices, communityVisible, locale } = body
   const choices = listChoices(body)
   if (!choices) return json(res, 400, { error: 'invalid' })
   const fields: Partial<User> = { ...choices }
   if (typeof includeDlcProgress === 'boolean') fields.include_dlc_progress = includeDlcProgress
   if (typeof aiNotices === 'boolean') fields.ai_notices = aiNotices
-  if (typeof notifyTelegram === 'boolean') fields.notify_telegram = notifyTelegram
   if (typeof communityVisible === 'boolean') fields.community_visible = communityVisible
   if (locale !== undefined) {
     if (!isLocale(locale))

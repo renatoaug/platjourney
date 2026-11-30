@@ -33,8 +33,6 @@ export interface Me {
   aiNoticesAvailable?: boolean
   /** Whether this instance has the comments under a trophy turned on. */
   trophyComments?: boolean
-  /** Notices also go to the linked Telegram chat. */
-  notifyTelegram?: boolean
   communityVisible?: boolean
   /** The key a browser subscribes to push with; null when the instance has push off. */
   pushKey?: string | null

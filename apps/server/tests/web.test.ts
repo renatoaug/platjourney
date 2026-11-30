@@ -204,7 +204,6 @@ test('register and login sign in, start watching and set the cookie', async () =
       buddyName: null,
       aiNotices: true,
       aiNoticesAvailable: config.automatic.notices,
-      notifyTelegram: true,
       communityVisible: true,
       pushKey: null,
       nativePush: false,
@@ -468,10 +467,9 @@ test('preferences take one of the buddies and its name, and the account says Nex
   expect(users.updateUser).toHaveBeenLastCalledWith(me.id, { buddy_name: null })
 })
 
-test('preferences take the Telegram notices choice', async () => {
-  const res = await send('POST', '/api/account/preferences', { notifyTelegram: false })
-  expect(res.body.user.notifyTelegram).toBe(false)
-  expect(users.updateUser).toHaveBeenCalledWith(me.id, { notify_telegram: false })
+test('preferences no longer take a Telegram notices choice: notices never go there', async () => {
+  await send('POST', '/api/account/preferences', { notifyTelegram: false })
+  expect(users.updateUser).not.toHaveBeenCalledWith(me.id, { notify_telegram: false })
 })
 
 describe('push', () => {

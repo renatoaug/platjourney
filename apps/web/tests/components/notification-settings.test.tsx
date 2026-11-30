@@ -11,7 +11,7 @@ import type { Me } from '../../src/lib/types'
 import { ToastHost } from '../../src/ui/toast'
 import { mockApi } from '../support/web'
 
-const me: Me = { ...SAMPLE_ME, telegramLinked: true, notifyTelegram: true, pushKey: 'AQID' }
+const me: Me = { ...SAMPLE_ME, telegramLinked: true, pushKey: 'AQID' }
 
 const show = (user: Me = me) =>
   render(
@@ -23,14 +23,12 @@ const show = (user: Me = me) =>
 
 afterEach(() => mock.restore())
 
-test('without push on the instance only Telegram shows, and it waits for the link', () => {
+test('without push on the instance the card has no switch, and Telegram is never offered', () => {
   spyOn(push, 'pushState').mockResolvedValue('off')
-  show({ ...me, pushKey: null, telegramLinked: false })
+  show({ ...me, pushKey: null })
   expect(screen.queryByText('Neste aparelho')).toBeNull()
-  expect(screen.getByText('Conecte o Telegram acima para receber por lá.')).toBeTruthy()
-  expect((screen.getByRole('switch', { name: /No Telegram/ }) as HTMLInputElement).disabled).toBe(
-    true,
-  )
+  expect(screen.queryByRole('switch')).toBeNull()
+  expect(screen.queryByText(/Telegram/)).toBeNull()
 })
 
 test('turning push on subscribes the device and offers a test', async () => {
@@ -114,29 +112,13 @@ test('a failed status lookup stays unconfirmed until retry succeeds', async () =
   expect(await screen.findByText(/Ligue para receber/)).toBeTruthy()
 })
 
-test('Telegram notices turn off and on through the preferences', async () => {
-  spyOn(push, 'pushState').mockResolvedValue('off')
-  const calls = mockApi({
-    'POST /api/account/preferences': ({ body }) => ({
-      user: { ...me, notifyTelegram: (body as { notifyTelegram: boolean }).notifyTelegram },
-    }),
-  })
-  show()
-  fireEvent.click(screen.getByRole('switch', { name: /No Telegram/ }))
-  expect(await screen.findByText('Os avisos não vão mais para o Telegram.')).toBeTruthy()
-  expect(calls[0].body).toEqual({ notifyTelegram: false })
-})
-
 test('each device state explains itself and only on and off can be switched', () => {
   const props = {
     pushAvailable: true,
-    telegramLinked: true,
-    notifyTelegram: true,
     busy: false,
     onPush: () => {},
     onRetry: () => {},
     onTest: () => {},
-    onTelegram: () => {},
   }
   const { rerender } = render(<NotificationSettingsView {...props} push="install" />)
   expect(screen.getByText(/adicionar à Tela de Início/i)).toBeTruthy()

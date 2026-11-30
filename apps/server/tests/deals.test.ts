@@ -1,11 +1,11 @@
 import './env.ts'
 import { afterEach, expect, mock, spyOn, test } from 'bun:test'
 import { checkDeals, newSale } from '../src/deals.ts'
+import * as notify from '../src/notify.ts'
 import * as psstore from '../src/psstore.ts'
 import * as activity from '../src/repository/activity.ts'
 import * as prices from '../src/repository/store-price.ts'
 import * as users from '../src/repository/user.ts'
-import * as telegram from '../src/telegram.ts'
 import { makeUser } from './fixtures.ts'
 
 afterEach(() => mock.restore())
@@ -51,7 +51,7 @@ test('every saved game is read and kept, and a new sale reaches who saved it', a
   )
   spyOn(users, 'getUser').mockResolvedValue(makeUser({ id: 'user:a', telegram_chat_id: '42' }))
   const tip = spyOn(activity, 'logTip').mockResolvedValue()
-  const send = spyOn(telegram, 'sendMessage').mockResolvedValue()
+  const send = spyOn(notify, 'deliver').mockResolvedValue()
   expect(await checkDeals(0)).toBe(1)
   expect(save).toHaveBeenCalledTimes(2)
   expect(tip).toHaveBeenCalledTimes(1)
@@ -59,7 +59,8 @@ test('every saved game is read and kept, and a new sale reaches who saved it', a
   expect([kind, game]).toEqual(['deal', 'game:1'])
   expect(text).toContain('**Days Gone** está com 70% de desconto')
   expect(text).toContain('74,85 até 20 de outubro. Está nos seus interesses.')
-  expect(send).toHaveBeenCalledWith('42', text)
+  // The notice goes out by push: deliver gets the player and the text.
+  expect(send.mock.calls[0][1]).toBe(text)
 })
 
 test('a saved game joining the PS Plus catalog reaches only who has that tier', async () => {
@@ -96,7 +97,7 @@ test('several deals for one player arrive as one notice listing them', async () 
   )
   spyOn(users, 'getUser').mockResolvedValue(makeUser({ id: 'user:a', telegram_chat_id: '42' }))
   const tip = spyOn(activity, 'logTip').mockResolvedValue()
-  const send = spyOn(telegram, 'sendMessage').mockResolvedValue()
+  const send = spyOn(notify, 'deliver').mockResolvedValue()
   expect(await checkDeals(0)).toBe(2)
   expect(tip).toHaveBeenCalledTimes(1)
   expect(send).toHaveBeenCalledTimes(1)
