@@ -67,6 +67,14 @@
     padding: 7px 12px;
   }
 
+  /* A small field, as tall as a small button beside it: its text is bigger than the button's, so
+     it takes the difference out of the padding (both lines are 1.6 times their text). */
+  input.sm {
+    padding: calc(7px - (var(--text-body) - var(--text-md)) * 0.8) 12px;
+    font-size: var(--text-body);
+    line-height: 1.6;
+  }
+
   button:focus-visible {
     outline: none;
     box-shadow: var(--shadow-focus);
