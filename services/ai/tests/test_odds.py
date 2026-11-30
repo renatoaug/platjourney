@@ -158,6 +158,14 @@ def test_answers_become_chances_and_minutes_with_real_times_as_a_floor() -> None
     ]
 
 
+def test_the_minutes_are_the_median_span_not_the_mean() -> None:
+    # Mostly quick, with a small chance of a long run: the mean would be 76 minutes.
+    assert odds.median_span({'10': 0.4, '22': 0.3, '360': 0.3}) == 22
+    assert odds.median_span({'10': 0.2, '360': 0.8}) == 360
+    assert odds.median_span({'45': 1.0}) == 45
+    assert odds.median_span({}) == 45
+
+
 def o(name: str, chance: float, minutes: int, order: int) -> odds.Odds:
     return odds.Odds(trophy=name, chance=chance, minutes=minutes, order=order)
 

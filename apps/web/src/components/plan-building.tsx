@@ -53,9 +53,9 @@ const messages = defineMessages({
 })
 
 const STAGES = ['place', 'odds', 'fit', 'write'] as const
-// When each stage starts, in seconds: roughly when the server gets there. The last one stays on
-// until the route arrives.
-const STAGE_AT = [0, 2.5, 14, 22]
+// When each stage starts, in seconds: roughly when the server gets there (a route takes about 7 s:
+// the odds well under a second, the writing the rest). The last one stays on until the route arrives.
+const STAGE_AT = [0, 1.5, 3.5, 5]
 const TIPS = ['missable', 'save', 'counter', 'rare', 'short', 'collect'] as const
 const TIP_SECONDS = 6
 // Trophies on the reel: enough to fill it twice over at any width.
