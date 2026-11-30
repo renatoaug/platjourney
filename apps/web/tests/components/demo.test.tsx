@@ -184,10 +184,9 @@ describe('what the demo cannot do', () => {
     expect(button('password-open').disabled).toBe(true)
     expect(button('delete-open').disabled).toBe(true)
     expect(button('logout').disabled).toBe(false)
-    expect((document.getElementById('pref-telegram') as HTMLInputElement).disabled).toBe(true)
     expect(screen.getAllByText(unavailable)).toHaveLength(1)
-    // Each locked setting says so under its own name: DLC, PS Plus and Telegram at least.
-    expect(screen.getAllByText('Travado na demonstração.').length).toBeGreaterThanOrEqual(3)
+    // Each locked setting says so under its own name: DLC and PS Plus at least.
+    expect(screen.getAllByText('Travado na demonstração.').length).toBeGreaterThanOrEqual(2)
   })
 
   test('goals show but cannot be edited, added, removed or moved', () => {

@@ -1,4 +1,4 @@
-/** Settings card: what is connected to the account. Telegram, where notices arrive and Nexo answers,
+/** Settings card: what is connected to the account. Telegram, where Nexo answers (notices never go there),
  * then the assistants connected through MCP (Claude, ChatGPT…) with when each was connected and last
  * used; disconnecting one ends its access at once. */
 import { type ReactNode, useEffect, useRef, useState } from 'react'
@@ -28,7 +28,7 @@ const messages = defineMessages({
       connectedTo: 'Conexão ativa com ',
       connectedRest: '.',
       unlink: 'Desconectar',
-      lead: 'Avisos e conversa com o Nexo pelo celular.',
+      lead: 'Converse com o Nexo pelo celular.',
       link: 'Conectar',
     },
     how: 'Como conectar',
@@ -92,7 +92,7 @@ const messages = defineMessages({
       connectedTo: 'Connected to ',
       connectedRest: '.',
       unlink: 'Disconnect',
-      lead: 'Notices and chats with Nexo on your phone.',
+      lead: 'Chat with Nexo on your phone.',
       link: 'Connect',
     },
     how: 'How to connect',

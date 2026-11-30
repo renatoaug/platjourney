@@ -7,19 +7,16 @@ const meta: Meta<typeof NotificationSettingsView> = {
   args: {
     push: 'off',
     pushAvailable: true,
-    telegramLinked: true,
-    notifyTelegram: true,
     busy: false,
     onPush: () => {},
     onRetry: () => {},
     onTest: () => {},
-    onTelegram: () => {},
   },
 }
 export default meta
 type Story = StoryObj<typeof NotificationSettingsView>
 
-/** Push off on this device, Telegram linked and on. */
+/** Push off on this device. */
 export const Off: Story = {}
 
 /** Push on: the test button shows. */
@@ -37,10 +34,7 @@ export const Denied: Story = { args: { push: 'denied' } }
 /** An older native build without the push plugin (or Android). */
 export const NativeApp: Story = { args: { push: 'native' } }
 
-/** No Telegram linked: its switch waits for the link. */
-export const NoTelegram: Story = { args: { telegramLinked: false } }
-
-/** The instance has push off: only Telegram is left. */
+/** The instance has push off: only the lead and the history are left. */
 export const PushOff: Story = { args: { pushAvailable: false } }
 
 /** The shared demo: nothing changes. */

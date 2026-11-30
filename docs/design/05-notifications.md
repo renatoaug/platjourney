@@ -8,7 +8,7 @@ A background job, the **watcher**, visits every player every `POLL_MINUTES` (15 
 
 The current game is the last one the title list shows. PSN lists a game only once the console syncs its trophies, often with the first one, so the watcher also reads the player's presence on every visit: a game the player is in that the list does not show yet, and that the catalog knows with its trophy list, becomes the current game at once (nothing earned, owned), and its start notice goes out then. Nothing is stored for it until PSN lists it; that first listing is not a start again, its trophies come as an unlock. With the player offline, the picked game stays until the list shows something played after it. Players who hide their online status keep the list's game.
 
-Every notice is written to the web first (the bell and the history), then sent to the channels the player turned on: Telegram and push.
+Every notice is written to the web first (the bell and the history), then sent to the devices that turned push on: the apps and the browser. Telegram is only for talking to Nexo: no notice goes there.
 
 Most of a notice needs no model at the moment it is sent. The data comes from PSN and from the game's structured guide ([features](02-features.md)), which was written once, when the guide was researched. The model writes only Nexo's comment on a start or an unlock, and only when the instance and the player allow it. No notice uses the deep guide or hybrid search ([retrieval](07-nexo.md)): those serve the chat.
 
@@ -25,7 +25,6 @@ flowchart LR
     servers[("server_status")] --> shut["Daily server job"] --> msg
     gaps[("guide_request<br/>questions")] --> follow["answer-question script<br/>run by hand"] --> msg
     msg --> web["Web: bell and history"]
-    msg --> tg["Telegram"]
     msg --> push["Push"]
 ```
 
@@ -34,7 +33,6 @@ flowchart LR
 | Channel | Condition | What it shows |
 |---|---|---|
 | Web | Always | The notice under the bell and in the history |
-| Telegram | The chat is linked and "No Telegram" is on in the settings (`user.notify_telegram`, on by default) | The full notice; markdown is converted to Telegram's HTML. A message over 4,000 characters is sent in parts, cut between paragraphs so a checklist item is never split |
 | Web Push | The device turned "On this device" on in the settings (`push_subscription`), and the instance has VAPID keys | A notification titled Nexo with the notice as plain text, cut at 900 characters; a tap opens the saved tip in the history |
 | Native iOS push | The device enabled notifications, its registration has a live owner session, and APNs credentials are configured | The same Nexo notice and saved-tip route, delivered through APNs |
 
@@ -48,7 +46,7 @@ Web Push encrypts each message for the browser and signs it with the instance's 
 |---|---|---|---|
 | `start` | A game played for the first time, still early (under 10% of its trophies). PSN lists a game only once its first trophy pops, so it usually comes with one | The trophies it came with as the title and the first-trophy mark, Nexo's take on the platinum (never a question about the game minutes in), the suggested next trophy, the guide's missables still open (up to three by name; hidden ones only counted), a list of what to keep at the whole game (the journey's "Throughout the journey", up to three, written by us after Nexo's words), the guide's note on what comes first and the first chapter's checklist | Nexo, or a template |
 | `unlock` | New trophies earned since the last visit on the game being played, after the start notice | The trophies as the title, then Nexo's comment, a line for a missable just earned, the progress mark, the suggested next trophy, the guide's note and the next chapter's checklist when a roadmap step was reached | Nexo, or a template |
-| `session` | The player opens a game (PSN presence), at most once every 2 days, and only when Telegram or push reaches them (in the bell alone it would arrive too late) | What is left for the platinum, the suggested next trophy and its tip, the checklist of the stretch the player is in, a missable still open and a trophy almost done. Opening the same game again within a day with nothing earned since gets one line (the game and the suggestion) and the checklist | Template |
+| `session` | The player opens a game (PSN presence), at most once every 2 days, and only when push reaches them (in the bell alone it would arrive too late) | What is left for the platinum, the suggested next trophy and its tip, the checklist of the stretch the player is in, a missable still open and a trophy almost done. Opening the same game again within a day with nothing earned since gets one line (the game and the suggestion) and the checklist | Template |
 | `route` | A roadmap step reached without new trophies (a sync that caught up) | The guide's note on what comes next and the chapter's checklist | Template |
 | `deal` | Daily PlayStation Store check: a saved game goes on sale or its sale gets deeper, or enters the PS Plus catalog of the tier the player picked; owned games are left out | One notice a day per player: one game as a sentence (price and until when, or that it entered PS Plus), several as a list | Template |
 | `answer` | Whoever runs the instance filled the deep guide with the answer to a question Nexo could not answer (it said it would look into it) and sent it with `scripts/answer-question.ts` | The answer Nexo wrote from the guide, opening with a line that it came back with it, reviewed before sending; also added to that game's conversation. Until the player opens that conversation (or the bell), the floating Nexo shows a count, a soft pulse and, once, a note with how the answer starts; a tap opens the conversation | Nexo |
@@ -140,12 +138,12 @@ Right under the 🏆 title, the notice opens with a line in PlatJourney's own vo
 
 ## Rules that keep it clean
 
-- **Seen trophies are saved** after every sweep, even when Telegram fails, so the next sweep never sends or pays for the same notice twice.
+- **Seen trophies are saved** after every sweep, even when push fails, so the next sweep never sends or pays for the same notice twice.
 - **One check per player at a time**: a sign-in and the sweep running together wait for each other, so the same unlock is not announced twice.
 - **A first sync does not greet old games**: an account connected with progress already made gets no start notice for every game it has, and a title stored with trophies but no ids seen (it was never the game in front) gets no trophy notice for them. A title stored with none earned is watched: its first trophy is news.
 - **The suggestion follows the roadmap's plan**: a trophy the roadmap names again in a later phase (chapter select, New Game+) is not the suggested next one while the current phase has other trophies open.
-- **The trophy name shows once**, as the 🏆 title; a heading Nexo repeats is dropped, and markdown headings reach Telegram as bold.
+- **The trophy name shows once**, as the 🏆 title; a heading Nexo repeats is dropped.
 - **The chat's game is not the game played**: `/game` and links into the chat change only the conversation; the notices follow the game PSN shows.
 - **Loading a game prepares the chat**: when the watcher loads a game for a player, it also asks for the game's deep guide to be indexed, so a question about it in the chat finds passages. The notice itself does not wait for it.
 
-Native iOS devices use APNs through the same delivery dispatcher, independently of VAPID. Registration, session binding, token revocation, notification routing and the beta checklist are described in [Mobile](09-mobile.md#ios-notifications). APNs is disabled without provider credentials; it never borrows the browser subscription or Telegram preference.
+Native iOS devices use APNs through the same delivery dispatcher, independently of VAPID. Registration, session binding, token revocation, notification routing and the beta checklist are described in [Mobile](09-mobile.md#ios-notifications). APNs is disabled without provider credentials; it never borrows the browser subscription.

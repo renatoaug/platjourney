@@ -2378,6 +2378,35 @@
     color: var(--color-highlight-warm);
   }
 
+  /* The kinds' meaning, folded behind a quiet ⓘ line at the top of the route. */
+  .jroute-legend-wrap {
+    display: grid;
+    gap: 8px;
+  }
+
+  .journey .jroute-legend-toggle {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    justify-self: start;
+    min-height: 32px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--color-fg-muted);
+    font-size: var(--text-xs);
+  }
+
+  .journey .jroute-legend-toggle:hover,
+  .journey .jroute-legend-toggle[aria-expanded="true"] {
+    color: var(--color-fg);
+  }
+
+  .jroute-legend-toggle .icon {
+    width: 14px;
+    height: 14px;
+  }
+
   .jroute-legend {
     display: grid;
     gap: 6px;

@@ -1702,18 +1702,32 @@ function RouteStop({
   )
 }
 
-/** What natural, hunt and grind mean, over the route that tags each trophy with one. */
+/** What natural, hunt and grind mean, over the route that tags each trophy with one: behind an ⓘ,
+ * so the route starts right away; one tap unfolds it. */
 function RouteLegend() {
   const t = useMessages(messages)
+  const [open, setOpen] = useState(false)
   return (
-    <dl className="jroute-legend" aria-label={t('route.legend')}>
-      {(['natural', 'hunt', 'grind'] as const).map((kind) => (
-        <div key={kind}>
-          <dt className={`jroute-kind is-${kind}`}>{t(`kind.${kind}`)}</dt>
-          <dd>{t(`route.kindHint.${kind}`)}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="jroute-legend-wrap">
+      <button
+        type="button"
+        className="jroute-legend-toggle"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <Icon name="info" /> {t('route.legend')}
+      </button>
+      {open && (
+        <dl className="jroute-legend" aria-label={t('route.legend')}>
+          {(['natural', 'hunt', 'grind'] as const).map((kind) => (
+            <div key={kind}>
+              <dt className={`jroute-kind is-${kind}`}>{t(`kind.${kind}`)}</dt>
+              <dd>{t(`route.kindHint.${kind}`)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
   )
 }
 
