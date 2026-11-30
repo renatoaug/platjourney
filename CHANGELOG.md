@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.118.3](https://github.com/renatoaug/platjourney/compare/v0.118.2...v0.118.3) (2026-11-30)
+
+### Bug Fixes
+
+* **web:** the sign-in page is noindex, and a game names only the languages its guide is in ([#272](https://github.com/renatoaug/platjourney/issues/272)) ([afef6fa](https://github.com/renatoaug/platjourney/commit/afef6faf826528be499c25679d6d3b48c79676a9))
+
 ## [0.118.2](https://github.com/renatoaug/platjourney/compare/v0.118.1...v0.118.2) (2026-11-30)
 
 ### Bug Fixes
