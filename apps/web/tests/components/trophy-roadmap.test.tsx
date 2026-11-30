@@ -457,6 +457,36 @@ test('a finger swipe turns the road a page and moves the card to the trophy besi
   }
 })
 
+test('a touch screen is shown once that the card and the road swipe, until the first swipe', () => {
+  localStorage.removeItem('pj-swipe-hint-seen')
+  const media = spyOn(window, 'matchMedia').mockImplementation(
+    (query: string) =>
+      ({
+        matches: query === '(pointer: coarse)',
+        addEventListener() {},
+        removeEventListener() {},
+      }) as unknown as MediaQueryList,
+  )
+  try {
+    const first = renderApp(<TrophyRoadmap game={routeGame()} />)
+    const hint = /Arraste para os lados para ir ao próximo troféu/
+    expect(screen.getByText(hint)).toBeTruthy()
+    expect(first.container.querySelector('.roadmap-route.is-hinting')).toBeTruthy()
+    const card = first.container.querySelector('.roadmap-focus') as HTMLElement
+    fireEvent.pointerDown(card, { clientX: 250, clientY: 100, pointerType: 'touch' })
+    fireEvent.pointerUp(card, { clientX: 120, clientY: 100, pointerType: 'touch' })
+    expect(screen.queryByText(hint)).toBeNull()
+    expect(localStorage.getItem('pj-swipe-hint-seen')).toBe('1')
+    first.unmount()
+    // Seen on this device: not again.
+    renderApp(<TrophyRoadmap game={routeGame()} />)
+    expect(screen.queryByText(hint)).toBeNull()
+  } finally {
+    media.mockRestore()
+    localStorage.removeItem('pj-swipe-hint-seen')
+  }
+})
+
 test('selection stays on the visible page, crosses its boundary symmetrically and keeps order', () => {
   spyOn(globalThis, 'requestAnimationFrame').mockImplementation((callback) => {
     callback(performance.now() + 1000)

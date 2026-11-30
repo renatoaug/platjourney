@@ -2,7 +2,7 @@
  * that is mostly up or down is a scroll and is left to the page; a mouse never swipes. The tap that
  * ends a swipe does not also press the button under the finger. Spread the handlers on the element,
  * and give it `touch-action: pan-y` so the browser keeps the sideways drag for it. */
-import { type MouseEvent, type PointerEvent, useRef } from 'react'
+import { type MouseEvent, type PointerEvent, useCallback, useRef, useState } from 'react'
 
 /** How far the finger travels sideways, in pixels, before it counts as a swipe. */
 const MIN_DISTANCE = 48
@@ -36,4 +36,30 @@ export function useSwipe(onSwipe: (direction: 1 | -1) => void) {
       e.stopPropagation()
     },
   }
+}
+
+// Whether this device was already shown that the journey swipes: once a swipe happened, never again.
+const HINT_KEY = 'pj-swipe-hint-seen'
+
+const hintSeen = () => {
+  try {
+    return localStorage.getItem(HINT_KEY) === '1'
+  } catch {
+    return true
+  }
+}
+
+/** The one-time hint that a screen swipes: shown on a touch screen until the first swipe there,
+ * then never again on this device. `done` hides it and remembers. */
+export function useSwipeHint() {
+  const [show, setShow] = useState(
+    () => window.matchMedia?.('(pointer: coarse)').matches === true && !hintSeen(),
+  )
+  const done = useCallback(() => {
+    setShow(false)
+    try {
+      localStorage.setItem(HINT_KEY, '1')
+    } catch {}
+  }, [])
+  return { show, done }
 }
