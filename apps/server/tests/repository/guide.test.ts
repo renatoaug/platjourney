@@ -11,8 +11,7 @@ test('a stored guide is read by its game', async () => {
   const one = spyOn(db, 'one').mockResolvedValue({ guide_pt: { hours: 30 } })
   expect(await getGuide<{ hours: number }>('game:7')).toEqual({ hours: 30 })
   expect(one.mock.calls[0]).toEqual([
-    // Until the guides are moved, the pt-BR one may still be in the old field.
-    'SELECT guide_pt ?? guide AS guide_pt, guide_en FROM guide WHERE game = $game LIMIT 1',
+    'SELECT guide_pt, guide_en FROM guide WHERE game = $game LIMIT 1',
     { game },
   ])
 })
