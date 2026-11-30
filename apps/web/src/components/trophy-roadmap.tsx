@@ -26,6 +26,7 @@ import {
 } from '../lib/trophy-roadmap'
 import { trophyDetail, trophyName } from '../lib/trophy-text'
 import type { CurrentGame, RouteTip, Trophy, TrophyKind } from '../lib/types'
+import { useSwipe } from '../lib/use-swipe'
 import { Icon } from '../ui/icon'
 import { GuideText } from '../ui/markdown'
 import { Sk } from '../ui/skeleton'
@@ -1097,13 +1098,23 @@ function RoadmapFocus({
   game,
   selected,
   target,
+  route,
+  choose,
 }: {
   game: RoadmapGame
   selected: Trophy
   target?: Trophy
+  /** The track the selected trophy is on, in order: a swipe on the card goes to the one beside. */
+  route?: Trophy[]
+  choose?: (trophy: Trophy) => void
 }) {
+  const swipe = useSwipe((direction) => {
+    const at = route?.indexOf(selected) ?? -1
+    const next = at < 0 ? undefined : route?.[at + direction]
+    if (next) choose?.(next)
+  })
   return (
-    <div id="roadmap-focus" className="roadmap-focus">
+    <div id="roadmap-focus" className="roadmap-focus" {...(route && choose ? swipe : {})}>
       <div className="roadmap-focus-side">
         <RoadmapLandscape game={game} selected={selected} suggested={target === selected} />
         <TrophyFacts key={anchor(selected)} trophy={selected} game={game} />
@@ -1383,7 +1394,17 @@ function RoadmapForward({
   const t = useMessages(messages)
   const rail = useRef<HTMLOListElement>(null)
   const position = useRef<number | null>(null)
+  // How many stops one page of the road shows, as last measured: a swipe turns a whole page.
+  const perPage = useRef(1)
   const at = pending.indexOf(selected)
+  // Swiping the road turns the page: forward to the first stop of the next one, back to the first
+  // of the one before.
+  const swipe = useSwipe((direction) => {
+    const columns = perPage.current
+    const page = Math.floor(Math.max(0, at) / columns) + direction
+    const next = pending[Math.min(pending.length - 1, Math.max(0, page * columns))]
+    if (next && next !== selected) choose(next)
+  })
   const signature = pending.map(anchor).join('|')
   const previousRoute = useRef(signature)
   useLayoutEffect(() => {
@@ -1398,6 +1419,7 @@ function RoadmapForward({
       if (!width || !track.clientWidth) return
       const geometry = measuredRoadGeometry(first)
       const columns = Math.max(1, Math.round(track.clientWidth / width))
+      perPage.current = columns
       const page = Math.floor(Math.max(0, at) / columns)
       const tail = (columns - (pending.length % columns)) % columns
       track.style.setProperty('--roadmap-tail', `${tail * width}px`)
@@ -1501,6 +1523,7 @@ function RoadmapForward({
           className="roadmap-route"
           style={{ '--roadmap-stops': Math.min(5, pending.length) } as CSSProperties}
           ref={rail}
+          {...swipe}
           aria-label={t(complete ? 'routeComplete' : 'ahead')}
         >
           {pending.map((trophy, i) => {
@@ -1922,7 +1945,15 @@ export function TrophyRoadmap({
                   target={suggested}
                   choose={choose}
                 />
-                <RoadmapFocus game={game} selected={selected} target={suggested} />
+                <RoadmapFocus
+                  game={game}
+                  selected={selected}
+                  target={suggested}
+                  route={ordered.filter(
+                    (x) => (x.groupId !== 'default') === (selected.groupId !== 'default'),
+                  )}
+                  choose={choose}
+                />
                 <RoadmapPhase game={game} trophy={selected} />
               </>
             )}

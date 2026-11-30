@@ -394,6 +394,69 @@ test('objective and stored guidance have distinct icons, while missing advice ad
   expect(screen.getByRole('link', { name: 'Quando fazer?' })).toBeTruthy()
 })
 
+test('a finger swipe turns the road a page and moves the card to the trophy beside', () => {
+  spyOn(globalThis, 'requestAnimationFrame').mockImplementation((callback) => {
+    callback(performance.now() + 1000)
+    return 1
+  })
+  const previous = globalThis.ResizeObserver
+  let resize = () => {}
+  globalThis.ResizeObserver = class {
+    constructor(callback: () => void) {
+      resize = callback
+    }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver
+  try {
+    const trophies = Array.from({ length: 7 }, (_, id) => ({
+      ...game.trophies[1],
+      id,
+      name: `Stop ${id}`,
+      earned: false,
+    }))
+    const { container } = renderApp(
+      <TrophyRoadmap game={{ ...game, focus: null, guide: null, trophies }} />,
+    )
+    const track = container.querySelector<HTMLOListElement>('.roadmap-route')
+    const card = container.querySelector<HTMLElement>('.roadmap-focus')
+    if (!track || !card) throw new Error('route missing')
+    track.scrollTo = mock(() => {})
+    Object.defineProperty(track, 'clientWidth', { value: 300, configurable: true })
+    const stops = [...track.querySelectorAll<HTMLLIElement>('li')]
+    for (const node of stops) Object.defineProperty(node, 'offsetWidth', { value: 100 })
+    resize()
+    const pressed = () =>
+      stops.findIndex((x) => x.querySelector('button')?.getAttribute('aria-pressed') === 'true')
+    const swipe = (target: HTMLElement, from: number, to: number, pointerType = 'touch') => {
+      fireEvent.pointerDown(target, { clientX: from, clientY: 100, pointerType })
+      fireEvent.pointerUp(target, { clientX: to, clientY: 104, pointerType })
+    }
+    expect(pressed()).toBe(0)
+    // Three stops a page: a swipe left on the road opens the next page at its first stop.
+    swipe(track, 250, 120)
+    expect(pressed()).toBe(3)
+    swipe(track, 250, 120)
+    expect(pressed()).toBe(6)
+    swipe(track, 120, 250)
+    expect(pressed()).toBe(3)
+    // On the card a swipe goes one trophy at a time.
+    swipe(card, 250, 120)
+    expect(pressed()).toBe(4)
+    swipe(card, 120, 250)
+    expect(pressed()).toBe(3)
+    // Too short, mostly up or down, or with a mouse: nothing moves.
+    swipe(card, 200, 180)
+    swipe(card, 200, 120, 'mouse')
+    fireEvent.pointerDown(card, { clientX: 200, clientY: 0, pointerType: 'touch' })
+    fireEvent.pointerUp(card, { clientX: 140, clientY: 200, pointerType: 'touch' })
+    expect(pressed()).toBe(3)
+  } finally {
+    globalThis.ResizeObserver = previous
+  }
+})
+
 test('selection stays on the visible page, crosses its boundary symmetrically and keeps order', () => {
   spyOn(globalThis, 'requestAnimationFrame').mockImplementation((callback) => {
     callback(performance.now() + 1000)
