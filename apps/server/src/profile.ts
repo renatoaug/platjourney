@@ -95,29 +95,36 @@ const backfillRunning = (user: string): boolean => {
 // Collectors can have thousands of platinums; the service account is not going
 // to make thousands of calls for one page. The most recent ones are fetched.
 const MAX_PLATINUM_DATES = 500
+/** Stores one title's platinum, with its date and rarity from PSN. Also asked for by a platinum
+ * shared right after it unlocks, before any page has filled the list in. */
+export async function storePlatinum(user: User, title: TitleProgress): Promise<void> {
+  // Each title finds its game on its own: one the catalog cannot place (or a lookup that fails)
+  // costs only itself.
+  const game = (await within(gamesForTitles([title]), TITLE_TIMEOUT_MS)).get(
+    title.npCommunicationId,
+  )
+  if (!game) return
+  const trophies = await within(titleTrophies(title, user.psn_account_id), TITLE_TIMEOUT_MS)
+  // The whole list is here already: its unlock times feed where long trophies close (ADR-015).
+  keepUnlocks(user.id, title.npCommunicationId, trophies)
+  const plat = trophies.find((t) => t.type === 'platinum' && t.earned)
+  if (!plat?.earnedAt) return
+  await savePlatinum(user.id, {
+    game: game.id,
+    np_communication_id: title.npCommunicationId,
+    trophy_name: plat.name,
+    earned_at: plat.earnedAt,
+    rarity_rate: plat.earnedRate,
+  })
+}
+
 async function backfill(user: User, missing: TitleProgress[]): Promise<void> {
   const queue = [...missing]
   const worker = async () => {
     for (let title = queue.shift(); title; title = queue.shift()) {
       try {
-        // Each title finds its game on its own: one the catalog cannot place (or a lookup that
-        // fails) costs only itself, and the platinums before it are already saved.
-        const game = (await within(gamesForTitles([title]), TITLE_TIMEOUT_MS)).get(
-          title.npCommunicationId,
-        )
-        if (!game) continue
-        const trophies = await within(titleTrophies(title, user.psn_account_id), TITLE_TIMEOUT_MS)
-        // The whole list is here already: its unlock times feed where long trophies close (ADR-015).
-        keepUnlocks(user.id, title.npCommunicationId, trophies)
-        const plat = trophies.find((t) => t.type === 'platinum' && t.earned)
-        if (!plat?.earnedAt) continue
-        await savePlatinum(user.id, {
-          game: game.id,
-          np_communication_id: title.npCommunicationId,
-          trophy_name: plat.name,
-          earned_at: plat.earnedAt,
-          rarity_rate: plat.earnedRate,
-        })
+        // The platinums before a failed one are already saved.
+        await storePlatinum(user, title)
       } catch (e) {
         console.error(`platinum lookup failed for ${title.name}:`, (e as Error).message)
       }

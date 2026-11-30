@@ -198,8 +198,14 @@ export async function wipeUserData(id: string): Promise<void> {
     'medal',
     'reaction',
     'map_collected',
+    'trophy_comment_report',
   ])
     await q(`DELETE ${table} WHERE user = $user`, { user })
+  // A player's comments go with their reports from others.
+  await q(
+    'DELETE trophy_comment_report WHERE comment.user = $user; DELETE trophy_comment WHERE user = $user',
+    { user },
+  )
   await q('DELETE follow WHERE user = $user OR target = $user', { user })
   await q('UPDATE $user SET goal_targets = {}, taste_profile = NONE', { user })
 }

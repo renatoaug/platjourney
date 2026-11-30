@@ -339,8 +339,56 @@
     color: var(--color-fg);
   }
 
+  /* Once per device: the road and the card slide a little to the left and back, to show they
+     swipe, and the card says so until the first swipe. */
+  .roadmap-route.is-hinting > li,
+  .roadmap-focus.is-hinting > :not(.roadmap-swipe-hint) {
+    animation: roadmap-swipe-nudge 1.4s ease-in-out 0.4s 2;
+  }
+
+  @keyframes roadmap-swipe-nudge {
+    0%,
+    100% {
+      transform: none;
+    }
+
+    35% {
+      transform: translateX(-18px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .roadmap-route.is-hinting > li,
+    .roadmap-focus.is-hinting > :not(.roadmap-swipe-hint) {
+      animation: none;
+    }
+  }
+
+  .roadmap-swipe-hint {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: 8px;
+    align-items: center;
+    /* Clear of the line over the card, like the trophy under it. */
+    margin: 16px 0 0;
+    padding: 8px 12px;
+    border: 1px dashed color-mix(in srgb, var(--color-accent) var(--alpha-glow), transparent);
+    border-radius: var(--radius-control);
+    color: var(--color-fg-muted);
+    font-size: var(--text-sm);
+  }
+
+  .roadmap-swipe-hint .icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--color-accent);
+  }
+
   .roadmap-focus {
     display: grid;
+    /* A sideways drag on the card goes to the trophy beside; up and down still scroll the page. */
+    touch-action: pan-y;
     /* The trophy and what it asks for on the left, as wide as they need; the tip takes the rest. */
     grid-template-columns: minmax(280px, min(600px, 45%)) minmax(0, 1fr);
     align-items: start;
@@ -1445,12 +1493,6 @@
     padding: 6px 0 0;
   }
 
-  .roadmap-context-note {
-    color: var(--color-fg-muted);
-    font-size: var(--text-base);
-    line-height: var(--leading-body);
-  }
-
   .roadmap-facts {
     padding: 0 32px 24px;
   }
@@ -1865,6 +1907,19 @@
   }
 
   @media (max-width: 760px) {
+    /* On a phone the card runs from edge to edge, past the page's side margins (as wide as
+       .content's padding): no corners and no outline, only the gold line above it. */
+    .roadmap-expedition {
+      margin-right: -22px;
+      margin-left: -22px;
+      /* It is the last thing on the page: its background runs on under the tab bar (the page's
+         30px and .content's 85px below it), so no empty band of page shows after it. */
+      margin-bottom: -115px;
+      padding-bottom: 115px;
+      border-radius: 0;
+      box-shadow: 0 -1px 0 color-mix(in srgb, var(--color-trophy-gold) 22%, transparent);
+    }
+
     .roadmap-intro {
       align-items: flex-start;
       flex-direction: column;
@@ -2371,6 +2426,35 @@
     color: var(--color-highlight-warm);
   }
 
+  /* The kinds' meaning, folded behind a quiet ⓘ line at the top of the route. */
+  .jroute-legend-wrap {
+    display: grid;
+    gap: 8px;
+  }
+
+  .journey .jroute-legend-toggle {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    justify-self: start;
+    min-height: 32px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--color-fg-muted);
+    font-size: var(--text-xs);
+  }
+
+  .journey .jroute-legend-toggle:hover,
+  .journey .jroute-legend-toggle[aria-expanded="true"] {
+    color: var(--color-fg);
+  }
+
+  .jroute-legend-toggle .icon {
+    width: 14px;
+    height: 14px;
+  }
+
   .jroute-legend {
     display: grid;
     gap: 6px;
@@ -2404,6 +2488,13 @@
   @media (prefers-reduced-motion: reduce) {
     .jroute-stop.is-next .jroute-node {
       animation: none;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .roadmap-expedition {
+      margin-right: -16px;
+      margin-left: -16px;
     }
   }
 }

@@ -25,6 +25,7 @@ import {
   sessionNotice,
   unlockNotice,
 } from '../src/notices.ts'
+import * as notify from '../src/notify.ts'
 import * as playtime from '../src/playtime.ts'
 import { type NoticeOutcome, Refused, registerPlugin, resetPlugins } from '../src/plugins.ts'
 import * as psn from '../src/psn.ts'
@@ -42,7 +43,6 @@ import type { TitleRow } from '../src/repository/title.ts'
 import * as titles from '../src/repository/title.ts'
 import * as users from '../src/repository/user.ts'
 import * as servers from '../src/servers.ts'
-import * as telegram from '../src/telegram.ts'
 import {
   chatOrCheck,
   checkUser,
@@ -88,7 +88,9 @@ const row = (over: Partial<TitleRow> = {}): TitleRow => ({
 let recent: ReturnType<typeof spyOn<typeof psn, 'recentTitles'>>
 let getTitle: ReturnType<typeof spyOn<typeof titles, 'getTitle'>>
 let hasTitles: ReturnType<typeof spyOn<typeof titles, 'hasTitles'>>
-let send: ReturnType<typeof spyOn<typeof telegram, 'sendMessage'>>
+// What reached the player, as [the user's Telegram chat (only to tell players apart), the text]:
+// notices go out through deliver, to push only.
+let send: ReturnType<typeof mock<(chat: string, text: string) => Promise<void>>>
 let logTip: ReturnType<typeof spyOn<typeof activity, 'logTip'>>
 let lastTip: ReturnType<typeof spyOn<typeof activity, 'lastTip'>>
 let markTip: ReturnType<typeof spyOn<typeof titles, 'markTipSent'>>
@@ -133,7 +135,15 @@ beforeEach(() => {
   markTip = spyOn(titles, 'markTipSent').mockResolvedValue(undefined)
   logTip = spyOn(activity, 'logTip').mockResolvedValue(undefined)
   lastTip = spyOn(activity, 'lastTip').mockResolvedValue(undefined)
-  send = spyOn(telegram, 'sendMessage').mockResolvedValue(undefined)
+  send = mock(async (_chat: string, _text: string) => {})
+  // Like deliver, a failed push never stops the sweep.
+  spyOn(notify, 'deliver').mockImplementation(async (u, text) =>
+    send(String((u as { telegram_chat_id?: string }).telegram_chat_id), text).catch(() => {}),
+  )
+  // A device with push on: what makes a player reachable now that notices never go to Telegram.
+  spyOn(nativePush, 'nativeDevices').mockResolvedValue([
+    { transport: 'fcm', installation: 'i0', token: 't0' } as never,
+  ])
   playing = spyOn(psn, 'nowPlaying').mockResolvedValue(null)
   updateUser = spyOn(users, 'updateUser').mockResolvedValue(undefined)
   getUser = spyOn(users, 'getUser').mockResolvedValue(undefined)
@@ -782,9 +792,9 @@ describe('checkUser', () => {
     expect(send).toHaveBeenCalledTimes(1)
   })
 
-  test('a failed Telegram send still saves the trophies as seen, with no second notice', async () => {
+  test('a failed push still saves the trophies as seen, with no second notice', async () => {
     const reaction = spyOn(nexo, 'unlockReaction').mockResolvedValue('Boa!')
-    send.mockRejectedValue(new Error('Forbidden: bot was blocked by the user'))
+    send.mockRejectedValue(new Error('push service down'))
     await checkUser(user)
     expect(reaction).toHaveBeenCalledTimes(1)
     expect(logTip).not.toHaveBeenCalled()
@@ -1032,12 +1042,12 @@ describe('checkUser', () => {
     expect(saveEarned).toHaveBeenCalled()
   })
 
-  test('players without Telegram only get the tip log', async () => {
+  test('a player without Telegram gets the notice all the same: it goes by push', async () => {
     config.automatic.notices = false
     await checkUser(makeUser({ id: 'user:w2' }))
     forgetUser('user:w2')
     expect(logTip).toHaveBeenCalled()
-    expect(send).not.toHaveBeenCalled()
+    expect(send).toHaveBeenCalledTimes(1)
   })
 })
 

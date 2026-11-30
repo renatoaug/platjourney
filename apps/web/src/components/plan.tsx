@@ -13,7 +13,7 @@ import { ApiError, api, del } from '../lib/api'
 import { fmtClock, fmtDate, fmtMinutes } from '../lib/format'
 import { plainText } from '../lib/text'
 import { trophyDetail, trophyName } from '../lib/trophy-text'
-import type { AssistantKey } from '../lib/types'
+import type { AssistantKey, Trophy } from '../lib/types'
 import { modelWorkDone } from '../plugins'
 import { Icon } from '../ui/icon'
 import { GuideText, Markdown } from '../ui/markdown'
@@ -23,6 +23,7 @@ import { toast } from '../ui/toast'
 import { TrophyMedal } from '../ui/trophy-medal'
 import { assistantName } from './app-logo'
 import { DemoNote } from './demo'
+import { PlanBuilding, type ScanTrophy } from './plan-building'
 import './plan.css'
 
 const messages = defineMessages({
@@ -43,6 +44,7 @@ const messages = defineMessages({
       after: 'Depois do passo {step}',
       short: 'Passo {step}',
       free: 'Livre',
+      bonus: 'Bônus',
       trick: 'Macete',
     },
     sectionLabel: 'Roteiro da sessão',
@@ -50,11 +52,22 @@ const messages = defineMessages({
     eyebrowGame: 'ROTEIRO DA SESSÃO · {game}',
     by: 'feito no {name}',
     byOther: 'feito num assistente',
-    building: 'Montando o roteiro de {time}…',
-    buildingLead: 'Escolhendo os troféus que cabem no seu tempo e a melhor ordem.',
+    nothingFits: 'Em {time}, nada sai com segurança de onde você está.',
+    nothingFitsLead: 'Os troféus ao seu alcance agora pedem mais tempo que isso.',
+    nothingFitsTry: 'Montar de {time}',
+    nothingFitsNever:
+      'Nenhum troféu ao seu alcance sai com segurança numa sessão só. Avance na história e tente de novo.',
     inviteTitle: 'Vai jogar agora? Eu monto o caminho.',
     inviteLead:
       'Você diz quanto tempo tem; o Nexo escolhe os troféus que cabem e a ordem para pegá-los. Vale só para esta sessão.',
+    goal: {
+      one: 'Meta desta sessão: {count} troféu',
+      other: 'Meta desta sessão: {count} troféus',
+    },
+    bonusMore: '+{count} de bônus, se sobrar tempo',
+    bonusNote: 'Bônus: só se sobrar tempo. Não conta para cumprir o roteiro.',
+    partialNote: 'Este troféu pede mais do que esta sessão. A meta de hoje é avançar nele.',
+    goalPartial: 'Meta desta sessão: avançar neste troféu',
     headingDone: 'Roteiro cumprido.',
     headingExpired: 'Sessão encerrada: {done} de {total} troféus.',
     headingActive: 'Siga na ordem · {done} de {total}',
@@ -104,6 +117,7 @@ const messages = defineMessages({
       after: 'After step {step}',
       short: 'Step {step}',
       free: 'Any time',
+      bonus: 'Bonus',
       trick: 'Trick',
     },
     sectionLabel: 'Session route',
@@ -111,11 +125,22 @@ const messages = defineMessages({
     eyebrowGame: 'SESSION ROUTE · {game}',
     by: 'made in {name}',
     byOther: 'made in an assistant',
-    building: 'Building your {time} route…',
-    buildingLead: 'Picking the trophies that fit your time and the best order.',
+    nothingFits: 'In {time}, nothing pops for sure from where you are.',
+    nothingFitsLead: 'The trophies within your reach now need more time than that.',
+    nothingFitsTry: 'Build a {time} route',
+    nothingFitsNever:
+      'No trophy within your reach pops for sure in one session. Move on in the story and try again.',
     inviteTitle: 'Playing now? I’ll map the way.',
     inviteLead:
       'Tell me how much time you have; Nexo picks the trophies that fit and the order to get them. Good for this session only.',
+    goal: {
+      one: "This session's goal: {count} trophy",
+      other: "This session's goal: {count} trophies",
+    },
+    bonusMore: '+{count} as a bonus, if time is left',
+    bonusNote: 'Bonus: only if time is left. It does not count toward the route.',
+    partialNote: "This trophy takes more than this session. Today's goal is to move it forward.",
+    goalPartial: "This session's goal: move this trophy forward",
     headingDone: 'Route complete.',
     headingExpired: 'Session over: {done} of {total} trophies.',
     headingActive: 'Follow the order · {done} of {total}',
@@ -165,6 +190,10 @@ interface PlanStep {
   trick: string | null
   // Can be done at any point of the session (a grind, a purchase).
   flexible: boolean
+  // false for an extra, done only if time is left; absent on older plans, where every step counts.
+  core?: boolean
+  // Longer than the session itself: the goal is to move it forward, not to see it pop.
+  partial?: boolean
   done: boolean
   startsAt: number
   iconUrl: string | null
@@ -189,6 +218,9 @@ export interface SessionPlan {
   /** A plan a connected assistant made in its chat: which one. */
   assistant?: AssistantKey | null
   doneCount: number
+  // The steps the session is for and how many are done: the route is done by these.
+  coreCount?: number
+  coreDone?: number
   status: 'active' | 'done' | 'expired'
   // The step to play now, or -1 when nothing is left.
   nextIndex: number
@@ -258,6 +290,7 @@ function PlanPicker({
 function stepLabel(t: Translator<typeof messages>, s: PlanStep, i: number, state: string) {
   if (s.done) return t('step.done')
   if (state === 'next') return t('step.now')
+  if (s.core === false) return t('step.bonus')
   if (s.flexible) return t('step.anytime')
   return t('step.after', { step: i })
 }
@@ -283,9 +316,11 @@ function Route({ plan }: { plan: SessionPlan }) {
       ? t('step.done')
       : i === next
         ? t('step.now')
-        : step.flexible
-          ? t('step.free')
-          : t('step.short', { step: i + 1 })
+        : step.core === false
+          ? t('step.bonus')
+          : step.flexible
+            ? t('step.free')
+            : t('step.short', { step: i + 1 })
   // The stop open below stays in view on a track that scrolls sideways.
   const track = useRef<HTMLDivElement>(null)
   // biome-ignore lint/correctness/useExhaustiveDependencies: `open` is the trigger: the stop it presses
@@ -309,7 +344,7 @@ function Route({ plan }: { plan: SessionPlan }) {
             <li
               // biome-ignore lint/suspicious/noArrayIndexKey: the route's order is fixed; a trophy can repeat
               key={`${step.trophy}-${i}`}
-              className={`route-stop ${state(i)}${step.flexible ? ' flexible' : ''}`}
+              className={`route-stop ${state(i)}${step.flexible ? ' flexible' : ''}${step.core === false ? ' bonus' : ''}`}
               style={{ '--i': i } as CSSProperties}
             >
               <button
@@ -364,6 +399,8 @@ function Route({ plan }: { plan: SessionPlan }) {
             </header>
             <h3>{trophyName({ name: s.trophy, nameEn: s.nameEn })}</h3>
             {trophyDetail(s) && <p className="route-detail">{trophyDetail(s)}</p>}
+            {s.core === false && !s.done && <p className="route-bonus-note">{t('bonusNote')}</p>}
+            {s.partial && !s.done && <p className="route-bonus-note">{t('partialNote')}</p>}
             <Markdown text={s.how} />
             {s.trick && (
               <div className="plan-trick">
@@ -395,7 +432,7 @@ function Route({ plan }: { plan: SessionPlan }) {
 }
 
 /** Placeholder mission head: the band, the goal and an empty gauge, in the open plan's places. */
-function MissionSkeleton({ title, lead }: { title?: ReactNode; lead?: ReactNode }) {
+function MissionSkeleton() {
   return (
     <>
       <header className="mission-band">
@@ -404,8 +441,8 @@ function MissionSkeleton({ title, lead }: { title?: ReactNode; lead?: ReactNode 
       </header>
       <div className="mission-head">
         <div className="mission-goal">
-          {title ?? <Sk w="220px" h={26} />}
-          {lead ?? <Sk w="80%" h={12} style={{ marginTop: 10 }} />}
+          <Sk w="220px" h={26} />
+          <Sk w="80%" h={12} style={{ marginTop: 10 }} />
         </div>
         <div className="mission-meter">
           <div className="mission-segs">
@@ -420,7 +457,7 @@ function MissionSkeleton({ title, lead }: { title?: ReactNode; lead?: ReactNode 
   )
 }
 
-/** Placeholder route: four steps, used while the plan loads and while Nexo builds it. */
+/** Placeholder route: four steps, used while the plan loads. */
 function PlanSkeleton() {
   return (
     <>
@@ -502,6 +539,37 @@ export interface PlanProps {
   readOnly?: boolean
   /** The route just closed with no step done: ask why, optionally. */
   reasonAsk?: ReasonAskProps
+  /** The game's open trophies, for the scanner while the route is built. */
+  scan?: ScanTrophy[]
+  /** The time asked had nothing that pops for sure: what was asked, and the time that would do. */
+  nothingFits?: NothingFitsProps
+}
+
+interface NothingFitsProps {
+  minutes: number
+  fitsIn: number | null
+  onTry: (minutes: number) => void
+}
+
+/** Above the picker: the time asked had nothing that pops for sure, and the time that would. */
+function PlanNothingFits({ fits }: { fits?: NothingFitsProps }) {
+  const t = useMessages(messages)
+  if (!fits) return null
+  const { minutes, fitsIn, onTry } = fits
+  return (
+    <div className="plan-nothing-fits" role="status">
+      <Icon name="clock" />
+      <div>
+        <strong>{t('nothingFits', { time: fmtMinutes(minutes) })}</strong>
+        <p className="muted">{fitsIn ? t('nothingFitsLead') : t('nothingFitsNever')}</p>
+        {fitsIn ? (
+          <button type="button" className="button ghost sm" onClick={() => onTry(fitsIn)}>
+            {t('nothingFitsTry', { time: fmtMinutes(fitsIn) })}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  )
 }
 
 interface ReasonAskProps {
@@ -531,11 +599,43 @@ function PlanReasonAsk({ ask }: { ask?: ReasonAskProps }) {
   )
 }
 
+/** How full the bar is: by what the session is for, like the heading. */
+function routeProgress(plan: SessionPlan) {
+  const total = plan.coreCount ?? plan.steps.length
+  if (!total) return 0
+  return Math.min(100, Math.round(((plan.coreDone ?? plan.doneCount) / total) * 100))
+}
+
+/** One step's segment of the bar: done, the one to play now, and thinner when it is an extra. */
+const segment = (step: PlanStep, now: boolean) =>
+  `${step.done ? 'on' : now ? 'now' : ''}${step.core === false ? ' bonus' : ''}`
+
+/** What the session promises, apart from what is only for spare time; nothing without extras. */
+function PlanGoal({ plan }: { plan: SessionPlan }) {
+  const t = useMessages(messages)
+  const bonus = plan.steps.filter((s) => s.core === false).length
+  // A goal longer than the session is said as progress: the trophy is not promised to pop.
+  const partial = plan.steps.some((s) => s.partial && !s.done)
+  if (!bonus && !partial) return null
+  return (
+    <p className="plan-goal">
+      <b>
+        {partial
+          ? t('goalPartial')
+          : t('goal', { count: plan.coreCount ?? plan.steps.length - bonus })}
+      </b>{' '}
+      {bonus > 0 && <span>{t('bonusMore', { count: bonus })}</span>}
+    </p>
+  )
+}
+
 function planHeading(t: Translator<typeof messages>, plan: SessionPlan) {
-  const total = plan.steps.length
+  // Counted by what the session is for: the extras are for spare time.
+  const total = plan.coreCount ?? plan.steps.length
+  const done = plan.coreDone ?? plan.doneCount
   if (plan.status === 'done') return t('headingDone')
-  if (plan.status === 'expired') return t('headingExpired', { done: plan.doneCount, total })
-  return t('headingActive', { done: plan.doneCount, total })
+  if (plan.status === 'expired') return t('headingExpired', { done, total })
+  return t('headingActive', { done, total })
 }
 
 /** Under the heading: until when an active route holds, or when a closed one was made; and the
@@ -580,6 +680,8 @@ export function Plan({
   sectionRef,
   readOnly = false,
   reasonAsk,
+  nothingFits,
+  scan,
 }: PlanProps) {
   const t = useMessages(messages)
   const section = (className: string, children: ReactNode) => (
@@ -595,22 +697,13 @@ export function Plan({
         <PlanSkeleton />
       </>,
     )
-  if (busy)
-    return section(
-      'plan plan-open',
-      <>
-        <MissionSkeleton
-          title={<h2>{t('building', { time: fmtMinutes(minutes) })}</h2>}
-          lead={<p>{t('buildingLead')}</p>}
-        />
-        <PlanSkeleton />
-      </>,
-    )
+  if (busy) return section('plan plan-open', <PlanBuilding minutes={minutes} trophies={scan} />)
   if (!plan || picking)
     return section(
       'plan plan-empty',
       <>
         <PlanReasonAsk ask={reasonAsk} />
+        <PlanNothingFits fits={nothingFits} />
         <div className="plan-invite">
           <span className="plan-badge">
             <Icon name="compass" />
@@ -631,8 +724,7 @@ export function Plan({
         {readOnly && <DemoNote />}
       </>,
     )
-  const total = plan.steps.length
-  const progress = total ? Math.round((plan.doneCount / total) * 100) : 0
+  const progress = routeProgress(plan)
   const closed = plan.status !== 'active'
   const heading = planHeading(t, plan)
   const sub = planSub(t, plan)
@@ -652,6 +744,7 @@ export function Plan({
         <div className="mission-goal">
           <h2>{heading}</h2>
           <p>{plainText(plan.summary)}</p>
+          <PlanGoal plan={plan} />
         </div>
         <div className="mission-meter">
           <div
@@ -666,7 +759,7 @@ export function Plan({
               <i
                 // biome-ignore lint/suspicious/noArrayIndexKey: one segment per step, in order
                 key={i}
-                className={step.done ? 'on' : i === plan.nextIndex ? 'now' : ''}
+                className={segment(step, i === plan.nextIndex)}
               />
             ))}
           </div>
@@ -703,8 +796,26 @@ export function Plan({
   )
 }
 
+// Trophies on the scanner while a route is built: the open ones with art first.
+const SCAN = 12
+
+/** The game's open trophies for the scanner, the ones with art first. */
+function scanOf(trophies?: Trophy[]): ScanTrophy[] {
+  const open = (trophies ?? []).filter((t) => !t.earned && t.type !== 'platinum')
+  return [...open.filter((t) => t.iconUrl), ...open.filter((t) => !t.iconUrl)]
+    .slice(0, SCAN)
+    .map(({ iconUrl, type }) => ({ ...(iconUrl ? { iconUrl } : {}), type }))
+}
+
+/** When the server found nothing that pops for sure in the time asked: the time that would do
+ * (null when none would). Undefined for any other failure. */
+function nothingFitsIn(e: unknown): number | null | undefined {
+  if (!(e instanceof ApiError) || e.code !== 'nothing_fits') return undefined
+  return typeof e.data?.fitsIn === 'number' ? e.data.fitsIn : null
+}
+
 /** Loads the session plan, refreshes it with the app state and builds or discards it. */
-export function PlanCard({ np }: { np?: string } = {}) {
+export function PlanCard({ np, trophies }: { np?: string; trophies?: Trophy[] } = {}) {
   const endpoint = `/api/plan${np ? `?np=${encodeURIComponent(np)}` : ''}`
   const [failed, setFailed] = useState(false)
   const { syncedAt, me } = useApp()
@@ -714,6 +825,8 @@ export function PlanCard({ np }: { np?: string } = {}) {
   const [discarding, setDiscarding] = useState(false)
   // The route just closed with no step done, to ask why: its id.
   const [closed, setClosed] = useState<string | null>(null)
+  // The time asked last had nothing that pops for sure, and the time that would.
+  const [tooShort, setTooShort] = useState<{ minutes: number; fitsIn: number | null } | null>(null)
   const [minutes, setMinutes] = useState(lastMinutes)
   const sectionRef = useRef<HTMLElement>(null)
   // Background refreshes must not replace the picker or a plan being built.
@@ -735,9 +848,9 @@ export function PlanCard({ np }: { np?: string } = {}) {
     }
   }, [synced, endpoint])
 
-  const go = async () => {
-    const asked = minutes
+  const go = async (asked = minutes) => {
     setClosed(null)
+    setTooShort(null)
     setBusy(true)
     setPicking(false)
     try {
@@ -754,6 +867,13 @@ export function PlanCard({ np }: { np?: string } = {}) {
       modelWorkDone()
     } catch (e) {
       setBusy(false)
+      const short = nothingFitsIn(e)
+      if (short !== undefined) {
+        setTooShort({ minutes: asked, fitsIn: short })
+        // Back to the picker, the plan on screen (if any) still there to return to.
+        if (plan) setPicking(true)
+        return
+      }
       if (!(e instanceof ApiError && e.handled)) toast(tr('failed'))
     }
   }
@@ -789,12 +909,28 @@ export function PlanCard({ np }: { np?: string } = {}) {
         lastMinutes = m
         setMinutes(m)
       }}
-      onGo={go}
-      onCancel={() => setPicking(false)}
+      onGo={() => go()}
+      onCancel={() => {
+        setPicking(false)
+        setTooShort(null)
+      }}
       onNew={() => setPicking(true)}
       onDiscard={discard}
       readOnly={me.demo === true}
+      scan={scanOf(trophies)}
       reasonAsk={closed ? { onReason: reason, onSkip: () => setClosed(null) } : undefined}
+      nothingFits={
+        tooShort
+          ? {
+              ...tooShort,
+              onTry: (m) => {
+                lastMinutes = m
+                setMinutes(m)
+                go(m)
+              },
+            }
+          : undefined
+      }
     />
   )
 }

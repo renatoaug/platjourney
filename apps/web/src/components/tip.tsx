@@ -36,6 +36,8 @@ export const messages = defineMessages({
     },
     library: 'Sua biblioteca',
     interests: 'Seus interesses',
+    store: 'Ver na PS Store',
+    deals: 'Ver as promoções',
   },
   [Language.En]: {
     kind: {
@@ -53,6 +55,8 @@ export const messages = defineMessages({
     },
     library: 'Your library',
     interests: 'Your interests',
+    store: 'See on PS Store',
+    deals: 'See the deals',
   },
 })
 
@@ -173,6 +177,7 @@ export function TipItem({
           {t.kind === 'platinum' && t.game?.id && (
             <SharePlatinum gameId={t.game.id} name={t.game.name} labeled />
           )}
+          {t.kind === 'deal' && <DealLink tip={t} />}
           {ask && t.game?.id && ABOUT_THE_GAME.includes(t.kind) && (
             <NoticeAsk game={t.game.id} name={t.game.name} />
           )}
@@ -182,9 +187,29 @@ export function TipItem({
   )
 }
 
+/** Where a deal notice leads: the game's PS Store page; a digest of several games, the deals on the
+ * goals page, where each one has its own link. */
+function DealLink({ tip }: { tip: Tip }) {
+  const t = useMessages(messages)
+  const store = tip.game?.store_url
+  if (store)
+    return (
+      <a className="text-link tip-action" href={store} target="_blank" rel="noopener noreferrer">
+        {t('store')} <Icon name="arrow" />
+      </a>
+    )
+  if (!tip.games?.length) return null
+  return (
+    <Link className="text-link tip-action" to="/games?tab=goals">
+      {t('deals')} <Icon name="arrow" />
+    </Link>
+  )
+}
+
 // The notices about playing a game: a question about them goes to that game's conversation.
-// A chat tip is already Nexo's answer to the player, so it gets none.
-const ABOUT_THE_GAME = ['start', 'unlock', 'platinum', 'session', 'route', 'answer', 'guide']
+// A chat tip is already Nexo's answer to the player, so it gets none; a platinum is the end of the
+// game, so it only asks to be shared.
+const ABOUT_THE_GAME = ['start', 'unlock', 'session', 'route', 'answer', 'guide']
 
 /** Loading layout of a TipItem. */
 export function TipSkeleton({ compact = false }: { compact?: boolean }) {

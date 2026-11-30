@@ -109,13 +109,17 @@
     height: 56px;
   }
 
+  /* When the field wraps under the name (a phone), it sits close to it, not a row's gap away. */
   .setting-row.buddy-name {
     flex-wrap: wrap;
+    row-gap: 8px;
     cursor: default;
   }
 
+  /* The field and its button as tall as the other small buttons of the card (Trocar). */
   .buddy-name-field {
     display: flex;
+    align-items: center;
     gap: 8px;
     flex: 1 1 220px;
     max-width: 360px;

@@ -140,6 +140,7 @@ export function BuddySettings({ user }: { user: Me }) {
         <span className="buddy-name-field">
           <input
             id="buddy-name"
+            className="sm"
             value={name}
             maxLength={BUDDY_NAME_MAX}
             placeholder={label(current)}

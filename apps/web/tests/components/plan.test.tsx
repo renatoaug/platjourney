@@ -45,6 +45,39 @@ describe('Plan', () => {
     expect(screen.getByRole('button', { name: /Encerrar sessão/ })).toBeTruthy()
   })
 
+  test('extras for spare time are tagged, and the heading and the bar count what the session is for', () => {
+    show({
+      plan: {
+        ...samplePlan,
+        coreCount: 2,
+        coreDone: 1,
+        steps: samplePlan.steps.map((s, i) => (i >= 2 ? { ...s, core: false } : s)),
+      },
+    })
+    expect(screen.getByText('Siga na ordem · 1 de 2')).toBeTruthy()
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('50')
+    expect(screen.getAllByText('Bônus')).toHaveLength(2)
+    expect(document.querySelectorAll('.route-stop.bonus')).toHaveLength(2)
+    // What the session promises is said in words, and an open extra says it does not count.
+    expect(screen.getByText('Meta desta sessão: 2 troféus')).toBeTruthy()
+    expect(screen.getByText('+2 de bônus, se sobrar tempo')).toBeTruthy()
+    expect(document.querySelectorAll('.mission-segs i.bonus')).toHaveLength(2)
+    expect(screen.queryByText(/Não conta para cumprir o roteiro/)).toBeNull()
+    fireEvent.click(document.querySelector('.route-stop.bonus button') as HTMLElement)
+    expect(screen.getByText(/Não conta para cumprir o roteiro/)).toBeTruthy()
+  })
+
+  test('a goal longer than the session is said as progress, not as a trophy that will pop', () => {
+    show({
+      plan: {
+        ...samplePlan,
+        steps: samplePlan.steps.map((s, i) => (i === 1 ? { ...s, partial: true } : s)),
+      },
+    })
+    expect(screen.getByText('Meta desta sessão: avançar neste troféu')).toBeTruthy()
+    expect(screen.getByText(/A meta de hoje é avançar nele/)).toBeTruthy()
+  })
+
   test('a finished plan offers a new route and to dismiss it', () => {
     show({
       plan: {
@@ -184,6 +217,31 @@ describe('PlanCard', () => {
     await act(async () => finish(json({ plan: built })))
     expect(await screen.findByText('Roteiro de 1h pronto')).toBeTruthy()
     expect(screen.getByText('Siga na ordem · 1 de 4')).toBeTruthy()
+  })
+
+  test('when nothing fits the time picked, it says so and builds with the time that would', async () => {
+    const posts: unknown[] = []
+    spyOn(globalThis, 'fetch').mockImplementation(((_url: string, init?: RequestInit) => {
+      if (init?.method !== 'POST') return Promise.resolve(json({ plan: null }))
+      posts.push(JSON.parse(String(init.body)))
+      return Promise.resolve(
+        posts.length === 1
+          ? json({ error: 'nothing_fits', fitsIn: 120 }, 422)
+          : json({ plan: { ...samplePlan, minutes: 120 } }),
+      )
+    }) as typeof fetch)
+    card()
+    await screen.findByText('Vai jogar agora? Eu monto o caminho.')
+    fireEvent.click(screen.getByRole('button', { name: '30 min' }))
+    fireEvent.click(screen.getByRole('button', { name: /Montar roteiro/ }))
+    expect(
+      await screen.findByText('Em 30 min, nada sai com segurança de onde você está.'),
+    ).toBeTruthy()
+    // Not a failure: no error toast.
+    expect(screen.queryByText('Não conseguimos montar o roteiro. Tenta de novo.')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Montar de 2h' }))
+    expect(await screen.findByText('Roteiro de 2h pronto')).toBeTruthy()
+    expect(posts).toEqual([{ minutes: 30 }, { minutes: 120 }])
   })
 
   test('a failed build says so', async () => {

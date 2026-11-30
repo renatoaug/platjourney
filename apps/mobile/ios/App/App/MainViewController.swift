@@ -81,6 +81,14 @@ public class BootCoverPlugin: CAPPlugin, CAPBridgedPlugin {
         if UIImage(named: "buddy-\(buddy)") != nil {
             UserDefaults.standard.set(buddy, forKey: BootCoverView.buddyKey)
         }
+        // The player's skin and accent, as the page paints them: only well-formed #rrggbb kept.
+        if let colors = call.getObject("colors") {
+            let valid = colors.compactMapValues { value -> String? in
+                guard let hex = value as? String, BootCoverView.parseHex(hex) != nil else { return nil }
+                return hex
+            }
+            UserDefaults.standard.set(valid, forKey: BootCoverView.colorsKey)
+        }
         call.resolve()
     }
 }
@@ -90,6 +98,7 @@ public class BootCoverPlugin: CAPPlugin, CAPBridgedPlugin {
 /// through the trophy tiers and the first line.
 final class BootCoverView: UIView {
     static let buddyKey = "platjourney.buddy"
+    static let colorsKey = "platjourney.bootColors"
 
     static func rememberedBuddy() -> String {
         UserDefaults.standard.string(forKey: buddyKey) ?? "nexo"
@@ -104,12 +113,23 @@ final class BootCoverView: UIView {
         )
     }
 
-    // The default look's tokens (styles/theme.css).
-    private static let background = color(0x08130f)
-    private static let accent = color(0xc2f366)
-    private static let border = color(0x1d392d)
-    private static let subtle = color(0x8aa99a)
-    private static let foreground = color(0xf4fbf6)
+    /// A #rrggbb color as its number; nil for anything else.
+    static func parseHex(_ hex: String) -> UInt32? {
+        guard hex.count == 7, hex.hasPrefix("#") else { return nil }
+        return UInt32(hex.dropFirst(), radix: 16)
+    }
+
+    // The player's colors the page last told (their skin and accent), else the default look's
+    // tokens (styles/theme.css).
+    private static func remembered(_ name: String, _ fallback: UInt32) -> UIColor {
+        let colors = UserDefaults.standard.dictionary(forKey: colorsKey) as? [String: String]
+        return color(colors?[name].flatMap(parseHex) ?? fallback)
+    }
+    private static let background = remembered("background", 0x08130f)
+    private static let accent = remembered("accent", 0xc2f366)
+    private static let border = remembered("border", 0x1d392d)
+    private static let subtle = remembered("subtle", 0x8aa99a)
+    private static let foreground = remembered("foreground", 0xf4fbf6)
     private static let tiers = [color(0xca9774), color(0xc3ced6), color(0xe6c47e), color(0xbad2e4)]
 
     private let wash = CAGradientLayer()

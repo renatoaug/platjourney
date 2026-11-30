@@ -6,7 +6,7 @@ How PlatJourney is built, in reading order. Each note describes the code as it i
 |---|---|
 | [01-architecture.md](01-architecture.md) | The parts, how they talk and where the code lives |
 | [02-features.md](02-features.md) | What PlatJourney does, the demo and the Telegram commands |
-| [03-setup.md](03-setup.md) | The first run in Docker or from the code, every setting in `.env`, local models and per-feature models |
+| [03-setup.md](03-setup.md) | The first run in Docker or from the code, every setting in `.env` and per-feature models |
 | [04-database.md](04-database.md) | Why SurrealDB, every table and how they link (with diagrams), migrations, seeds and the catalog |
 | [05-notifications.md](05-notifications.md) | What PlatJourney sends on its own, when, what each notice contains and who writes it, the chapter checklist, and the rules that keep it from repeating |
 | [06-plugins.md](06-plugins.md) | Adding to an instance without changing the app: components, requests, the page's security policy |

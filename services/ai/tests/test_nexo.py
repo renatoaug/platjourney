@@ -825,6 +825,28 @@ def test_a_short_follow_up_searches_with_the_last_question() -> None:
     assert nexo.search_query(long, history) == long
 
 
+def test_a_short_follow_up_searches_with_the_names_nexo_just_gave() -> None:
+    # The Shadow Warrior 3 case: "E os orbes?" after an answer naming the next chapter.
+    history = [
+        nexo.Turn(role='user', content='Eu já fiz esse capítulo, próximo dps dele'),
+        nexo.Turn(
+            role='assistant',
+            content='O próximo é **Lanchinho da Meia-noite**. Ao concluir, cai **Do avesso**.',
+        ),
+        # A notice that arrived after it is not what the player follows up on.
+        nexo.Turn(role='assistant', content='(Aviso automático) 🏆 **Passagem radical**'),
+    ]
+    assert nexo.search_query('E os orbes?????', history) == (
+        'Eu já fiz esse capítulo, próximo dps dele '
+        'Lanchinho da Meia-noite Do avesso E os orbes?????'
+    )
+
+
+def test_a_follow_up_keeps_the_chat_topic_over_a_notice_that_came_after() -> None:
+    assert 'mesmo que um "(Aviso automático)" tenha chegado depois' in nexo.SYSTEM
+    assert 'os colecionáveis, os passos ou os capítulos desse troféu' in nexo.CLOSING
+
+
 def test_the_rules_hold_back_filler_and_unsourced_advice() -> None:
     assert 'não cite o que o jogador já conquistou' in nexo.SYSTEM
     assert 'nem conselho que pareça óbvio' in nexo.SYSTEM
@@ -864,13 +886,15 @@ def test_the_next_action_comes_after_the_natural_trophies() -> None:
     assert nexo.next_on_route({'roadmap': guide['roadmap']}, open_all) == ''
 
 
-def test_a_hidden_trophy_stays_out_of_the_route_note() -> None:
+def test_a_hidden_trophy_counts_in_the_route_note_like_any_other() -> None:
     guide: dict[str, Any] = {
         'roadmap': [{'phase': 'Fase 1', 'trophies': ['Segredo']}],
         'trophyKinds': [{'trophy': 'Segredo', 'kind': 'hunt'}],
     }
     secret = Trophy.model_validate(trophy(id=1, name='Segredo', hidden=True))
-    assert nexo.next_on_route(guide, [secret]) == ''
+    assert nexo.next_on_route(guide, [secret]) == (
+        'Próximos troféus na rota: o próximo que exige ação é Segredo (caçada).'
+    )
 
 
 def _with_platinum(*extra: dict[str, Any], **over: Any) -> GameContext:
@@ -1150,3 +1174,32 @@ def test_a_collectibles_answer_ends_with_the_link_to_the_game_map() -> None:
     assert nexo.map_link('Resumo.\n[map]\nFonte: Guia', game_map, 'pt-BR') == (
         'Resumo.\n\nFonte: Guia\n\n[Abrir o mapa](/title/game/52189?view=map)'
     )
+    # A question about the trophy the map is for gets the link even when the mark was left out.
+    assert nexo.map_link('Faça 250.', game_map, 'pt-BR', ["don't touch my deck"]) == (
+        'Faça 250.\n\n[Abrir o mapa](/title/game/52189?view=map)'
+    )
+    assert nexo.map_link('Faça 250.', game_map, 'pt-BR', ['Other Trophy']) == 'Faça 250.'
+
+
+async def test_an_answer_that_names_a_trophy_on_the_map_links_to_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def no_passages(*_: Any, **__: Any) -> list[Any]:
+        return []
+
+    async def answer_reply(*_: Any, **__: Any) -> llm.Reply:
+        return llm.Reply('- **Colecionador**: 250. Você está em 7/250.')
+
+    async def record(*_: Any, **__: Any) -> None:
+        return None
+
+    monkeypatch.setattr(nexo.deepguide, 'retrieve', no_passages)
+    monkeypatch.setattr(nexo, 'record_gap', record)
+    monkeypatch.setattr(nexo, 'ask_reply', answer_reply)
+    game_map = nexo.MapSummary(
+        path='/title/game/1?view=map',
+        categories=[nexo.MapCategory(name='Acrobacias', count=397, trophy='Collector')],
+    )
+    # The question names no trophy, only the activity; the answer does.
+    answer = await nexo.reply('quantas acrobacias?', context(), [], game_map=game_map)
+    assert answer.endswith('[Abrir o mapa](/title/game/1?view=map)')

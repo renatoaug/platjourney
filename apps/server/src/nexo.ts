@@ -17,6 +17,7 @@ import {
   startLists,
   welcomeLine,
 } from './notices.ts'
+import { planFacts } from './plan-facts.ts'
 import { aroundModel } from './plugins.ts'
 import type { TitleGroups, TitleProgress, TrophyStatus } from './psn.ts'
 import {
@@ -319,6 +320,13 @@ export interface PlayerFacts {
   interests: string[]
 }
 
+// A question about which trophy to go for now: the AI service weighs the odds of each one popping in
+// a session from where the player is, and needs the journey's facts for it.
+const ASKS_WHAT_NOW =
+  /mais f[aá]ce?is?|mais r[aá]pid|pr[oó]xim[oa]s? trof|o que (eu )?(fa[cç]o|pego|jogo)|(fazer|pegar|buscar) agora|por onde (eu )?(come[cç]o|sigo|continuo)|easiest|quickest|next trophy|what (should|do|can) i (do|get|go for)|go for now/i
+
+export const asksWhatNow = (text: string) => ASKS_WHAT_NOW.test(text)
+
 async function replyBody(user: User, text: string, ctx?: GameContext, player?: PlayerFacts) {
   const resume = ctx
     ? resumeFrom(await recentMessages(user.id, RESUME_MESSAGES, ctx.game.id), ctx.trophies)
@@ -327,6 +335,11 @@ async function replyBody(user: User, text: string, ctx?: GameContext, player?: P
   const locale = user.locale === 'en' ? 'en' : 'pt-BR'
   // The game's interactive map, when it has one: Nexo sums it up and links to it.
   const map = ctx ? await mapSummary(ctx.game.id, locale).catch(() => null) : null
+  // A failed read only costs the answer the odds: Nexo then suggests as before.
+  const journey =
+    ctx && ctx.owned !== false && asksWhatNow(text)
+      ? await planFacts(ctx).catch(() => undefined)
+      : undefined
   return {
     text,
     context: ctx ? aiContext(ctx, user) : null,
@@ -335,6 +348,7 @@ async function replyBody(user: User, text: string, ctx?: GameContext, player?: P
     ...(resume ? { resume } : {}),
     ...(player ? { player } : {}),
     ...(hook ? { hook } : {}),
+    ...(journey ? { journey } : {}),
   }
 }
 

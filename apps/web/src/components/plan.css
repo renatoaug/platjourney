@@ -166,6 +166,31 @@
     border-style: dashed;
   }
 
+  .plan-nothing-fits {
+    flex: 1 1 100%;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 12px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-raised);
+  }
+
+  .plan-nothing-fits > .icon {
+    flex: none;
+    margin-top: 2px;
+    color: var(--color-accent);
+  }
+
+  .plan-nothing-fits p {
+    margin: 4px 0 0;
+  }
+
+  .plan-nothing-fits .button {
+    margin-top: 10px;
+  }
+
   .plan-reason {
     flex: 1 1 100%;
     display: flex;
@@ -803,6 +828,45 @@
 
   .route-stop.done .route-tag {
     color: var(--color-fg-tint-muted);
+  }
+
+  /* An extra for spare time: a dashed frame, like the session's end, and its own tag. */
+  .route-stop.bonus:not(.done) .route-art {
+    border-style: dashed;
+  }
+
+  .route-stop.bonus.later .route-tag {
+    color: var(--color-highlight-warm);
+  }
+
+  /* What the session promises, under its summary. */
+  .plan-goal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin-top: 8px;
+    color: var(--color-fg);
+    font-size: var(--text-sm);
+  }
+
+  .plan-goal span {
+    color: var(--color-highlight-warm);
+  }
+
+  /* The bonus steps' share of the bar: thinner, they do not count toward the route. */
+  .mission-segs i.bonus {
+    flex: 0.5;
+    opacity: 0.5;
+  }
+
+  .route-bonus-note {
+    margin: 0 0 8px;
+    padding: 6px 10px;
+    border: 1px dashed
+      color-mix(in srgb, var(--color-highlight-warm) var(--alpha-strong), transparent);
+    border-radius: var(--radius-control);
+    color: var(--color-highlight-warm);
+    font-size: var(--text-sm);
   }
 
   .route-clock {

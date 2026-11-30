@@ -174,9 +174,19 @@
       width 0.28s cubic-bezier(0.3, 0.7, 0.2, 1);
   }
 
+  /* The foot of an open tip: how many players earned it, and asking Nexo, on one line. */
+  .key-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border);
+  }
+
   .key-rarity {
-    display: block;
-    margin-top: 8px;
     font-size: var(--text-xs);
     color: var(--color-fg-muted);
   }
@@ -1159,23 +1169,37 @@
   }
 
   /* Under a tip or a missable: ask Nexo about that trophy, quiet until hovered. */
+  /* Asking Nexo is Nexo's face in a small ring at the end of the line, like the trophy list's. The
+     ring is 32px; the link around it keeps the 44px a finger needs, and its edge meets the text's. */
   .key-ask {
+    position: relative;
     display: inline-flex;
-    gap: 6px;
+    flex: none;
     align-items: center;
-    margin-top: 10px;
-    color: var(--color-fg-muted);
-    font-size: var(--text-sm);
-    text-decoration: none;
-  }
-
-  .key-ask:hover {
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: -6px -6px -6px auto;
     color: var(--color-accent);
   }
 
+  .key-ask::before {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-round);
+  }
+
+  .key-ask:hover::before {
+    border-color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) var(--alpha-tint), transparent);
+  }
+
   .key-ask .icon {
-    width: 14px;
-    height: 14px;
+    position: relative;
+    width: 15px;
+    height: 15px;
   }
 
   /* Three investment metrics share a panel; conditions read as compact inline facts. */

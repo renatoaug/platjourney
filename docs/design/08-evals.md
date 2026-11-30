@@ -68,7 +68,7 @@ Nexo answers with the game's stored guide, deep guide passages and trophy list, 
 
 ## Which models
 
-The evals use the AI service's model settings, as the app does: `AI_PROVIDER`, `AI_MODEL_CHAT` for Nexo, `AI_MODEL_JUDGE` for the judge (the default provider when unset) and the embedding settings for the guide search. A local model needs its server up, or a run stops at the first question. The embedding model must be the one the database's passages were indexed with, or the guide search compares vectors that do not match.
+The evals use the AI service's model settings, as the app does: `AI_PROVIDER`, `AI_MODEL_CHAT` for Nexo, `AI_MODEL_JUDGE` for the judge (the default provider when unset) and the embedding model for the guide search. The embedding model must be the one the database's passages were indexed with, or the guide search compares vectors that do not match.
 
 ### Without API spend
 

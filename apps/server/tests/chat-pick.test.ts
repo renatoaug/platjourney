@@ -99,6 +99,9 @@ for (const question of [
   'como faço esse troféu?',
   'o jogo tem online?',
   'Sobre o troféu **O que jogar**: como faço?',
+  'Qual desses de jogar é o mais facil?',
+  'qual missão jogar primeiro?',
+  'Which of these is easier to play?',
 ])
   test(`"${question}" stays an ordinary answer`, async () => {
     expect((await send(question)).text).toBe('resposta normal')

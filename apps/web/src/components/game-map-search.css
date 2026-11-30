@@ -1,0 +1,138 @@
+@layer screens {
+  /* The search field and, under it while typing, what matches. */
+  .game-map-finder {
+    display: grid;
+    flex: 1;
+    gap: 6px;
+    align-content: start;
+    min-width: 0;
+  }
+
+  /* While typing, the list takes the panel's place: the progress and the filter step aside. */
+  .game-map-panel.is-searching > :is(.game-map-found, .game-map-share, .game-map-cats) {
+    display: none;
+  }
+
+  .game-map-panel.is-searching > .game-map-panel-bar {
+    align-items: start;
+  }
+
+  .game-map-hits {
+    display: grid;
+    gap: 2px;
+    max-height: min(320px, 45vh);
+    margin: 0;
+    overflow-y: auto;
+    padding: 4px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--color-bg) var(--alpha-heavy), transparent);
+    animation: game-map-hits-in var(--motion-tab) both;
+  }
+
+  @keyframes game-map-hits-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .game-map-hits {
+      animation: none;
+    }
+  }
+
+  .game-map-hit {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 8px;
+    border-radius: var(--radius-control);
+    color: var(--color-fg-muted);
+    cursor: pointer;
+  }
+
+  .game-map-hit[aria-selected="true"] {
+    background: color-mix(in srgb, var(--map-accent) var(--alpha-tint), transparent);
+    color: var(--color-fg);
+  }
+
+  .game-map-hit > .icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    opacity: 0;
+    transition: opacity var(--motion-tab);
+  }
+
+  .game-map-hit[aria-selected="true"] > .icon {
+    opacity: 1;
+    color: var(--map-accent);
+  }
+
+  /* A spot wears its pin; a whole category, a ring of the same color. */
+  .game-map-hit-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-round);
+    background: var(--map-accent);
+    color: var(--color-bg);
+  }
+
+  .game-map-hit.is-category .game-map-hit-icon {
+    border: 2px solid var(--map-accent);
+    background: none;
+    color: var(--map-accent);
+  }
+
+  .game-map-hit.is-done .game-map-hit-icon {
+    opacity: 0.5;
+  }
+
+  .game-map-hit-icon .icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .game-map-hit-text {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .game-map-hit-text b,
+  .game-map-hit-text small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .game-map-hit-text b {
+    color: var(--color-fg);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-regular);
+  }
+
+  .game-map-hit-text mark {
+    background: none;
+    color: var(--map-accent);
+    font-weight: var(--weight-semibold);
+  }
+
+  .game-map-hit-text small {
+    color: var(--color-fg-subtle);
+    font-size: var(--text-xs);
+  }
+
+  .game-map-hits-none {
+    margin: 0;
+    padding: 10px 8px;
+    color: var(--color-fg-subtle);
+    font-size: var(--text-sm);
+  }
+}

@@ -64,6 +64,62 @@ class TitleGroups(Wire):
     dlc: GroupCounts | None = None
 
 
+class TrophyOutcome(Wire):
+    """One trophy across the closed session plans of a game: in how many it was, and earned in."""
+
+    trophy: str
+    offered: int
+    done: int
+
+
+class PlanHistory(Wire):
+    """How the session plans of a game went: every player's outcomes per trophy, and the trophies
+    this player left undone in their own earlier plans."""
+
+    outcomes: list[TrophyOutcome] = []
+    missed: list[str] = []
+
+
+class TrophyTime(Wire):
+    """How long a trophy took the players who earned it: the median minutes after the trophy
+    before it, among those who got both in one sitting, and the share of players that did."""
+
+    trophy: str
+    minutes: int
+    players: int
+    same_sitting: float = 1
+
+
+class PlayerPosition(Wire):
+    """Where the player is along the game, in the guide's steps (mission 12 of 35)."""
+
+    unit: str
+    at: int
+    total: int
+
+
+class TrophyReach(Wire):
+    """Where an open trophy stands from the player's place, as the journey reads the guide: the step
+    it can first be worked on, the step it is expected to fall at, and whether it keeps going (a
+    count, a grind) instead of coming at one moment."""
+
+    trophy: str
+    from_: int | None = Field(default=None, alias='from')
+    expected: int | None = None
+    keeps_going: bool = False
+
+
+class PlanJourney(Wire):
+    """What the journey says, for the plan to follow: its route from where the player is, the
+    nearest trophy first, the player's place along the game, the trophies' real times and where
+    each open trophy stands."""
+
+    route: list[str] = []
+    position: PlayerPosition | None = None
+    times: list[TrophyTime] = []
+    reach: list[TrophyReach] = []
+
+
 class GameContext(Wire):
     """The game a player is on: PSN progress, the trophy list and the researched guide."""
 

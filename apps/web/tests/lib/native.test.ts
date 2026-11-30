@@ -5,6 +5,9 @@ import {
   hideLaunchScreen,
   isNative,
   keepBottomBarOnScreen,
+  nativeStore,
+  rememberBuddyNatively,
+  share,
   tick,
   tickOnChoices,
 } from '../../src/lib/native'
@@ -18,6 +21,37 @@ afterEach(() => {
 })
 
 describe('native bridge', () => {
+  test('the app learns the buddy and the colors the page paints, for its own loading screen', () => {
+    const remember = mock((_o: unknown) => Promise.resolve())
+    w.Capacitor = { isNativePlatform: () => true, Plugins: { BootCover: { remember } } }
+    // What the page paints: a hex, an rgb and a color(srgb) all come back as #rrggbb; an unknown
+    // form is left out, so the app keeps its own default for it.
+    const painted: Record<string, string> = {
+      'var(--color-bg)': 'rgb(16, 18, 15)',
+      'var(--color-accent)': 'color(srgb 1 0.435 0.816)',
+      'var(--color-border)': 'rgba(29, 57, 45, 1)',
+      'var(--color-fg-subtle)': 'oklch(0.7 0.05 160)',
+      'var(--color-fg)': 'rgb(244, 251, 246)',
+    }
+    const style = spyOn(window, 'getComputedStyle').mockImplementation(
+      (el: Element) =>
+        ({ color: painted[(el as HTMLElement).style.color] ?? '' }) as CSSStyleDeclaration,
+    )
+    rememberBuddyNatively('cartucho')
+    expect(remember).toHaveBeenCalledWith({
+      buddy: 'cartucho',
+      colors: {
+        background: '#10120f',
+        accent: '#ff6fd0',
+        border: '#1d392d',
+        foreground: '#f4fbf6',
+      },
+    })
+    // The probes it read through are gone.
+    expect(document.body.children).toHaveLength(0)
+    style.mockRestore()
+  })
+
   test('a browser has no bridge: nothing is native and a tick does nothing', () => {
     expect(isNative()).toBe(false)
     expect(() => tick()).not.toThrow()
@@ -219,5 +253,53 @@ describe('the bottom bar in the app', () => {
       Object.defineProperty(window, 'visualViewport', { configurable: true, value: undefined })
       field.remove()
     }
+  })
+})
+
+describe('sharing the app', () => {
+  const link = { title: 'PlatJourney', text: 'Oi', url: 'https://platjourney.com/' }
+  const nav = navigator as unknown as { share?: unknown }
+  const own = Object.getOwnPropertyDescriptor(nav, 'share')
+  afterEach(() => {
+    if (own) Object.defineProperty(nav, 'share', own)
+    else delete nav.share
+  })
+  const pageShare = (fn: unknown) =>
+    Object.defineProperty(nav, 'share', { value: fn, configurable: true, writable: true })
+
+  test("the page's own share sheet comes first, and closing it is not a failure", async () => {
+    pageShare(mock(() => Promise.resolve()))
+    expect(await share(link)).toBe('shared')
+    pageShare(mock(() => Promise.reject(Object.assign(new Error('x'), { name: 'AbortError' }))))
+    expect(await share(link)).toBe('shared')
+  })
+
+  test("without one, the Android app's sheet opens; without either, the link is copied", async () => {
+    pageShare(undefined)
+    const sheet = mock(() => Promise.resolve())
+    w.Capacitor = { isNativePlatform: () => true, Plugins: { AppShare: { share: sheet } } }
+    expect(await share(link)).toBe('shared')
+    expect(sheet).toHaveBeenCalledWith(link)
+    delete w.Capacitor
+    const copy = mock(() => Promise.resolve())
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: copy },
+      configurable: true,
+    })
+    expect(await share(link)).toBe('copied')
+    expect(copy).toHaveBeenCalledWith(link.url)
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: () => Promise.reject(new Error('no')) },
+      configurable: true,
+    })
+    expect(await share(link)).toBe('failed')
+  })
+
+  test('the store is known only inside the store apps', () => {
+    expect(nativeStore()).toBeNull()
+    w.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android' }
+    expect(nativeStore()).toBe('android')
+    w.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'web' }
+    expect(nativeStore()).toBeNull()
   })
 })

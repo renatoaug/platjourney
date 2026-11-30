@@ -10,6 +10,8 @@ type Story = StoryObj
 const guide = current.guide as GuideDetail
 const game: GuideGame = {
   name: current.name,
+  // A PSN list, so the tips still to get offer to ask Nexo.
+  np: 'NPWR00000_00',
   guide,
   trophies: current.trophies,
   deepGuide: {
@@ -30,6 +32,18 @@ const card = (g: GuideGame | null) => (
 )
 
 export const Loaded: Story = { render: () => card(game) }
+
+/** A highlighted trophy still to get, rarer than PSN's 0.1%: the rate reads "under 0.1%" next to
+ * the button that asks Nexo about it. */
+export const RareTrophyToGet: Story = {
+  render: () =>
+    card({
+      ...game,
+      trophies: game.trophies?.map((t) =>
+        t.earnedRate === 79.6 ? { ...t, earned: false, earnedAt: undefined, earnedRate: 0 } : t,
+      ),
+    }),
+}
 
 export const UnknownPlaythroughs: Story = {
   render: () => card({ ...game, guide: { ...guide, hours: 130, playthroughs: 0 } }),

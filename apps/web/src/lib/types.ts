@@ -31,14 +31,16 @@ export interface Me {
   aiNotices?: boolean
   /** Whether this instance lets Nexo write notices at all. */
   aiNoticesAvailable?: boolean
-  /** Notices also go to the linked Telegram chat. */
-  notifyTelegram?: boolean
+  /** Whether this instance has the comments under a trophy turned on. */
+  trophyComments?: boolean
   communityVisible?: boolean
   /** The key a browser subscribes to push with; null when the instance has push off. */
   pushKey?: string | null
   nativePush?: boolean
   /** The server can push to the Android app (FCM). */
   androidPush?: boolean
+  /** Where the store apps are rated and which address is shared; null hides that row. */
+  appLinks?: { android: string | null; ios: string | null; share: string | null }
   /** The language the player chose; null until they pick one. */
   locale?: Locale | null
   telegramBot?: { username: string; name: string } | null
@@ -58,6 +60,8 @@ export interface Game {
   id: string
   name: string
   slug?: string
+  /** The game's PS Store page, when the catalog knows it. */
+  store_url?: string | null
   cover_url?: string
   /** A wide artwork of the game, for backgrounds. */
   art_url?: string | null

@@ -1,5 +1,115 @@
 # Changelog
 
+## [0.117.0](https://github.com/renatoaug/platjourney/compare/v0.116.1...v0.117.0) (2026-11-30)
+
+### Features
+
+* **ai:** session plans and what-now answers from each trophy's odds ([#269](https://github.com/renatoaug/platjourney/issues/269)) ([3f40183](https://github.com/renatoaug/platjourney/commit/3f40183a0be2debe0d48a7cb282c4d44159c02c5))
+
+## [0.116.1](https://github.com/renatoaug/platjourney/compare/v0.116.0...v0.116.1) (2026-11-30)
+
+## [0.116.0](https://github.com/renatoaug/platjourney/compare/v0.115.0...v0.116.0) (2026-11-30)
+
+### Features
+
+* **web:** swipe the journey's road and trophy card on a phone ([#267](https://github.com/renatoaug/platjourney/issues/267)) ([b37903d](https://github.com/renatoaug/platjourney/commit/b37903d83f8c8a4759ba7d883a01ac1e4f186672))
+
+## [0.115.0](https://github.com/renatoaug/platjourney/compare/v0.114.0...v0.115.0) (2026-11-30)
+
+### Features
+
+* **server:** notices go to the apps only, telegram is for talking to nexo ([#266](https://github.com/renatoaug/platjourney/issues/266)) ([cb8fd33](https://github.com/renatoaug/platjourney/commit/cb8fd332f31fb4822848c12db676ed3808ee91f4))
+
+## [0.114.0](https://github.com/renatoaug/platjourney/compare/v0.113.1...v0.114.0) (2026-11-29)
+
+### Features
+
+* **ai:** the session plan follows the journey, promises a core and learns from players ([#265](https://github.com/renatoaug/platjourney/issues/265)) ([ff9bd14](https://github.com/renatoaug/platjourney/commit/ff9bd148f26cfa212b41378f1512ac82bfb5e1e9))
+
+## [0.113.1](https://github.com/renatoaug/platjourney/compare/v0.113.0...v0.113.1) (2026-11-29)
+
+### Bug Fixes
+
+* **web:** the map panel sits above the tab bar in the iPhone app ([#264](https://github.com/renatoaug/platjourney/issues/264)) ([ee2a618](https://github.com/renatoaug/platjourney/commit/ee2a618c4ee39999e82e5edcaebeee7a45633d56))
+
+## [0.113.0](https://github.com/renatoaug/platjourney/compare/v0.112.0...v0.113.0) (2026-11-29)
+
+### Features
+
+* **server:** trophy comments behind a switch, and a platinum notice that shares right away ([#263](https://github.com/renatoaug/platjourney/issues/263)) ([2cbe3f6](https://github.com/renatoaug/platjourney/commit/2cbe3f64fdc380c9c49f915429bda63b2072f430))
+
+## [0.112.0](https://github.com/renatoaug/platjourney/compare/v0.111.0...v0.112.0) (2026-11-29)
+
+### Features
+
+* **web:** game map with grouped spots, a bottom panel filter and search suggestions ([#262](https://github.com/renatoaug/platjourney/issues/262)) ([4829911](https://github.com/renatoaug/platjourney/commit/4829911b77229bb8eba73d04aa81780fed82909c))
+
+## [0.111.0](https://github.com/renatoaug/platjourney/compare/v0.110.6...v0.111.0) (2026-11-29)
+
+### Features
+
+* **web:** players comment under a trophy ([#261](https://github.com/renatoaug/platjourney/issues/261)) ([293bcfb](https://github.com/renatoaug/platjourney/commit/293bcfb6a9578f90ceb1290846364e9faf13d0e0))
+
+## [0.110.6](https://github.com/renatoaug/platjourney/compare/v0.110.5...v0.110.6) (2026-11-29)
+
+### Bug Fixes
+
+* **ai:** a short follow-up keeps the chat topic over a notice and searches with the names the last answer gave ([#260](https://github.com/renatoaug/platjourney/issues/260)) ([12e283a](https://github.com/renatoaug/platjourney/commit/12e283a9d0bc095a55232c27513d8f557381a41c))
+
+## [0.110.5](https://github.com/renatoaug/platjourney/compare/v0.110.4...v0.110.5) (2026-11-29)
+
+### Bug Fixes
+
+* **ai:** link the game map when the question is about a trophy it has spots for ([#259](https://github.com/renatoaug/platjourney/issues/259)) ([22cf60e](https://github.com/renatoaug/platjourney/commit/22cf60e639d595c282b6bdea298b8d30c5e7835e))
+
+## [0.110.4](https://github.com/renatoaug/platjourney/compare/v0.110.3...v0.110.4) (2026-11-28)
+
+### Bug Fixes
+
+* **server:** only a request for a game goes to the next pick from the chat ([#258](https://github.com/renatoaug/platjourney/issues/258)) ([05aafc2](https://github.com/renatoaug/platjourney/commit/05aafc2c254903db3d87c5475c27d03d632fa35f))
+
+## [0.110.3](https://github.com/renatoaug/platjourney/compare/v0.110.2...v0.110.3) (2026-11-28)
+
+### Bug Fixes
+
+* **web:** settings groups as wide as the other cards in skins without a frame ([#257](https://github.com/renatoaug/platjourney/issues/257)) ([38d6ea9](https://github.com/renatoaug/platjourney/commit/38d6ea9ee5d0dfd65c9127d17629a01d94c88e70))
+
+## [0.110.2](https://github.com/renatoaug/platjourney/compare/v0.110.1...v0.110.2) (2026-11-28)
+
+### Bug Fixes
+
+* **ai:** a cut, refused or empty claude answer is a failed call ([#256](https://github.com/renatoaug/platjourney/issues/256)) ([f97dfae](https://github.com/renatoaug/platjourney/commit/f97dfaee2df3b2dcfda4117ed3a6c1ddf94fdf4a))
+
+## [0.110.1](https://github.com/renatoaug/platjourney/compare/v0.110.0...v0.110.1) (2026-11-28)
+
+### Bug Fixes
+
+* **web:** the share row keeps the line above it in the settings ([#255](https://github.com/renatoaug/platjourney/issues/255)) ([d88893c](https://github.com/renatoaug/platjourney/commit/d88893c7819ff8834d2bc53cfe6968b55b24784f))
+
+## [0.110.0](https://github.com/renatoaug/platjourney/compare/v0.109.1...v0.110.0) (2026-11-28)
+
+### Features
+
+* **web:** rate and share the app from the settings, and back asks before leaving android ([#254](https://github.com/renatoaug/platjourney/issues/254)) ([d5e682d](https://github.com/renatoaug/platjourney/commit/d5e682d5faaf0163c80fae8aa598c6a16c4b04b0))
+
+## [0.109.1](https://github.com/renatoaug/platjourney/compare/v0.109.0...v0.109.1) (2026-11-27)
+
+### Bug Fixes
+
+* **server:** a game's map opens without an account ([#253](https://github.com/renatoaug/platjourney/issues/253)) ([7b236ee](https://github.com/renatoaug/platjourney/commit/7b236ee58ff9410915feacfa3557767333904cef))
+
+## [0.109.0](https://github.com/renatoaug/platjourney/compare/v0.108.2...v0.109.0) (2026-11-27)
+
+### Features
+
+* **ai:** anthropic as a model provider ([#252](https://github.com/renatoaug/platjourney/issues/252)) ([e07b24a](https://github.com/renatoaug/platjourney/commit/e07b24af56e19af0724998426daf46c90bd0f032))
+
+## [0.108.2](https://github.com/renatoaug/platjourney/compare/v0.108.1...v0.108.2) (2026-11-27)
+
+### Bug Fixes
+
+* **web:** no stray pin from the previous filter on a game's map ([#251](https://github.com/renatoaug/platjourney/issues/251)) ([e00ea16](https://github.com/renatoaug/platjourney/commit/e00ea16b056c36fb78ab868aee9e46b34d385007))
+
 ## [0.108.1](https://github.com/renatoaug/platjourney/compare/v0.108.0...v0.108.1) (2026-11-27)
 
 ### Bug Fixes

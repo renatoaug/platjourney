@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import Field
 
 from .. import nexo
-from ..schemas import GameContext, Trophy, Wire
+from ..schemas import GameContext, PlanJourney, Trophy, Wire
 
 router = APIRouter(prefix='/nexo')
 
@@ -65,6 +65,8 @@ class ReplyRequest(Wire):
     hook: str | None = Field(default=None, max_length=300)
     # The game's interactive map, when it has one.
     map: nexo.MapSummary | None = None
+    # The journey's facts, sent with a question about what to go for now: Nexo weighs the odds.
+    journey: PlanJourney | None = None
 
 
 @router.post('/tip')
@@ -108,6 +110,7 @@ async def reply(body: ReplyRequest) -> Answer:
                 body.player,
                 body.hook,
                 body.map,
+                body.journey,
             )
         )
     except nexo.Moderated:

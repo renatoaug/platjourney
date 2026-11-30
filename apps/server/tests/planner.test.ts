@@ -2,16 +2,20 @@ import './env.ts'
 import { afterEach, expect, mock, spyOn, test } from 'bun:test'
 import * as aiModule from '../src/ai.ts'
 import { currentTag } from '../src/costs.ts'
+import * as planFactsModule from '../src/plan-facts.ts'
 import {
   currentPlan,
   discardPlan,
   expirePlans,
   foldProgress,
+  listNames,
+  NothingFits,
   oneStepPerTrophy,
   type PlanView,
   planReport,
   planSession,
   type SessionPlan,
+  shapeCore,
   startPlan,
 } from '../src/planner.ts'
 import * as plans from '../src/repository/session-plan.ts'
@@ -56,7 +60,8 @@ test('a session plan is saved and ticks off what is already earned', async () =>
   const ai = spyOn(aiModule, 'ai').mockImplementation((async () => {
     tag = currentTag()
     const { game, gameName, minutes, createdAt, ...rest } = plan()
-    return { ...rest, steps: [{ ...step('A', 30), flexible: undefined }, step('B', 60)] }
+    // Both within what a session of 90 minutes can promise: both are its core.
+    return { ...rest, steps: [{ ...step('A', 30), flexible: undefined }, step('B', 20)] }
   }) as never)
   spyOn(plans, 'activePlan').mockResolvedValue(undefined)
   const save = spyOn(plans, 'savePlan').mockImplementation(async (_u, p) => ({
@@ -81,6 +86,49 @@ test('a session plan is saved and ticks off what is already earned', async () =>
     [false, 30, null, 'bronze', false],
   ])
   expect(view).toMatchObject({ status: 'active', doneCount: 1, nextIndex: 1 })
+})
+
+test('a plan that comes back with no steps is refused, and the one on screen stays', async () => {
+  spyOn(aiModule, 'ai').mockImplementation((async () => {
+    const { game, gameName, minutes, createdAt, ...rest } = plan()
+    return { ...rest, steps: [] }
+  }) as never)
+  spyOn(plans, 'activePlan').mockResolvedValue(plan({ id: 'session_plan:old', status: 'active' }))
+  const close = spyOn(plans, 'closePlan').mockResolvedValue()
+  const save = spyOn(plans, 'savePlan').mockImplementation(async (_u, p) => ({ ...p, id: 'x' }))
+  await expect(planSession(user, ctx, 90)).rejects.toThrow('no steps')
+  expect(close).not.toHaveBeenCalled()
+  expect(save).not.toHaveBeenCalled()
+})
+
+test('when nothing fits the time asked, no plan is made and the time that would do comes back', async () => {
+  spyOn(aiModule, 'ai').mockImplementation((async () => {
+    const { game, gameName, minutes, createdAt, ...rest } = plan()
+    return { ...rest, steps: [], fitsIn: 120 }
+  }) as never)
+  spyOn(plans, 'activePlan').mockResolvedValue(undefined)
+  const save = spyOn(plans, 'savePlan').mockImplementation(async (_u, p) => ({ ...p, id: 'x' }))
+  const error = await planSession(user, ctx, 30).catch((e) => e)
+  expect(error).toBeInstanceOf(NothingFits)
+  expect(error.fitsIn).toBe(120)
+  expect(save).not.toHaveBeenCalled()
+})
+
+test("each step keeps the chance the AI service gave it, for the panel's analysis", async () => {
+  spyOn(aiModule, 'ai').mockImplementation((async () => {
+    const { game, gameName, minutes, createdAt, ...rest } = plan()
+    return {
+      ...rest,
+      steps: [
+        { ...step('A', 30), chance: 0.8 },
+        { ...step('B', 20), chance: 0.6 },
+      ],
+    }
+  }) as never)
+  spyOn(plans, 'activePlan').mockResolvedValue(undefined)
+  const save = spyOn(plans, 'savePlan').mockImplementation(async (_u, p) => ({ ...p, id: 'x' }))
+  await planSession(user, ctx, 90)
+  expect(save.mock.calls[0][1].steps.map((s) => s.chance)).toEqual([0.8, 0.6])
 })
 
 test('asking again while a route of the game is on asks the model for another way', async () => {
@@ -133,6 +181,100 @@ test('a plan with every step earned is done', async () => {
     doneCount: 1,
     nextIndex: -1,
   })
+})
+
+test('a plan is done by what the session is for: an extra left undone does not keep it open', async () => {
+  spyOn(plans, 'activePlan').mockResolvedValue(
+    plan({ steps: [step('A', 30), { ...step('B', 20), core: false }] }),
+  )
+  const view = await currentPlan(user, ctx)
+  expect(view).toMatchObject({ status: 'done', coreCount: 1, coreDone: 1, doneCount: 1 })
+  expect(view?.steps.map((s) => s.core)).toEqual([true, false])
+  // With the extra as the only step earned, the route is still on.
+  spyOn(plans, 'activePlan').mockResolvedValue(
+    plan({ steps: [{ ...step('A', 30), core: false }, step('B', 20)] }),
+  )
+  expect(await currentPlan(user, playedAgo(5))).toMatchObject({
+    status: 'active',
+    coreCount: 1,
+    coreDone: 0,
+    doneCount: 1,
+  })
+})
+
+test('the extras go after what the session is for, and the routes so far reach the model', async () => {
+  const ai = spyOn(aiModule, 'ai').mockImplementation((async () => {
+    const { game, gameName, minutes, createdAt, ...rest } = plan()
+    return {
+      ...rest,
+      steps: [
+        { ...step('B', 20), core: false },
+        { ...step('A', 30), core: true },
+      ],
+    }
+  }) as never)
+  spyOn(plans, 'activePlan').mockResolvedValue(undefined)
+  const save = spyOn(plans, 'savePlan').mockImplementation(async (_u, p) => ({ ...p, id: 'p:1' }))
+  const history = { outcomes: [{ trophy: 'B', offered: 4, done: 0 }], missed: ['B'] }
+  const read = spyOn(plans, 'planHistory').mockResolvedValue(history)
+  await planSession(user, ctx, 60)
+  expect(save.mock.calls[0][1].steps.map((s) => [s.trophy, s.core])).toEqual([
+    ['A', true],
+    ['B', false],
+  ])
+  expect(ai.mock.calls[0][1]).toMatchObject({ history })
+  // The journey's route travels too: the plan follows it instead of choosing on its own.
+  expect(ai.mock.calls[0][1]).toMatchObject({ journey: { route: ['B'], times: [] } })
+  // No closed route of the game yet, or a failed read: the model is asked without it.
+  read.mockResolvedValue({ outcomes: [], missed: [] })
+  await planSession(user, ctx, 60)
+  expect(ai.mock.calls[1][1]).not.toHaveProperty('history')
+  read.mockRejectedValue(new Error('db'))
+  spyOn(planFactsModule, 'planFacts').mockRejectedValue(new Error('db'))
+  await planSession(user, ctx, 60)
+  expect(ai.mock.calls[2][1]).not.toHaveProperty('history')
+  expect(ai.mock.calls[2][1]).not.toHaveProperty('journey')
+})
+
+test("a step named as the list's line goes under the trophy's own name", () => {
+  const list = [makeTrophy({ id: 1, name: 'Um médico!', nameEn: 'Medic!' })]
+  const fixed = listNames([step('Um médico! (Medic!)', 10), step('Outro (Other)', 5)], list)
+  // One that matches no trophy is left as the model wrote it.
+  expect(fixed.map((s) => s.trophy)).toEqual(['Um médico!', 'Outro (Other)'])
+})
+
+test('the core is held to what a session can promise, whatever the model marked', () => {
+  const marks = (steps: { core?: boolean }[]) => steps.map((s) => s.core !== false)
+  // Four steps all marked as the core, filling the two hours: the first two fit 60% of it.
+  const all = [step('A', 10), step('B', 15), step('C', 15), step('D', 80)]
+  expect(marks(shapeCore(all, 120))).toEqual([true, true, true, false])
+  // Three at most, even when more would fit.
+  const short = [step('A', 5), step('B', 5), step('C', 5), step('D', 5)]
+  expect(marks(shapeCore(short, 120))).toEqual([true, true, true, false])
+  // A step past the share closes the core: a later short one does not jump back in.
+  expect(marks(shapeCore([step('A', 30), step('B', 60), step('C', 5)], 120))).toEqual([
+    true,
+    false,
+    false,
+  ])
+  // The first step always counts, and a short session promises one.
+  expect(marks(shapeCore([step('A', 100), step('B', 10)], 120))).toEqual([true, false])
+  expect(marks(shapeCore([step('A', 10), step('B', 10)], 30))).toEqual([true, false])
+  // A first step longer than the session itself (40 minutes asked for 30) is still the goal, but
+  // as progress: the plan does not promise the trophy pops. One that fits is promised whole.
+  const long = shapeCore([step('A', 40), step('B', 10)], 30)
+  expect(long.map((s) => [s.core !== false, s.partial === true])).toEqual([
+    [true, true],
+    [false, false],
+  ])
+  expect(shapeCore([step('A', 30)], 30)[0].partial).toBeUndefined()
+  expect(shapeCore([step('A', 100), step('B', 10)], 120)[0].partial).toBeUndefined()
+  // What the model already left as an extra stays one, after the core.
+  const mixed = [{ ...step('X', 10), core: false }, step('A', 10)]
+  expect(shapeCore(mixed, 120).map((s) => [s.trophy, s.core !== false])).toEqual([
+    ['A', true],
+    ['X', false],
+  ])
 })
 
 test('without a game context nothing is ticked off', async () => {
@@ -274,6 +416,7 @@ test('the report shows durations, done steps, tricks, warnings and spare time', 
         ...step('A', 45),
         trick: 'pule',
         done: true,
+        core: true,
         startsAt: 0,
         iconUrl: null,
         type: null,
@@ -284,6 +427,7 @@ test('the report shows durations, done steps, tricks, warnings and spare time', 
       {
         ...step('B', 60),
         done: false,
+        core: true,
         startsAt: 45,
         iconUrl: null,
         type: null,
@@ -293,6 +437,8 @@ test('the report shows durations, done steps, tricks, warnings and spare time', 
       },
     ],
     doneCount: 1,
+    coreCount: 2,
+    coreDone: 1,
     status: 'active',
     nextIndex: 1,
     expiresAt: '',

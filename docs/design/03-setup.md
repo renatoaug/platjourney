@@ -70,8 +70,8 @@ and open http://localhost:3000 (only this machine can reach it). The first time,
 |---|---|
 | `PSN_NPSSO` | NPSSO of the throwaway PSN account. Treat it like a password |
 | `TELEGRAM_BOT_TOKEN` | The bot's token |
-| `OPENAI_API_KEY`, `OPENAI_MODEL` | OpenAI key and default model (not needed with local models) |
-| `TYPESAFE_API_KEY`, `DECISION_MODEL` | Optional. The decision model the content pipeline asks where a trophy falls before players say, when it saves a guide ([ADR-017](../decisions/ADR-017-predicted-steps.md)); default `jev-latest`. The app never calls it while serving a page |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | OpenAI key and default model; the key is always needed, for the embeddings |
+| `TYPESAFE_API_KEY`, `DECISION_MODEL` | Optional. The decision model the content pipeline asks where a trophy falls before players say, when it saves a guide ([ADR-017](../decisions/ADR-017-predicted-steps.md)); default `jev-latest`. The app also asks it, live, for the odds of each trophy when a player makes a session plan or asks Nexo what to go for now; without it, both choose as before |
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | The IGDB app |
 | `SURREAL_URL`, `SURREAL_USER`, `SURREAL_PASS`, `SURREAL_NS`, `SURREAL_DB` | SurrealDB; Docker Compose reads the user and password too |
 | `AI_URL`, `AI_TOKEN` | Where the AI service listens and the token the server calls it with (`openssl rand -hex 24`); the service refuses to start with a token under 32 characters |
@@ -89,26 +89,16 @@ By default the app also calls the model without a player asking. Each switch tur
 
 With all three off, the instance only spends when a player chats, asks for a plan or for recommendations.
 
-## Local models
+## Claude
 
-The AI service can run on your own machine, for free, with any server that speaks the OpenAI API: [LM Studio](https://lmstudio.ai) or [mlx-lm](https://github.com/ml-explore/mlx-lm) (fastest on Apple Silicon), [llama.cpp](https://github.com/ggml-org/llama.cpp), [Ollama](https://ollama.com).
+The features can run on Claude too, through the Anthropic API: `ANTHROPIC_API_KEY`, and `AI_PROVIDER=anthropic` or `AI_MODEL_<FEATURE>=anthropic[:model]`. Without a model of its own a feature runs `ANTHROPIC_MODEL` (`claude-opus-5-5`); the `search` step runs `claude-haiku-5-5`.
 
-| Setting | What it is |
-|---|---|
-| `AI_PROVIDER=local` | Every feature on the local server |
-| `EMBEDDING_PROVIDER=local` | The vectors too |
-| `LOCAL_BASE_URL` | The server's address (e.g. `http://localhost:1234/v1`) |
-| `LOCAL_MODEL`, `LOCAL_EMBEDDING_MODEL` | Model names on that server |
-| `LOCAL_REASONING_EFFORT` | `none` by default: thinking models on a laptop can think for minutes |
-| `LOCAL_MAX_TOKENS` | Caps each reply (2000), so a model stuck repeating itself stops |
-
-- Local models have no web search: pair them with `AI_RESEARCH=0`.
-- Calls are still recorded in `llm_call`, at $0.
-- After changing the embedding model, run `bun run embed --all`: vectors from different models do not compare.
+- Web search is Anthropic's own. Opus and Sonnet rerun a refused request on another model by themselves (server-side fallback); Haiku has no fallback.
+- Embeddings, moderation and the chat's speech to text stay on OpenAI, so `OPENAI_API_KEY` is still needed.
 
 ## A model per feature
 
-`AI_MODEL_<FEATURE>=provider` or `provider:model` overrides `AI_PROVIDER` for one feature, e.g. `AI_MODEL_CHAT=openai:gpt-5.5`, `AI_MODEL_TIP=local`.
+`AI_MODEL_<FEATURE>=provider` or `provider:model` overrides `AI_PROVIDER` for one feature, e.g. `AI_MODEL_CHAT=openai:gpt-5.5`, `AI_MODEL_TIP=anthropic:claude-haiku-5-5`, `AI_MODEL_SERVER_CHECK=local`.
 
 | Feature | What it is |
 |---|---|
@@ -120,9 +110,9 @@ The AI service can run on your own machine, for free, with any server that speak
 | `guide_index` | Finding deep guide pages |
 | `server_check` | Online server checks |
 | `judge` | The model that grades Nexo's answers in the evals ([evals](08-evals.md)) |
-| `search` | Putting the player's question in English before the deep guide search ([retrieval](07-nexo.md)); unset on OpenAI it is `gpt-5.4-nano` |
+| `search` | Putting the player's question in English before the deep guide search ([retrieval](07-nexo.md)); unset it is `gpt-5.4-nano` on OpenAI and `claude-haiku-5-5` on Anthropic |
 
-Web search follows each feature's provider. An OpenAI model needs its price in `services/ai/src/platjourney_ai/costs.py`, or its calls are recorded at $0.
+Web search follows each feature's provider. An OpenAI or Claude model needs its price in `services/ai/src/platjourney_ai/costs.py`, or its calls are recorded at $0.
 
 ## Accounts and access
 
@@ -137,6 +127,13 @@ Web search follows each feature's provider. An OpenAI model needs its price in `
 | `API_RATE_LIMIT` | empty | Requests per minute one address may send to the API, every route together; over it, 429 with `Retry-After`. Set it well above what one player's screens send. Empty or 0 turns it off |
 | `MCP_RATE_LIMIT` | 60 | Tool calls per minute one connected assistant may make on `/mcp`; over it, the tool answers that it is busy. 0 turns it off |
 | `MCP_REFRESH_DAYS` | 14 | Days a connected assistant stays signed in without being used; each use renews it |
+
+## Rating and sharing the app
+
+| Setting | Default | What it is |
+|---|---|---|
+| `APP_STORE_ANDROID_URL`, `APP_STORE_IOS_URL` | empty | The store page the settings' "Rate" row opens in the Android and iOS apps. Empty hides the row in that app; a browser never shows it |
+| `APP_SHARE_URL` | empty | The address the settings' "Share" row shares. Empty hides the row |
 
 ## Push notifications
 
@@ -164,6 +161,6 @@ Web search follows each feature's provider. An OpenAI model needs its price in `
 | `UI_USER` | the first user | Development only: the PSN online id `ui-check.ts` signs in as |
 | `UI_VERBOSE` | empty | Development only: any value makes `ui-check.ts` list the elements behind each accessibility violation |
 | `CHAT_MAX_OUTPUT_TOKENS` | 1500 | Caps each Nexo answer |
-| `EMBEDDING_MODEL` | text-embedding-3-small | OpenAI embedding model (with `EMBEDDING_PROVIDER=openai`) |
+| `EMBEDDING_MODEL` | text-embedding-3-small | OpenAI embedding model. After changing it, run `bun run embed --all`: vectors from different models do not compare |
 | `EVAL_SURREAL_URL`, `EVAL_SURREAL_USER`, `EVAL_SURREAL_PASS`, `EVAL_SURREAL_NS`, `EVAL_SURREAL_DB` | the `SURREAL_*` values, database `evals` | Where the evals keep their questions and runs ([evals](08-evals.md)) |
 | `EVAL_VIEW_PORT` | 8200 | The eval viewer's port |

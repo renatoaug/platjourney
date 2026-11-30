@@ -4,6 +4,7 @@ import { tagged } from './costs.ts'
 import { isDemo } from './demo.ts'
 import { DEFAULT_LOCALE, defineMessages, Language, type Locale, translator } from './i18n.ts'
 import type { GameContext } from './nexo.ts'
+import { planFacts } from './plan-facts.ts'
 import { aroundModel } from './plugins.ts'
 import type { TrophyStatus } from './psn.ts'
 import type { AssistantKey } from './repository/activity.ts'
@@ -12,6 +13,7 @@ import {
   activePlans,
   closePlan,
   expiredSince,
+  planHistory,
   savePlan,
   setPlanSteps,
 } from './repository/session-plan.ts'
@@ -43,6 +45,15 @@ export interface PlanStep {
   // false when the step only moves its trophy forward (a few items of a collectible total): it is
   // folded into a step whose trophy pops this session. Absent means it pops.
   earns?: boolean
+  // false for an extra, done only if time is left; the others are what the session is for, and the
+  // plan is done when they are. Absent (older plans, an assistant's) means it counts.
+  core?: boolean
+  // true when the step alone takes longer than the session: the goal is to move its trophy
+  // forward, and the plan does not promise it pops.
+  partial?: boolean
+  // The chance the trophy pops this session, as the AI service weighed it when it chose the step;
+  // absent when the model chose (older plans, the decision model off, an assistant's plan).
+  chance?: number
   // The trophy's id on the plan's PSN list, to check it later without PSN; absent on old plans.
   trophyId?: number | null
   // Earned by the time the plan ended; false while it is on screen.
@@ -80,6 +91,7 @@ export type PlanStatus = 'active' | 'done' | 'expired'
 export interface PlanView extends Omit<SessionPlan, 'status'> {
   steps: (PlanStep & {
     done: boolean
+    core: boolean
     startsAt: number
     iconUrl: string | null
     type: string | null
@@ -89,12 +101,23 @@ export interface PlanView extends Omit<SessionPlan, 'status'> {
     detailEn: string | null
   })[]
   doneCount: number
+  /** The steps the session is for, and how many of them are done: the plan is done by these. */
+  coreCount: number
+  coreDone: number
   status: PlanStatus
   // Index of the step to play now, or -1 when nothing is left.
   nextIndex: number
   expiresAt: string
   // Whether the player has earned a trophy of the game since the plan was made; until then it waits.
   started: boolean
+}
+
+/** The odds say nothing is likely and short enough for the time asked: no plan is made, and
+ * `fitsIn` is the shortest session that would have one (null when none would). */
+export class NothingFits extends Error {
+  constructor(public readonly fitsIn: number | null) {
+    super('nothing fits in this session')
+  }
 }
 
 // A plan belongs to one sitting: it stays active for the time asked plus a grace period from when the
@@ -123,19 +146,42 @@ export async function planSession(
     current?.status === 'active' && current.game === ctx.game.id
       ? current.steps.map((s) => s.trophy)
       : []
+  // How the routes of this game went so far, for the model to leave out what nobody gets done. A
+  // failed read only costs the plan that knowledge.
+  const np = ctx.title.npCommunicationId
+  const history =
+    isDemo(user) || !np ? undefined : await planHistory(user.id, np).catch(() => undefined)
+  // The journey's route and the trophies' real times: the plan sizes the journey to the time asked
+  // instead of choosing on its own.
+  const facts = isDemo(user) ? undefined : await planFacts(ctx).catch(() => undefined)
   const plan = await aroundModel({ user, action: 'plan', game: ctx.game.id }, () =>
     tagged({ user: user.id, buddyName: user.buddy_name, action: 'plan' }, () =>
-      ai<Omit<SessionPlan, 'game' | 'gameName' | 'minutes' | 'createdAt'>>('/plans/session', {
+      ai<
+        Omit<SessionPlan, 'game' | 'gameName' | 'minutes' | 'createdAt'> & {
+          fitsIn?: number | null
+        }
+      >('/plans/session', {
         context: aiContext(ctx, user),
         minutes,
         avoid,
+        ...(history?.outcomes.length ? { history } : {}),
+        ...(facts ? { journey: facts } : {}),
       }),
     ),
   )
+  if (!plan.steps.length && plan.fitsIn !== undefined) throw new NothingFits(plan.fitsIn)
+  const { fitsIn: _, ...written } = plan
+  const steps = shapeCore(
+    foldProgress(oneStepPerTrophy(listNames(plan.steps, ctx.trophies)), ctx.trophies),
+    minutes,
+  )
+  // A plan with nothing to do is a failed answer, not a plan: the one on screen stays.
+  if (!steps.length) throw new Error('session plan came back with no steps')
   const saved = await startPlan(
     user,
     {
-      ...plan,
+      ...written,
+      steps,
       game: ctx.game.id,
       gameName: ctx.game.name,
       minutes,
@@ -163,10 +209,53 @@ export function oneStepPerTrophy(steps: PlanStep[]): PlanStep[] {
     seen.how = [seen.how, s.how].filter(Boolean).join(' ')
     seen.trick = [...new Set([seen.trick, s.trick].filter(Boolean))].join(' ') || null
     seen.flexible = seen.flexible && s.flexible
+    // Part of what the session is for when any of its parts is.
+    if (seen.core === false && s.core !== false) delete seen.core
     // The merged step pops when any of its parts did.
     if (seen.earns === false && s.earns !== false) delete seen.earns
   }
   return [...byTrophy.values()]
+}
+
+/** What the session is for comes first, the extras after it, each group in the order it had. */
+export const coreFirst = (steps: PlanStep[]): PlanStep[] => [
+  ...steps.filter((s) => s.core !== false),
+  ...steps.filter((s) => s.core === false),
+]
+
+/** The steps under the names the trophy list gives. The model sometimes copies the list's line,
+ * "Um médico! (Medic!)", and a step under that name would never tick off. */
+export function listNames(steps: PlanStep[], trophies: TrophyStatus[]): PlanStep[] {
+  const names = new Set(trophies.map((t) => t.name))
+  const lined = new Map(trophies.map((t) => [`${t.name} (${t.nameEn})`, t.name]))
+  return steps.map((s) =>
+    names.has(s.trophy) ? s : { ...s, trophy: lined.get(s.trophy) ?? s.trophy },
+  )
+}
+
+// What a session can promise: a few steps, in well under the time asked. The model is told so, and
+// does not always listen, so the plan is held to it here.
+const CORE_STEPS = 3
+const CORE_SHARE = 0.6
+const SHORT_SESSION = 30
+
+/** Keeps as the core the first steps that fit what a session can promise (one step in a short
+ * session, three at most, within 60% of the time); what the model marked beyond that becomes an
+ * extra. The first step always counts, since a session needs a goal; when it alone is longer than
+ * the session, it is marked `partial`: the goal is to move it forward, not to see it pop. */
+export function shapeCore(steps: PlanStep[], minutes: number): PlanStep[] {
+  const most = minutes <= SHORT_SESSION ? 1 : CORE_STEPS
+  let kept = 0
+  let used = 0
+  let closed = false
+  return coreFirst(steps).map((s) => {
+    if (s.core === false) return s
+    closed ||= kept > 0 && (kept >= most || used + s.minutes > minutes * CORE_SHARE)
+    if (closed) return { ...s, core: false }
+    kept++
+    used += s.minutes
+    return s.minutes > minutes ? { ...s, partial: true } : s
+  })
 }
 
 /** A session lists only trophies that pop in it. A step that only moves a collectible trophy forward
@@ -202,7 +291,7 @@ export async function startPlan(
   return savePlan(user.id, {
     ...plan,
     npCommunicationId: ctx.title.npCommunicationId,
-    steps: foldProgress(oneStepPerTrophy(plan.steps), ctx.trophies).map((s) => ({
+    steps: coreFirst(foldProgress(oneStepPerTrophy(plan.steps), ctx.trophies)).map((s) => ({
       ...s,
       trophyId: byName.get(s.trophy) ?? null,
       done: false,
@@ -234,7 +323,18 @@ async function lastPlayedOn(user: string, plan: SessionPlan): Promise<string | n
 // The steps with whether each was earned: from the trophies just read when they are this game's,
 // otherwise from the earned trophies the last sync stored.
 async function ticked(user: User, plan: SessionPlan, ctx?: GameContext): Promise<PlanStep[]> {
-  const strip = ({ trophy, trophyId, minutes, how, why, trick, flexible }: PlanStep) => ({
+  const strip = ({
+    trophy,
+    trophyId,
+    minutes,
+    how,
+    why,
+    trick,
+    flexible,
+    core,
+    partial,
+    chance,
+  }: PlanStep) => ({
     trophy,
     trophyId: trophyId ?? null,
     minutes,
@@ -242,6 +342,9 @@ async function ticked(user: User, plan: SessionPlan, ctx?: GameContext): Promise
     why,
     trick,
     flexible,
+    ...(core === false ? { core } : {}),
+    ...(partial ? { partial } : {}),
+    ...(chance !== undefined ? { chance } : {}),
   })
   if (ctx?.game.id === plan.game)
     return view(plan, ctx).steps.map((s) => ({ ...strip(s), done: s.done }))
@@ -291,6 +394,7 @@ function view(plan: SessionPlan, ctx?: GameContext): PlanView {
     const step = {
       ...s,
       flexible: s.flexible ?? false,
+      core: s.core !== false,
       done: earned.has(s.trophy),
       startsAt: clock,
       iconUrl: trophy?.iconUrl ?? null,
@@ -303,10 +407,13 @@ function view(plan: SessionPlan, ctx?: GameContext): PlanView {
     return step
   })
   const doneCount = steps.filter((s) => s.done).length
+  const core = steps.filter((s) => s.core !== false)
+  const coreDone = core.filter((s) => s.done).length
   const lastPlayed = ctx?.game.id === plan.game ? ctx.title.lastUpdated : null
   const expiresAt = endsAt(plan, lastPlayed).toISOString()
+  // Done by what the session is for: an extra left undone does not keep the route open.
   const status: PlanStatus =
-    steps.length > 0 && doneCount === steps.length
+    core.length > 0 && coreDone === core.length
       ? 'done'
       : Date.now() > new Date(expiresAt).getTime()
         ? 'expired'
@@ -315,6 +422,8 @@ function view(plan: SessionPlan, ctx?: GameContext): PlanView {
     ...plan,
     steps,
     doneCount,
+    coreCount: core.length,
+    coreDone,
     status,
     nextIndex: status === 'active' ? steps.findIndex((s) => !s.done) : -1,
     expiresAt,
@@ -349,7 +458,8 @@ export async function discardPlan(
     ctx?.game.id === current.game ? ctx.title.lastUpdated : await lastPlayedOn(user.id, current),
   )
   const over = Date.now() > end.getTime()
-  const done = steps.length > 0 && steps.every((s) => s.done)
+  const core = steps.filter((s) => s.core !== false)
+  const done = core.length > 0 && core.every((s) => s.done)
   await closePlan(current.id, over || done ? 'dismissed' : 'ended', steps, over ? end : new Date())
   return { id: current.id, askReason: !steps.some((s) => s.done) }
 }

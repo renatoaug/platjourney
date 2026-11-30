@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { Journey } from '../../src/components/journey'
 import { TrophyRoadmap } from '../../src/components/trophy-roadmap'
@@ -208,7 +208,7 @@ test('zero counter remains visible, unavailable counters are not invented and em
   expect(
     screen.getByRole('progressbar', { name: 'Progresso do troféu na PSN: 0 / 10' }),
   ).toBeTruthy()
-  expect(container.textContent).toContain('não têm uma correspondência única')
+  expect(container.textContent).not.toContain('não têm uma correspondência única')
   unmount()
   renderApp(<TrophyRoadmap game={{ ...game, trophies: [] }} />)
   expect(screen.getByText(/Os troféus ainda não estão disponíveis/)).toBeTruthy()
@@ -392,6 +392,122 @@ test('objective and stored guidance have distinct icons, while missing advice ad
   expect(how.getAttribute('href')).toContain('trophy=')
   expect(how.getAttribute('href')).toContain('ask=how')
   expect(screen.getByRole('link', { name: 'Quando fazer?' })).toBeTruthy()
+})
+
+test('a finger swipe turns the road a page and moves the card to the trophy beside', () => {
+  spyOn(globalThis, 'requestAnimationFrame').mockImplementation((callback) => {
+    callback(performance.now() + 1000)
+    return 1
+  })
+  const previous = globalThis.ResizeObserver
+  let resize = () => {}
+  globalThis.ResizeObserver = class {
+    constructor(callback: () => void) {
+      resize = callback
+    }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver
+  try {
+    const trophies = Array.from({ length: 7 }, (_, id) => ({
+      ...game.trophies[1],
+      id,
+      name: `Stop ${id}`,
+      earned: false,
+    }))
+    const { container } = renderApp(
+      <TrophyRoadmap game={{ ...game, focus: null, guide: null, trophies }} />,
+    )
+    const track = container.querySelector<HTMLOListElement>('.roadmap-route')
+    const card = container.querySelector<HTMLElement>('.roadmap-focus')
+    if (!track || !card) throw new Error('route missing')
+    track.scrollTo = mock(() => {})
+    Object.defineProperty(track, 'clientWidth', { value: 300, configurable: true })
+    const stops = [...track.querySelectorAll<HTMLLIElement>('li')]
+    for (const node of stops) Object.defineProperty(node, 'offsetWidth', { value: 100 })
+    resize()
+    const pressed = () =>
+      stops.findIndex((x) => x.querySelector('button')?.getAttribute('aria-pressed') === 'true')
+    const swipe = (target: HTMLElement, from: number, to: number, pointerType = 'touch') => {
+      fireEvent.pointerDown(target, { clientX: from, clientY: 100, pointerType })
+      fireEvent.pointerUp(target, { clientX: to, clientY: 104, pointerType })
+    }
+    expect(pressed()).toBe(0)
+    // Three stops a page: a swipe left on the road opens the next page at its first stop.
+    swipe(track, 250, 120)
+    expect(pressed()).toBe(3)
+    swipe(track, 250, 120)
+    expect(pressed()).toBe(6)
+    swipe(track, 120, 250)
+    expect(pressed()).toBe(3)
+    // On the card a swipe goes one trophy at a time.
+    swipe(card, 250, 120)
+    expect(pressed()).toBe(4)
+    swipe(card, 120, 250)
+    expect(pressed()).toBe(3)
+    // Too short, mostly up or down, or with a mouse: nothing moves.
+    swipe(card, 200, 180)
+    swipe(card, 200, 120, 'mouse')
+    fireEvent.pointerDown(card, { clientX: 200, clientY: 0, pointerType: 'touch' })
+    fireEvent.pointerUp(card, { clientX: 140, clientY: 200, pointerType: 'touch' })
+    expect(pressed()).toBe(3)
+  } finally {
+    globalThis.ResizeObserver = previous
+  }
+})
+
+test('a touch screen is shown once that the card and the road swipe, until the first swipe', () => {
+  localStorage.removeItem('pj-swipe-hint-seen')
+  const media = spyOn(window, 'matchMedia').mockImplementation(
+    (query: string) =>
+      ({
+        matches: query === '(pointer: coarse)',
+        addEventListener() {},
+        removeEventListener() {},
+      }) as unknown as MediaQueryList,
+  )
+  // What the page shows, by element: the slide plays only once its part is scrolled into view.
+  const previous = globalThis.IntersectionObserver
+  const watching: [Element, (entries: { isIntersecting: boolean }[]) => void][] = []
+  globalThis.IntersectionObserver = class {
+    constructor(private callback: (entries: { isIntersecting: boolean }[]) => void) {}
+    observe(el: Element) {
+      watching.push([el, this.callback])
+    }
+    disconnect() {}
+    unobserve() {}
+  } as unknown as typeof IntersectionObserver
+  const show = (selector: string) =>
+    act(() => {
+      for (const [el, callback] of watching)
+        if (el.matches(selector)) callback([{ isIntersecting: true }])
+    })
+  try {
+    const first = renderApp(<TrophyRoadmap game={routeGame()} />)
+    const hint = /Arraste para os lados para ir ao próximo troféu/
+    expect(screen.getByText(hint)).toBeTruthy()
+    // Off screen nothing slides; the road slides once it shows, the card once its hint line does.
+    expect(first.container.querySelector('.is-hinting')).toBeNull()
+    show('.roadmap-forward')
+    expect(first.container.querySelector('.roadmap-route.is-hinting')).toBeTruthy()
+    expect(first.container.querySelector('.roadmap-focus.is-hinting')).toBeNull()
+    show('.roadmap-swipe-hint')
+    expect(first.container.querySelector('.roadmap-focus.is-hinting')).toBeTruthy()
+    const card = first.container.querySelector('.roadmap-focus') as HTMLElement
+    fireEvent.pointerDown(card, { clientX: 250, clientY: 100, pointerType: 'touch' })
+    fireEvent.pointerUp(card, { clientX: 120, clientY: 100, pointerType: 'touch' })
+    expect(screen.queryByText(hint)).toBeNull()
+    expect(localStorage.getItem('pj-swipe-hint-seen')).toBe('1')
+    first.unmount()
+    // Seen on this device: not again.
+    renderApp(<TrophyRoadmap game={routeGame()} />)
+    expect(screen.queryByText(hint)).toBeNull()
+  } finally {
+    globalThis.IntersectionObserver = previous
+    media.mockRestore()
+    localStorage.removeItem('pj-swipe-hint-seen')
+  }
 })
 
 test('selection stays on the visible page, crosses its boundary symmetrically and keeps order', () => {
@@ -670,6 +786,21 @@ test('trophy kinds count what is left, mark the route and tag the focus trophy',
   expect(container.querySelector('.roadmap-destination .roadmap-kind')?.textContent).toBe('Caçada')
 })
 
+test('what each kind means waits behind an info toggle at the top of the route', () => {
+  const game = routeGame()
+  const open = game.trophies.filter((x) => !x.earned && x.groupId === 'default' && !x.hidden)
+  const guide = {
+    ...(game.guide as GuideDetail),
+    trophyKinds: [{ trophy: open[0].name, kind: 'natural' as const }],
+  }
+  const { container } = renderApp(<TrophyRoadmap game={{ ...game, guide }} layout="route" />)
+  const toggle = screen.getByRole('button', { name: /O que cada tipo quer dizer/ })
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  expect(container.querySelector('.jroute-legend')).toBeNull()
+  fireEvent.click(toggle)
+  expect(screen.getByText('vem jogando a história')).toBeTruthy()
+})
+
 test('a guide without kinds shows none of it', () => {
   const { container } = renderApp(<TrophyRoadmap game={routeGame()} />)
   expect(container.querySelector('.roadmap-kinds')).toBeNull()
@@ -854,7 +985,7 @@ test('undated achievements remain explicit and start preview discards personal c
   expect(container.querySelector('.roadmap-route > li:first-child')?.textContent).toContain(
     'Data indisponível',
   )
-  expect(container.querySelector('.roadmap-past')?.textContent).toContain(
+  expect(container.querySelector('.roadmap-past')?.textContent).not.toContain(
     'sem ordem cronológica conhecida',
   )
   expect(container.querySelector('.roadmap-past time')).toBeNull()

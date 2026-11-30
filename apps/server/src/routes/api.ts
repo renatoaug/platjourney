@@ -62,14 +62,17 @@ export const publicUser = (u: User) => ({
   buddy: isBuddy(u.buddy) ? u.buddy : DEFAULT_BUDDY,
   buddyName: u.buddy_name ?? null,
   aiNotices: u.ai_notices !== false,
-  notifyTelegram: u.notify_telegram !== false,
   communityVisible: u.community_visible !== false,
   // The key a browser subscribes to push with; null when the instance has push off.
   pushKey: pushEnabled() ? config.push.publicKey : null,
   nativePush: apnsEnabled(),
   androidPush: fcmEnabled(),
+  // The store pages to rate the app on and the address to share it with (settings).
+  appLinks: config.appLinks,
   // Whether this instance lets Nexo write notices at all; the profile's switch only shows then.
   aiNoticesAvailable: config.automatic.notices,
+  // Whether this instance has the comments under a trophy turned on.
+  trophyComments: config.trophyComments,
   locale: u.locale ?? null,
   demo: isDemo(u),
   // The demo never stores it: each visitor's browser remembers the introduction instead.

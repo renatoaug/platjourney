@@ -33,13 +33,8 @@ const steps = new Map<
 >()
 const TTL = 60 * 60_000
 
-/** The guide with where its long trophies usually close, from the players of this PSN list. */
-export async function withPlayerSteps<G extends PlacedGuide>(
-  guide: G | null | undefined,
-  trophies: TrophyStatus[] | null | undefined,
-  np: string | null | undefined,
-): Promise<G | null | undefined> {
-  if (!guide?.trophyPlaces?.length || !trophies?.length || !np) return guide
+/** Every player's unlocks on a PSN list, read at most once an hour; none when the read fails. */
+export async function listUnlocks(np: string) {
   let entry = steps.get(np)
   if (!entry || Date.now() - entry.at > TTL) {
     if (steps.size > 5_000) steps.clear()
@@ -47,7 +42,16 @@ export async function withPlayerSteps<G extends PlacedGuide>(
     steps.set(np, entry)
     entry.unlocks.catch(() => steps.delete(np))
   }
-  const unlocks = await entry.unlocks.catch(() => [])
-  const found = closingSteps(trophies, unlocks, guide)
+  return entry.unlocks.catch(() => [])
+}
+
+/** The guide with where its long trophies usually close, from the players of this PSN list. */
+export async function withPlayerSteps<G extends PlacedGuide>(
+  guide: G | null | undefined,
+  trophies: TrophyStatus[] | null | undefined,
+  np: string | null | undefined,
+): Promise<G | null | undefined> {
+  if (!guide?.trophyPlaces?.length || !trophies?.length || !np) return guide
+  const found = closingSteps(trophies, await listUnlocks(np), guide)
   return found.length ? { ...guide, trophySteps: found } : guide
 }
