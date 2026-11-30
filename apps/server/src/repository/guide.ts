@@ -23,6 +23,17 @@ export async function getGuide<T>(game: string, locale?: Locale): Promise<T | un
   return read ? camelKeys(read) : undefined
 }
 
+/** The languages a game's guide is written in, pt-BR first; none without a guide. */
+export async function guideLanguages(game: string): Promise<Locale[]> {
+  const row = plain(
+    await one<{ pt: boolean; en: boolean }>(
+      'SELECT guide_pt != NONE AS pt, guide_en != NONE AS en FROM guide WHERE game = $game LIMIT 1',
+      { game: gameRef(game) },
+    ),
+  )
+  return [...(row?.pt ? [Language.PtBR] : []), ...(row?.en ? [Language.En] : [])]
+}
+
 /** Saves a guide in one language. The other one, when there is one, is left as it was and marked
  * outdated until it is translated again: no text is ever dropped. */
 export async function saveGuide(game: string, guide: unknown, locale: Locale = Language.PtBR) {

@@ -1,7 +1,13 @@
 import '../env.ts'
 import { afterEach, expect, mock, spyOn, test } from 'bun:test'
 import * as db from '../../src/db.ts'
-import { GUIDE_READ, getGuide, guideSummaries, saveGuide } from '../../src/repository/guide.ts'
+import {
+  GUIDE_READ,
+  getGuide,
+  guideLanguages,
+  guideSummaries,
+  saveGuide,
+} from '../../src/repository/guide.ts'
 
 const game = new db.RecordId('game', 7)
 
@@ -68,4 +74,17 @@ test('a guide is stored with snake_case keys and read back in camelCase', async 
     guide_pt: { has_missables: true, point_of_no_return: null },
   })
   expect(await getGuide<unknown>('game:7')).toEqual({ hasMissables: true, pointOfNoReturn: null })
+})
+
+test("a guide's languages: pt-BR first, none without a guide", async () => {
+  const one = spyOn(db, 'one').mockResolvedValue({ pt: true, en: true })
+  expect(await guideLanguages('game:7')).toEqual(['pt-BR', 'en'])
+  expect(one.mock.calls[0]).toEqual([
+    'SELECT guide_pt != NONE AS pt, guide_en != NONE AS en FROM guide WHERE game = $game LIMIT 1',
+    { game },
+  ])
+  one.mockResolvedValue({ pt: true, en: false })
+  expect(await guideLanguages('game:7')).toEqual(['pt-BR'])
+  one.mockResolvedValue(undefined)
+  expect(await guideLanguages('game:7')).toEqual([])
 })

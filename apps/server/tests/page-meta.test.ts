@@ -30,6 +30,7 @@ beforeEach(() => {
     playthroughs: 1,
     missables: [{ trophy: 'a', when: '', how: '' }],
   })
+  spyOn(guides, 'guideLanguages').mockResolvedValue(['pt-BR', 'en'])
   spyOn(users, 'userByOnlineId').mockResolvedValue(makeUser({ psn_online_id: 'Kratos_BR' }))
 })
 
@@ -131,6 +132,33 @@ test('each language has its own address, and every version names the others', as
   expect(withPageMeta(html, plain, 'https://app.example')).toContain(
     '<link rel="canonical" href="https://app.example/title/game/7">',
   )
+})
+
+test('a game whose guide is only in pt-BR announces no English version, and its English address points to the pt-BR one', async () => {
+  spyOn(guides, 'guideLanguages').mockResolvedValue(['pt-BR'])
+  const asked = { url: '/title/game/7?lang=en', headers: {} } as unknown as IncomingMessage
+  const en = await pageMeta(asked, '/title/game/7')
+  expect(en).toMatchObject({ lang: 'en', languages: ['pt-BR'] })
+  const out = withPageMeta(`<html lang="pt-BR">${SHELL}</head>`, en, 'https://app.example')
+  expect(out).toContain('<link rel="canonical" href="https://app.example/title/game/7?lang=pt-BR">')
+  expect(out).toContain(
+    '<link rel="alternate" hreflang="pt-BR" href="https://app.example/title/game/7?lang=pt-BR">',
+  )
+  expect(out).not.toContain('hreflang="en"')
+  // A game without a guide is told in each language: both versions stay.
+  spyOn(guides, 'guideLanguages').mockResolvedValue([])
+  expect((await pageMeta(asked, '/title/game/7'))?.languages).toBeUndefined()
+})
+
+test('the sign-in page asks search engines to leave it out', async () => {
+  const meta = await pageMeta(req(), '/entrar')
+  expect(meta).toMatchObject({ title: 'Entrar · PlatJourney', noindex: true })
+  const out = withPageMeta(`<html lang="pt-BR">${SHELL}</head>`, meta, 'https://app.example')
+  expect(out).toContain('<meta name="robots" content="noindex">')
+  expect(out).not.toContain('rel="canonical"')
+  // Any other page stays indexable.
+  const guides = withPageMeta(SHELL, await pageMeta(req(), '/guides'), 'https://app.example')
+  expect(guides).not.toContain('noindex')
 })
 
 test('the app address comes from the request when none is set, and only from a plain host', () => {

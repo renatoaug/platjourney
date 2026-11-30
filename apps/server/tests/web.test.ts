@@ -1799,6 +1799,7 @@ test("a public page's shell carries its own preview: a link shows the game, not 
     makeGame({ name: 'Astro Bot', art_url: 'https://a/b.jpg' }),
   )
   spyOn(guides, 'getGuide').mockResolvedValue(undefined)
+  spyOn(guides, 'guideLanguages').mockResolvedValue([])
   const res = await send('GET', '/title/game/1', undefined, { host: 'app.example' })
   expect(res.status).toBe(200)
   expect(res.body).toContain('<title>Guia de platina de Astro Bot · PlatJourney</title>')

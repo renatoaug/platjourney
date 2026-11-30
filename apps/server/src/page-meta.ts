@@ -11,7 +11,7 @@ import {
   translator,
 } from './i18n.ts'
 import { getGame } from './repository/game.ts'
-import { getGuide } from './repository/guide.ts'
+import { getGuide, guideLanguages } from './repository/guide.ts'
 import { userByOnlineId } from './repository/user.ts'
 
 // What a link preview and a search engine read before the app runs: a public page's own title,
@@ -28,6 +28,8 @@ const messages = defineMessages({
     guideNone: 'Os troféus de {name} e o caminho até a platina no PlatJourney.',
     profileTitle: '{name} · PlatJourney',
     profileDescription: 'As platinas, a coleção e o que {name} está jogando agora.',
+    signInTitle: 'Entrar · PlatJourney',
+    signInDescription: 'Entre com a sua conta da PSN para acompanhar a sua jornada até a platina.',
     guidesTitle: 'Guias de platina · PlatJourney',
     guidesDescription:
       'Dificuldade, horas, troféus perdíveis e o caminho até a platina de mais de mil jogos de PlayStation.',
@@ -50,6 +52,8 @@ const messages = defineMessages({
     guideNone: "{name}'s trophies and the way to the platinum on PlatJourney.",
     profileTitle: '{name} · PlatJourney',
     profileDescription: 'The platinums, the collection and what {name} is playing now.',
+    signInTitle: 'Sign in · PlatJourney',
+    signInDescription: 'Sign in with your PSN account to follow your journey to the platinum.',
     guidesTitle: 'Platinum guides · PlatJourney',
     guidesDescription:
       'Difficulty, hours, missable trophies and the way to the platinum for over a thousand PlayStation games.',
@@ -83,6 +87,12 @@ export interface PageMeta {
   lang?: Locale
   /** The language the page's text is in, for the document's `lang`. */
   language?: Locale
+  /** The languages the page has its own version in; absent, every one the app speaks. A game whose
+   * guide has no English version has none in English: its English address would repeat the pt-BR
+   * page, so it is not announced, and that address points to the pt-BR one. */
+  languages?: Locale[]
+  /** A page search engines should leave out (the sign-in, reached from every page's "Sign in"). */
+  noindex?: boolean
 }
 
 /** The language an address asks for with `?lang=`, when it is one the app speaks. */
@@ -161,11 +171,16 @@ function guideContent(t: T, name: string, summary: string, guide: Partial<Guide>
 async function gamePage(t: T, id: string, language: Locale): Promise<PageMeta | null> {
   const found = await getGame(`game:${id}`)
   if (!found) return null
-  const guide = await getGuide<Partial<Guide>>(found.id, language)
+  const [guide, written] = await Promise.all([
+    getGuide<Partial<Guide>>(found.id, language),
+    guideLanguages(found.id),
+  ])
   const canonical = `/title/game/${encodeURIComponent(found.id.replace(/^game:/, ''))}`
   const description = guideFacts(t, found.name, guide)
   return {
     canonical,
+    // A guide in one language only has no other version; a game without a guide is told in each.
+    ...(written.length === 1 ? { languages: written } : {}),
     title: t('guideTitle', { name: found.name }),
     description,
     image: found.art_url ?? found.cover_url?.replace('/t_cover_big/', '/t_1080p/') ?? undefined,
@@ -204,6 +219,8 @@ async function pageFor(t: T, raw: string, language: Locale): Promise<PageMeta | 
   try {
     path = decodeURIComponent(raw)
   } catch {}
+  if (/^\/entrar\/?$/.test(path))
+    return { title: t('signInTitle'), description: t('signInDescription'), noindex: true }
   if (/^\/guides\/?$/.test(path))
     return { title: t('guidesTitle'), description: t('guidesDescription'), canonical: '/guides' }
   const game = path.match(GAME_PAGE)?.[1]
@@ -229,11 +246,15 @@ export function withPageMeta(html: string, meta: PageMeta | null, base?: string 
       // The app's picture is 1200×630; another one has its own size.
       .replace(/<meta property="og:image:(width|height|alt)"[^>]*>\n?/g, '')
   if (meta.language) out = out.replace(/<html lang="[^"]*"/, `<html lang="${meta.language}"`)
+  if (meta.noindex) out = out.replace('</head>', '<meta name="robots" content="noindex">\n</head>')
   if (meta.canonical && base) {
-    const url = escapeHtml(`${base}${inLanguage(meta.canonical, meta.lang)}`)
+    const languages = meta.languages ?? Object.values(Language)
+    // An address in a language the page has no version in is a copy of the one it has.
+    const lang = meta.lang && !languages.includes(meta.lang) ? languages[0] : meta.lang
+    const url = escapeHtml(`${base}${inLanguage(meta.canonical, lang)}`)
     // Each language's version, and the plain address as the one that follows the reader.
     const alternates = [
-      ...Object.values(Language).map(
+      ...languages.map(
         (l) =>
           `<link rel="alternate" hreflang="${l}" href="${escapeHtml(`${base}${inLanguage(meta.canonical as string, l)}`)}">`,
       ),
