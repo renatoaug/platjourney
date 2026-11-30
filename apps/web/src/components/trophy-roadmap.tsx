@@ -26,6 +26,7 @@ import {
 } from '../lib/trophy-roadmap'
 import { trophyDetail, trophyName } from '../lib/trophy-text'
 import type { CurrentGame, RouteTip, Trophy, TrophyKind } from '../lib/types'
+import { useSeen, useSwipe, useSwipeHint } from '../lib/use-swipe'
 import { Icon } from '../ui/icon'
 import { GuideText } from '../ui/markdown'
 import { Sk } from '../ui/skeleton'
@@ -94,6 +95,7 @@ const messages = defineMessages({
       earnedFold: { one: '{count} conquistado', other: '{count} conquistados' },
       tier: { platinum: 'Platina', gold: 'Ouro', silver: 'Prata', bronze: 'Bronze' },
       legend: 'O que cada tipo quer dizer',
+      swipeHint: 'Arraste para os lados para ir ao próximo troféu, aqui e na estrada.',
       kindHint: {
         natural: 'vem jogando a história',
         hunt: 'precisa ir atrás: um item, um lugar, uma condição',
@@ -236,6 +238,7 @@ const messages = defineMessages({
       earnedFold: { one: '{count} earned', other: '{count} earned' },
       tier: { platinum: 'Platinum', gold: 'Gold', silver: 'Silver', bronze: 'Bronze' },
       legend: 'What each kind means',
+      swipeHint: 'Swipe sideways to go to the next trophy, here and on the road.',
       kindHint: {
         natural: 'comes as you play the story',
         hunt: 'you go after it: an item, a place, a condition',
@@ -1097,13 +1100,43 @@ function RoadmapFocus({
   game,
   selected,
   target,
+  route,
+  choose,
+  hint = false,
+  onSwiped,
 }: {
   game: RoadmapGame
   selected: Trophy
   target?: Trophy
+  /** The track the selected trophy is on, in order: a swipe on the card goes to the one beside. */
+  route?: Trophy[]
+  choose?: (trophy: Trophy) => void
+  /** Show, once, that the card and the road swipe; `onSwiped` says a swipe happened. */
+  hint?: boolean
+  onSwiped?: () => void
 }) {
+  const t = useMessages(messages)
+  // The card slides to show it swipes only once the player scrolls to it: the hint line on top of
+  // it has to be in view, not just a corner of a tall card.
+  const { ref: line, seen: inView } = useSeen<HTMLParagraphElement>(hint, 1)
+  const swipe = useSwipe((direction) => {
+    onSwiped?.()
+    const at = route?.indexOf(selected) ?? -1
+    const next = at < 0 ? undefined : route?.[at + direction]
+    if (next) choose?.(next)
+  })
   return (
-    <div id="roadmap-focus" className="roadmap-focus">
+    <div
+      id="roadmap-focus"
+      className={`roadmap-focus${hint && inView ? ' is-hinting' : ''}`}
+      {...(route && choose ? swipe : {})}
+    >
+      {hint && (
+        <p className="roadmap-swipe-hint" ref={line}>
+          <Icon name="swap" />
+          {t('route.swipeHint')}
+        </p>
+      )}
       <div className="roadmap-focus-side">
         <RoadmapLandscape game={game} selected={selected} suggested={target === selected} />
         <TrophyFacts key={anchor(selected)} trophy={selected} game={game} />
@@ -1143,7 +1176,11 @@ function RoadmapNavigation({
   selected,
   target,
   choose,
+  hint = false,
+  onSwiped,
 }: {
+  hint?: boolean
+  onSwiped?: () => void
   game: RoadmapGame
   ordered: Trophy[]
   selected: Trophy
@@ -1200,6 +1237,8 @@ function RoadmapNavigation({
         selected={selected}
         target={target}
         choose={choose}
+        hint={hint}
+        onSwiped={onSwiped}
         tracks={
           !!extras.length && (
             <RouteTracks
@@ -1369,7 +1408,12 @@ function RoadmapForward({
   order,
   target,
   tracks,
+  hint = false,
+  onSwiped,
 }: {
+  /** Nudge the road once, to show it swipes; `onSwiped` says a swipe happened. */
+  hint?: boolean
+  onSwiped?: () => void
   target?: Trophy
   /** Beside the arrows: the switch between the base game's route and the additional content's. */
   tracks?: ReactNode
@@ -1383,7 +1427,20 @@ function RoadmapForward({
   const t = useMessages(messages)
   const rail = useRef<HTMLOListElement>(null)
   const position = useRef<number | null>(null)
+  // How many stops one page of the road shows, as last measured: a swipe turns a whole page.
+  const perPage = useRef(1)
+  // The road slides to show it swipes once the player scrolls to it, not while it is off screen.
+  const { ref: roadView, seen: roadSeen } = useSeen<HTMLDivElement>(hint)
   const at = pending.indexOf(selected)
+  // Swiping the road turns the page: forward to the first stop of the next one, back to the first
+  // of the one before.
+  const swipe = useSwipe((direction) => {
+    onSwiped?.()
+    const columns = perPage.current
+    const page = Math.floor(Math.max(0, at) / columns) + direction
+    const next = pending[Math.min(pending.length - 1, Math.max(0, page * columns))]
+    if (next && next !== selected) choose(next)
+  })
   const signature = pending.map(anchor).join('|')
   const previousRoute = useRef(signature)
   useLayoutEffect(() => {
@@ -1398,6 +1455,7 @@ function RoadmapForward({
       if (!width || !track.clientWidth) return
       const geometry = measuredRoadGeometry(first)
       const columns = Math.max(1, Math.round(track.clientWidth / width))
+      perPage.current = columns
       const page = Math.floor(Math.max(0, at) / columns)
       const tail = (columns - (pending.length % columns)) % columns
       track.style.setProperty('--roadmap-tail', `${tail * width}px`)
@@ -1461,7 +1519,7 @@ function RoadmapForward({
     }
   }, [at, pending.length, signature])
   return (
-    <div className="roadmap-forward">
+    <div className="roadmap-forward" ref={roadView}>
       <div className="roadmap-forward-heading">
         <div>
           <h4>
@@ -1498,9 +1556,10 @@ function RoadmapForward({
       </div>
       {!!pending.length && (
         <ol
-          className="roadmap-route"
+          className={`roadmap-route${hint && roadSeen ? ' is-hinting' : ''}`}
           style={{ '--roadmap-stops': Math.min(5, pending.length) } as CSSProperties}
           ref={rail}
+          {...swipe}
           aria-label={t(complete ? 'routeComplete' : 'ahead')}
         >
           {pending.map((trophy, i) => {
@@ -1865,6 +1924,8 @@ export function TrophyRoadmap({
   const stage = stages[stageIndex]
   const history = achievementHistory(ordered)
   const past = [...history.dated, ...history.undated]
+  // Once per device, on a touch screen: the road and the trophy card swipe sideways.
+  const swipeHint = useSwipeHint()
   const choose = useCallback((trophy: Trophy) => {
     setSelection(anchor(trophy))
   }, [])
@@ -1921,8 +1982,20 @@ export function TrophyRoadmap({
                   selected={selected}
                   target={suggested}
                   choose={choose}
+                  hint={swipeHint.show}
+                  onSwiped={swipeHint.done}
                 />
-                <RoadmapFocus game={game} selected={selected} target={suggested} />
+                <RoadmapFocus
+                  game={game}
+                  selected={selected}
+                  target={suggested}
+                  route={ordered.filter(
+                    (x) => (x.groupId !== 'default') === (selected.groupId !== 'default'),
+                  )}
+                  choose={choose}
+                  hint={swipeHint.show}
+                  onSwiped={swipeHint.done}
+                />
                 <RoadmapPhase game={game} trophy={selected} />
               </>
             )}

@@ -85,6 +85,7 @@ export type Target =
   | 'Cover'
   | 'CoverWall'
   | 'DealCard'
+  | 'DealLink'
   | 'DealTag'
   | 'DealsSpotlight'
   | 'DeepGuide'

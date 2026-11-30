@@ -6,6 +6,7 @@ import {
   isNative,
   keepBottomBarOnScreen,
   nativeStore,
+  rememberBuddyNatively,
   share,
   tick,
   tickOnChoices,
@@ -20,6 +21,37 @@ afterEach(() => {
 })
 
 describe('native bridge', () => {
+  test('the app learns the buddy and the colors the page paints, for its own loading screen', () => {
+    const remember = mock((_o: unknown) => Promise.resolve())
+    w.Capacitor = { isNativePlatform: () => true, Plugins: { BootCover: { remember } } }
+    // What the page paints: a hex, an rgb and a color(srgb) all come back as #rrggbb; an unknown
+    // form is left out, so the app keeps its own default for it.
+    const painted: Record<string, string> = {
+      'var(--color-bg)': 'rgb(16, 18, 15)',
+      'var(--color-accent)': 'color(srgb 1 0.435 0.816)',
+      'var(--color-border)': 'rgba(29, 57, 45, 1)',
+      'var(--color-fg-subtle)': 'oklch(0.7 0.05 160)',
+      'var(--color-fg)': 'rgb(244, 251, 246)',
+    }
+    const style = spyOn(window, 'getComputedStyle').mockImplementation(
+      (el: Element) =>
+        ({ color: painted[(el as HTMLElement).style.color] ?? '' }) as CSSStyleDeclaration,
+    )
+    rememberBuddyNatively('cartucho')
+    expect(remember).toHaveBeenCalledWith({
+      buddy: 'cartucho',
+      colors: {
+        background: '#10120f',
+        accent: '#ff6fd0',
+        border: '#1d392d',
+        foreground: '#f4fbf6',
+      },
+    })
+    // The probes it read through are gone.
+    expect(document.body.children).toHaveLength(0)
+    style.mockRestore()
+  })
+
   test('a browser has no bridge: nothing is native and a tick does nothing', () => {
     expect(isNative()).toBe(false)
     expect(() => tick()).not.toThrow()

@@ -339,8 +339,56 @@
     color: var(--color-fg);
   }
 
+  /* Once per device: the road and the card slide a little to the left and back, to show they
+     swipe, and the card says so until the first swipe. */
+  .roadmap-route.is-hinting > li,
+  .roadmap-focus.is-hinting > :not(.roadmap-swipe-hint) {
+    animation: roadmap-swipe-nudge 1.4s ease-in-out 0.4s 2;
+  }
+
+  @keyframes roadmap-swipe-nudge {
+    0%,
+    100% {
+      transform: none;
+    }
+
+    35% {
+      transform: translateX(-18px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .roadmap-route.is-hinting > li,
+    .roadmap-focus.is-hinting > :not(.roadmap-swipe-hint) {
+      animation: none;
+    }
+  }
+
+  .roadmap-swipe-hint {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: 8px;
+    align-items: center;
+    /* Clear of the line over the card, like the trophy under it. */
+    margin: 16px 0 0;
+    padding: 8px 12px;
+    border: 1px dashed color-mix(in srgb, var(--color-accent) var(--alpha-glow), transparent);
+    border-radius: var(--radius-control);
+    color: var(--color-fg-muted);
+    font-size: var(--text-sm);
+  }
+
+  .roadmap-swipe-hint .icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--color-accent);
+  }
+
   .roadmap-focus {
     display: grid;
+    /* A sideways drag on the card goes to the trophy beside; up and down still scroll the page. */
+    touch-action: pan-y;
     /* The trophy and what it asks for on the left, as wide as they need; the tip takes the rest. */
     grid-template-columns: minmax(280px, min(600px, 45%)) minmax(0, 1fr);
     align-items: start;
