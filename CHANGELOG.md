@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.118.0](https://github.com/renatoaug/platjourney/compare/v0.117.0...v0.118.0) (2026-11-30)
+
+### Features
+
+* **db:** the guide in each language, guide_pt beside guide_en ([#250](https://github.com/renatoaug/platjourney/issues/250)) ([fbca81b](https://github.com/renatoaug/platjourney/commit/fbca81b367729f88449c3d8c2be5543d153a66ca))
+
 ## [0.117.0](https://github.com/renatoaug/platjourney/compare/v0.116.1...v0.117.0) (2026-11-30)
 
 ### Features
