@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.115.0](https://github.com/renatoaug/platjourney/compare/v0.114.0...v0.115.0) (2026-11-30)
+
+### Features
+
+* **server:** notices go to the apps only, telegram is for talking to nexo ([#266](https://github.com/renatoaug/platjourney/issues/266)) ([cb8fd33](https://github.com/renatoaug/platjourney/commit/cb8fd332f31fb4822848c12db676ed3808ee91f4))
+
 ## [0.114.0](https://github.com/renatoaug/platjourney/compare/v0.113.1...v0.114.0) (2026-11-29)
 
 ### Features
