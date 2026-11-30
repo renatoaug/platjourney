@@ -8,6 +8,7 @@ from typing import Any, Literal
 from pydantic import Field, field_validator
 
 from . import db, llm
+from .guidestore import GUIDE_READ
 from .schemas import Wire
 from .taste import Candidate, LibraryTitle, candidates, games_as_candidates
 
@@ -235,9 +236,7 @@ async def guided_games() -> list[str]:
     """Every game PlatJourney has a guide for."""
     return [
         str(g)
-        for g in await db.rows(
-            'SELECT VALUE <string> game FROM guide WHERE guide_pt != NONE OR guide_en != NONE'
-        )
+        for g in await db.rows(f'SELECT VALUE <string> game FROM guide WHERE {GUIDE_READ} != NONE')
     ]
 
 
@@ -248,7 +247,7 @@ async def guide_rows(ids: Sequence[str]) -> dict[str, dict[str, Any]]:
         'SELECT game, g.difficulty AS difficulty, g.hours AS hours, '
         'g.playthroughs AS playthroughs, g.has_missables AS has_missables, '
         'g.has_online AS has_online, g.difficulty_trophy AS difficulty_trophy FROM '
-        '(SELECT game, guide_pt ?? guide_en AS g FROM guide '
+        f'(SELECT game, {GUIDE_READ} AS g FROM guide '
         'WHERE game IN $ids.map(|$i| type::record($i))) WHERE g != NONE',
         {'ids': list(ids)},
     )

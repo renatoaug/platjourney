@@ -1,7 +1,7 @@
 import '../env.ts'
 import { afterEach, expect, mock, spyOn, test } from 'bun:test'
 import * as db from '../../src/db.ts'
-import { getGuide, guideSummaries, saveGuide } from '../../src/repository/guide.ts'
+import { GUIDE_READ, getGuide, guideSummaries, saveGuide } from '../../src/repository/guide.ts'
 
 const game = new db.RecordId('game', 7)
 
@@ -11,7 +11,8 @@ test('a stored guide is read by its game', async () => {
   const one = spyOn(db, 'one').mockResolvedValue({ guide_pt: { hours: 30 } })
   expect(await getGuide<{ hours: number }>('game:7')).toEqual({ hours: 30 })
   expect(one.mock.calls[0]).toEqual([
-    'SELECT guide_pt, guide_en FROM guide WHERE game = $game LIMIT 1',
+    // Until the guides are moved, the pt-BR one may still be in the old field.
+    'SELECT guide_pt ?? guide AS guide_pt, guide_en FROM guide WHERE game = $game LIMIT 1',
     { game },
   ])
 })
@@ -54,7 +55,7 @@ test('a guide is saved in its language, and the other one is marked outdated, no
 test('guide summaries read the quick facts of stored guides, in either language', async () => {
   const q = spyOn(db, 'q').mockResolvedValue([{ game: 'game:1', has_missables: true }])
   expect(await guideSummaries()).toEqual([{ game: 'game:1', hasMissables: true } as never])
-  expect(q.mock.calls[0][0]).toContain('guide_pt ?? guide_en AS g')
+  expect(q.mock.calls[0][0]).toContain(`${GUIDE_READ} AS g`)
 })
 
 test('a guide is stored with snake_case keys and read back in camelCase', async () => {

@@ -1,6 +1,7 @@
 import '../env.ts'
 import { afterEach, expect, mock, spyOn, test } from 'bun:test'
 import * as db from '../../src/db.ts'
+import { GUIDE_READ } from '../../src/repository/guide.ts'
 import {
   expansionLinks,
   gamesByIds,
@@ -61,9 +62,7 @@ test("a series' guided games: its games through the series index, then which hav
     .mockResolvedValueOnce([g(8), g(9)])
     .mockResolvedValueOnce([{ id: g(9), series: [7] }])
   expect(await guidedInSeries([7])).toEqual([{ id: 'game:9', series: [7] }])
-  expect(q.mock.calls[1][0]).toContain(
-    'FROM guide WHERE game = $each0 AND (guide_pt != NONE OR guide_en != NONE)',
-  )
+  expect(q.mock.calls[1][0]).toContain(`FROM guide WHERE game = $each0 AND ${GUIDE_READ} != NONE`)
   expect(q.mock.calls[1][1]).toEqual({ each0: g(8), each1: g(9) })
 })
 

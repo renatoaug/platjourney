@@ -18,6 +18,7 @@ from pydantic import BaseModel
 
 from platjourney_ai import db, deepguide
 from platjourney_ai.costs import collected
+from platjourney_ai.guidestore import GUIDE_READ
 
 from . import questions, retrieval, store
 from .suites import SUITES
@@ -155,7 +156,8 @@ async def games(q: str = '') -> list[dict[str, Any]]:
     return await db.rows(
         'SELECT record::id(game) AS id, game.name AS name, game.cover_url AS cover_url,'
         ' game.platforms AS platforms, game.release_year AS release_year, passages FROM guide'
-        ' WHERE guide != NONE AND string::lowercase(game.name) CONTAINS string::lowercase($q)'
+        f' WHERE {GUIDE_READ} != NONE'
+        ' AND string::lowercase(game.name) CONTAINS string::lowercase($q)'
         ' ORDER BY passages DESC LIMIT 10',
         {'q': q.strip()},
     )

@@ -2,13 +2,19 @@ import { camelKeys, one, plain, q, snakeKeys } from '../db.ts'
 import { Language, type Locale } from '../i18n.ts'
 import { gameRef } from './game.ts'
 
+/** The guide every filter and summary reads, as a query expression on a `guide` row: the pt-BR one,
+ * unless it was left behind by a change to the English one (then the English one); the other when
+ * there is only one. `guide` is where the pt-BR guide lived before guide_pt, read until it is moved. */
+export const GUIDE_READ =
+  "(IF outdated = 'pt-BR' { guide_en ?? guide_pt ?? guide } ELSE { guide_pt ?? guide ?? guide_en })"
+
 /** A game's guide in the reader's language: guide_en for English, guide_pt otherwise (and for
  * anything that matches trophies by name, which passes no language); the other one when that
  * language has none. Trophies match by their pt-BR or English name, so either guide works. */
 export async function getGuide<T>(game: string, locale?: Locale): Promise<T | undefined> {
   const row = plain(
     await one<{ guide_pt?: T; guide_en?: T }>(
-      'SELECT guide_pt, guide_en FROM guide WHERE game = $game LIMIT 1',
+      'SELECT guide_pt ?? guide AS guide_pt, guide_en FROM guide WHERE game = $game LIMIT 1',
       { game: gameRef(game) },
     ),
   )
@@ -47,7 +53,7 @@ export async function guideSummaries(): Promise<GuideSummary[]> {
       `SELECT game, g.difficulty AS difficulty, g.hours AS hours, g.playthroughs AS playthroughs,
          g.has_missables AS has_missables, g.has_online AS has_online,
          g.unobtainable AS unobtainable, passages > 0 AS deep
-       FROM (SELECT game, passages, guide_pt ?? guide_en AS g FROM guide) WHERE g != NONE`,
+       FROM (SELECT game, passages, ${GUIDE_READ} AS g FROM guide) WHERE g != NONE`,
     ),
   ).map(camelKeys)
 }

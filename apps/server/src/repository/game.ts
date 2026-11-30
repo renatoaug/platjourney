@@ -1,6 +1,7 @@
 import { gameId, one, plain, q, qEach, type RecordId } from '../db.ts'
 import { type CatalogEntry, normalizeName, resolveGame } from '../igdb.ts'
 import type { TitleProgress } from '../psn.ts'
+import { GUIDE_READ } from './guide.ts'
 
 export interface Game {
   id: string // "game:19561"
@@ -330,7 +331,7 @@ export async function releasesBetween(
     .map(({ hypes: _hypes, ...g }) => g)
   const guides = plain(
     await qEach<{ game: string; difficulty: number | null; hours: number | null }>(
-      'SELECT game, g.difficulty AS difficulty, g.hours AS hours FROM (SELECT game, guide_pt ?? guide_en AS g FROM guide WHERE game = $each) WHERE g != NONE',
+      `SELECT game, g.difficulty AS difficulty, g.hours AS hours FROM (SELECT game, ${GUIDE_READ} AS g FROM guide WHERE game = $each) WHERE g != NONE`,
       games.map((g) => gameRef(String(g.id))),
     ),
   )

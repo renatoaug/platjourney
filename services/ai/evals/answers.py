@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from platjourney_ai import db, llm, nexo
 from platjourney_ai.costs import CostTag, current_tag
+from platjourney_ai.guidestore import GUIDE_READ
 from platjourney_ai.schemas import GameContext
 
 from . import questions
@@ -96,7 +97,8 @@ async def load_context(case: Case) -> GameContext | None:
     game = games[0]
     # Rows come back with their ids as strings: a record field only matches the id made a record.
     guides = await db.rows(
-        'SELECT guide FROM guide WHERE game = type::record($g) LIMIT 1', {'g': game['id']}
+        f'SELECT {GUIDE_READ} AS guide FROM guide WHERE game = type::record($g) LIMIT 1',
+        {'g': game['id']},
     )
     titles = await db.rows(
         'SELECT name, platform, trophies FROM title'

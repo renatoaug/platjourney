@@ -13,6 +13,7 @@ import logging
 from typing import Any, cast
 
 from . import db, llm
+from .guidestore import GUIDE_READ
 from .schemas import Trophy
 
 log = logging.getLogger(__name__)
@@ -124,7 +125,7 @@ async def predict(game: str, name: str, trophies: list[Trophy]) -> list[dict[str
     if not llm.decide_on():
         return []
     rows = await db.rows(
-        'SELECT guide_pt ?? guide_en AS guide FROM guide WHERE game = type::record($game) LIMIT 1',
+        f'SELECT {GUIDE_READ} AS guide FROM guide WHERE game = type::record($game) LIMIT 1',
         {'game': game},
     )
     guide = cast(dict[str, Any] | None, rows[0].get('guide') if rows else None)
