@@ -1,5 +1,7 @@
 # Changelog
 
+## [0.116.1](https://github.com/renatoaug/platjourney/compare/v0.116.0...v0.116.1) (2026-11-30)
+
 ## [0.116.0](https://github.com/renatoaug/platjourney/compare/v0.115.0...v0.116.0) (2026-11-30)
 
 ### Features
