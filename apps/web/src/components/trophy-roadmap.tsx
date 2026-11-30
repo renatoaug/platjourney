@@ -3,7 +3,6 @@ import {
   memo,
   type ReactNode,
   useCallback,
-  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -27,7 +26,7 @@ import {
 } from '../lib/trophy-roadmap'
 import { trophyDetail, trophyName } from '../lib/trophy-text'
 import type { CurrentGame, RouteTip, Trophy, TrophyKind } from '../lib/types'
-import { useSwipe, useSwipeHint } from '../lib/use-swipe'
+import { useSeen, useSwipe, useSwipeHint } from '../lib/use-swipe'
 import { Icon } from '../ui/icon'
 import { GuideText } from '../ui/markdown'
 import { Sk } from '../ui/skeleton'
@@ -1117,23 +1116,9 @@ function RoadmapFocus({
   onSwiped?: () => void
 }) {
   const t = useMessages(messages)
-  // The card slides to show it swipes only once it is on screen: below the road it may not be yet.
-  const card = useRef<HTMLDivElement>(null)
-  const [inView, setInView] = useState(false)
-  useEffect(() => {
-    const el = card.current
-    if (!hint || !el || typeof IntersectionObserver === 'undefined') return
-    const watch = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) return
-        setInView(true)
-        watch.disconnect()
-      },
-      { threshold: 0.4 },
-    )
-    watch.observe(el)
-    return () => watch.disconnect()
-  }, [hint])
+  // The card slides to show it swipes only once the player scrolls to it: the hint line on top of
+  // it has to be in view, not just a corner of a tall card.
+  const { ref: line, seen: inView } = useSeen<HTMLParagraphElement>(hint, 1)
   const swipe = useSwipe((direction) => {
     onSwiped?.()
     const at = route?.indexOf(selected) ?? -1
@@ -1143,12 +1128,11 @@ function RoadmapFocus({
   return (
     <div
       id="roadmap-focus"
-      ref={card}
       className={`roadmap-focus${hint && inView ? ' is-hinting' : ''}`}
       {...(route && choose ? swipe : {})}
     >
       {hint && (
-        <p className="roadmap-swipe-hint">
+        <p className="roadmap-swipe-hint" ref={line}>
           <Icon name="swap" />
           {t('route.swipeHint')}
         </p>
@@ -1445,6 +1429,8 @@ function RoadmapForward({
   const position = useRef<number | null>(null)
   // How many stops one page of the road shows, as last measured: a swipe turns a whole page.
   const perPage = useRef(1)
+  // The road slides to show it swipes once the player scrolls to it, not while it is off screen.
+  const { ref: roadView, seen: roadSeen } = useSeen<HTMLDivElement>(hint)
   const at = pending.indexOf(selected)
   // Swiping the road turns the page: forward to the first stop of the next one, back to the first
   // of the one before.
@@ -1533,7 +1519,7 @@ function RoadmapForward({
     }
   }, [at, pending.length, signature])
   return (
-    <div className="roadmap-forward">
+    <div className="roadmap-forward" ref={roadView}>
       <div className="roadmap-forward-heading">
         <div>
           <h4>
@@ -1570,7 +1556,7 @@ function RoadmapForward({
       </div>
       {!!pending.length && (
         <ol
-          className={`roadmap-route${hint ? ' is-hinting' : ''}`}
+          className={`roadmap-route${hint && roadSeen ? ' is-hinting' : ''}`}
           style={{ '--roadmap-stops': Math.min(5, pending.length) } as CSSProperties}
           ref={rail}
           {...swipe}

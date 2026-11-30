@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { Journey } from '../../src/components/journey'
 import { TrophyRoadmap } from '../../src/components/trophy-roadmap'
@@ -467,11 +467,33 @@ test('a touch screen is shown once that the card and the road swipe, until the f
         removeEventListener() {},
       }) as unknown as MediaQueryList,
   )
+  // What the page shows, by element: the slide plays only once its part is scrolled into view.
+  const previous = globalThis.IntersectionObserver
+  const watching: [Element, (entries: { isIntersecting: boolean }[]) => void][] = []
+  globalThis.IntersectionObserver = class {
+    constructor(private callback: (entries: { isIntersecting: boolean }[]) => void) {}
+    observe(el: Element) {
+      watching.push([el, this.callback])
+    }
+    disconnect() {}
+    unobserve() {}
+  } as unknown as typeof IntersectionObserver
+  const show = (selector: string) =>
+    act(() => {
+      for (const [el, callback] of watching)
+        if (el.matches(selector)) callback([{ isIntersecting: true }])
+    })
   try {
     const first = renderApp(<TrophyRoadmap game={routeGame()} />)
     const hint = /Arraste para os lados para ir ao próximo troféu/
     expect(screen.getByText(hint)).toBeTruthy()
+    // Off screen nothing slides; the road slides once it shows, the card once its hint line does.
+    expect(first.container.querySelector('.is-hinting')).toBeNull()
+    show('.roadmap-forward')
     expect(first.container.querySelector('.roadmap-route.is-hinting')).toBeTruthy()
+    expect(first.container.querySelector('.roadmap-focus.is-hinting')).toBeNull()
+    show('.roadmap-swipe-hint')
+    expect(first.container.querySelector('.roadmap-focus.is-hinting')).toBeTruthy()
     const card = first.container.querySelector('.roadmap-focus') as HTMLElement
     fireEvent.pointerDown(card, { clientX: 250, clientY: 100, pointerType: 'touch' })
     fireEvent.pointerUp(card, { clientX: 120, clientY: 100, pointerType: 'touch' })
@@ -482,6 +504,7 @@ test('a touch screen is shown once that the card and the road swipe, until the f
     renderApp(<TrophyRoadmap game={routeGame()} />)
     expect(screen.queryByText(hint)).toBeNull()
   } finally {
+    globalThis.IntersectionObserver = previous
     media.mockRestore()
     localStorage.removeItem('pj-swipe-hint-seen')
   }
