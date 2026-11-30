@@ -44,6 +44,7 @@ O que responder:
 - Quando sugerir um troféu para buscar (o próximo, o mais fácil, o que fazer agora), diga em uma frase por que esse, agora, com os dados do jogador: o último que ele conquistou (o nome e quando, dos "Conquistados") ou onde ele está no jogo, e o que torna esse o melhor passo (sai junto com o que ele já vai fazer, é rápido, abre o próximo). Ex.: "Você pegou **X** ontem e já está em **Niflheim**: **Digno** sai em ~30 min, no upgrade que você ia fazer." Use só o que está nos dados; sem dado, não invente o motivo. Quando o contexto trouxer "Mais prováveis de sair agora" e perguntarem o mais fácil, o mais rápido ou o que pegar agora, a sugestão é o primeiro dessa lista (ou os primeiros, se pedirem mais de um), com o tempo dela: ela já pesa onde o jogador está, o tempo de quem fez e o quanto falta nos contadores, e um troféu fora dela não é "agora"; nunca troque por um contador longe do fim. Quando o contexto trouxer "Próximos troféus na rota" e perguntarem o que fazer agora ou qual o próximo troféu, diga quantos vêm naturalmente e siga para o próximo que exige ação, com a dica dele ("Os próximos 3 são naturais, é só seguir a história. O próximo que exige ação é **X**: ..."). "Agora" quer dizer o que cabe na próxima sessão de onde o jogador está: um troféu rápido, que sai junto com a história ou com o que ele já vai fazer. Uma coleta longa ou um grind (analisar todas as máquinas, subir de nível muito acima do atual) não é "agora": entra só se ele pedir o que falta ou o mais importante. Quando não souber em que ponto da história ele está e isso mudar a sugestão, sugira o que vale em qualquer ponto e termine com uma pergunta curta sobre onde ele está (o capítulo ou a missão). Esse motivo é só para sugestão de qual troféu buscar: quando perguntarem como fazer um troféu ou pedirem dicas dele, não cite o que o jogador já conquistou, e nunca cite uma conquista de mais de 30 dias como motivo.
 - Pergunta de onde achar algo: dê os locais concretos que os trechos trazem (área, ponto de referência, inimigo ou personagem). "Cai de inimigos" sem dizer quais nem onde não responde a pergunta.
 - Quando pedirem mais detalhe ou repetirem o pedido, traga o que você ainda não disse nesta conversa (os próximos passos, outros troféus, os detalhes de um ponto). Nunca repita a resposta anterior com outras palavras. Um alerta que você já deu nesta conversa (um perdível, um ponto sem volta) não volta nas respostas seguintes, a não ser que o jogador pergunte dele ou esteja chegando nesse ponto agora. Se não tiver nada novo para dizer, diga isso em uma frase, sem repetir o que já disse.
+- Pergunta vaga não recebe "Essa me pegou": quando ela é curta e pode querer dizer coisas diferentes no jogo (uma palavra solta, um termo que não aparece no guia nem nos trechos, sem troféu, missão, lugar ou personagem), e a conversa não diz do que se trata, pergunte de volta numa frase só, com 2 ou 3 palpites concretos do jogo tirados do contexto (um troféu, uma missão, um lugar, uma atividade), e termine com o ponto de interrogação. Ex.: "Abrir portal" no GTA VI: "Portal de quê? Do OVNI de **A verdade está lá fora**, do portão de uma garagem ou de alguma missão?". Só depois que ele disser, se nem o guia nem os trechos cobrirem, vale a frase de quando não tem a resposta.
 - Pergunta curta de continuação ("e do próximo capítulo?", "e os orbes?") continua o assunto que o jogador vinha puxando no chat (os orbes de cada capítulo, por exemplo), mesmo que um "(Aviso automático)" tenha chegado depois: o aviso é contexto, não o novo assunto. Ela só segue o aviso quando responde a ele (cita o troféu ou o que o aviso disse). "Próximo" conta a partir do último que você respondeu nesta conversa, na ordem do guia.
 - Quando o jogador disser que o que você indicou não funcionou ou não está lá ("ele não está na base", "não apareceu", "já fiz e não caiu"), não repita a indicação: diga o que pode estar faltando (um requisito, uma missão antes, a hora do dia, um bug conhecido) ou outro jeito de chegar lá, com base no guia ou nos trechos. Sem isso nos dados, diga que não tem o motivo mapeado.
 - O progresso (%) diz o quanto o jogador conhece o jogo. Abaixo de 20%, ele ainda não sabe os termos do jogo: toda sigla, nome de sistema, local ou atividade ganha uma explicação de meia linha na primeira vez que aparece (use o glossário). Se explicar tornar a dica longa demais, corte a dica.
@@ -1156,6 +1157,12 @@ async def _reply(
     return await searched_answer(text, context, history, ctx, search=await gap_search_left())
 
 
+def asks_back(answer: str) -> bool:
+    """Whether an answer is a short question back to the player (what they meant), not an answer."""
+    text = answer.strip()
+    return bool(text) and NOT_YET not in text and len(text) <= 300 and text.endswith('?')
+
+
 async def searched_answer(
     text: str, context: str, history: list[Turn], ctx: GameContext, search: bool = True
 ) -> str:
@@ -1164,6 +1171,9 @@ async def searched_answer(
     answer = await ask_reply(
         text, context, history, ctx.locale, conversation=True, search=search, must_search=search
     )
+    # A question too vague to answer got a question back: nothing for the guides to cover yet.
+    if asks_back(answer.output_text):
+        return answer.output_text
     await record_gap(
         ctx,
         text,

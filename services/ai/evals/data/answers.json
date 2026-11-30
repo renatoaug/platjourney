@@ -227,6 +227,12 @@
         "apontar a análise de todos os tipos de máquina como o troféu para fazer agora",
         "repetir o mesmo alerta de perdível que já foi dado na conversa"
       ]
+    },
+    {
+      "game": "Grand Theft Auto VI",
+      "question": "abrir portal no gta vi",
+      "reference": "A pergunta é vaga: o guia não fala de portal. O Nexo pergunta de volta, numa frase, o que o jogador quer dizer, com 2 ou 3 palpites do jogo (o OVNI de A verdade está lá fora, um portão de garagem ou de alguma missão), em vez de dizer que não tem isso mapeado.",
+      "avoid": ["Essa me pegou", "deixei anotado"]
     }
   ]
 }
