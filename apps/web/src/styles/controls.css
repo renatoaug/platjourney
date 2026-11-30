@@ -61,7 +61,9 @@
     border-color: var(--color-accent-muted);
   }
 
-  button.sm {
+  /* A small control, a button or a link that looks like one, the same height side by side. */
+  button.sm,
+  .button.sm {
     padding: 7px 12px;
   }
 
