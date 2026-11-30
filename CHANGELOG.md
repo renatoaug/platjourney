@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.116.0](https://github.com/renatoaug/platjourney/compare/v0.115.0...v0.116.0) (2026-11-30)
+
+### Features
+
+* **web:** swipe the journey's road and trophy card on a phone ([#267](https://github.com/renatoaug/platjourney/issues/267)) ([b37903d](https://github.com/renatoaug/platjourney/commit/b37903d83f8c8a4759ba7d883a01ac1e4f186672))
+
 ## [0.115.0](https://github.com/renatoaug/platjourney/compare/v0.114.0...v0.115.0) (2026-11-30)
 
 ### Features
