@@ -10,7 +10,10 @@ interface Bridge {
     Haptics?: { selectionChanged?: () => Promise<void> }
     SplashScreen?: { hide?: (options?: { fadeOutDuration?: number }) => Promise<void> }
     /** The app's own loading screen, drawn from the first frame (MainViewController.swift). */
-    BootCover?: { hide?: () => Promise<void>; remember?: (o: { buddy: string }) => Promise<void> }
+    BootCover?: {
+      hide?: () => Promise<void>
+      remember?: (o: { buddy: string; colors?: Record<string, string> }) => Promise<void>
+    }
   }
 }
 
@@ -107,11 +110,47 @@ export function hideLaunchScreen(): void {
     ?.catch(() => {})
 }
 
-/** Tells the app which buddy the player picked, so its own loading screen shows it on the next
- * launch, before the page loads. An app without that screen ignores it. */
+// The colors the app's own loading screen paints with, by the page's token each copies.
+const BOOT_COLORS = {
+  background: '--color-bg',
+  accent: '--color-accent',
+  border: '--color-border',
+  subtle: '--color-fg-subtle',
+  foreground: '--color-fg',
+} as const
+
+/** A color as the page paints it, as #rrggbb; null when it cannot be read. A token can be a mix
+ * (color-mix), so it is read through an element, which the browser resolves to rgb. */
+function paintedHex(token: string): string | null {
+  const probe = document.createElement('span')
+  probe.style.color = `var(${token})`
+  probe.style.display = 'none'
+  document.body.append(probe)
+  const painted = getComputedStyle(probe).color
+  probe.remove()
+  const rgb = painted.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+  const srgb = painted.match(/^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/)
+  const parts = rgb
+    ? rgb.slice(1, 4).map(Number)
+    : srgb
+      ? srgb.slice(1, 4).map((x) => Math.round(Number(x) * 255))
+      : null
+  if (!parts || parts.some((x) => !Number.isFinite(x))) return null
+  return `#${parts.map((x) => Math.max(0, Math.min(255, x)).toString(16).padStart(2, '0')).join('')}`
+}
+
+/** Tells the app which buddy the player picked and the colors of their skin and accent, so its own
+ * loading screen shows them on the next launch, before the page loads. An app without that screen
+ * ignores it; an older one reads the buddy only. */
 export function rememberBuddyNatively(buddy: string): void {
+  const colors = Object.fromEntries(
+    Object.entries(BOOT_COLORS).flatMap(([name, token]) => {
+      const hex = paintedHex(token)
+      return hex ? [[name, hex]] : []
+    }),
+  )
   bridge()
-    ?.Plugins?.BootCover?.remember?.({ buddy })
+    ?.Plugins?.BootCover?.remember?.({ buddy, colors })
     ?.catch(() => {})
 }
 

@@ -13,6 +13,7 @@ import { defineMessages, Language, translator } from '../i18n/i18n'
 import { applyAccent } from '../lib/accent'
 import { api } from '../lib/api'
 import { setBuddy } from '../lib/buddy'
+import { rememberBuddyNatively } from '../lib/native'
 import { applySkin } from '../lib/skin'
 import type { AppStateData, Me } from '../lib/types'
 import { toast } from '../ui/toast'
@@ -64,6 +65,10 @@ export function AppStateProvider({ me: initial, children }: { me: Me; children: 
   useEffect(() => applySkin(me.skin), [me.skin])
   // And its buddy, before the first paint, so no screen flashes Nexo's name first.
   useLayoutEffect(() => setBuddy(me.buddy, me.buddyName), [me.buddy, me.buddyName])
+  // The app's own loading screen draws the next launch in this buddy and these colors: told once
+  // the accent and the skin are on the page, so it copies what the player sees.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the look is read from the page, after these change it
+  useEffect(() => rememberBuddyNatively(me.buddy ?? 'nexo'), [me.accent, me.skin, me.buddy])
   const [data, setDataState] = useState<AppStateData | null>(null)
   const [loading, setLoading] = useState(false)
   const [sync, setSync] = useState<SyncStatus>(initial.visitor ? 'connected' : 'connecting')

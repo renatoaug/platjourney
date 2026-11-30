@@ -22,12 +22,13 @@ import java.util.Locale;
  * through the trophy tiers and the first line. Drawn from the first frame, before the page loads. */
 public class BootCoverView extends View {
 
-    // The default look's tokens (styles/theme.css).
-    private static final int BACKGROUND = 0xff08130f;
-    private static final int ACCENT = 0xffc2f366;
-    private static final int BORDER = 0xff1d392d;
-    private static final int SUBTLE = 0xff8aa99a;
-    private static final int FOREGROUND = 0xfff4fbf6;
+    // The player's colors the page last told (their skin and accent), else the default look's tokens
+    // (styles/theme.css).
+    private final int BACKGROUND;
+    private final int ACCENT;
+    private final int BORDER;
+    private final int SUBTLE;
+    private final int FOREGROUND;
     private static final int[] TIERS = { 0xffca9774, 0xffc3ced6, 0xffe6c47e, 0xffbad2e4 };
 
     private final float dp;
@@ -51,6 +52,11 @@ public class BootCoverView extends View {
     public BootCoverView(Context context, String buddyName) {
         super(context);
         dp = getResources().getDisplayMetrics().density;
+        BACKGROUND = BootCoverPlugin.rememberedColor(context, "background", 0xff08130f);
+        ACCENT = BootCoverPlugin.rememberedColor(context, "accent", 0xffc2f366);
+        BORDER = BootCoverPlugin.rememberedColor(context, "border", 0xff1d392d);
+        SUBTLE = BootCoverPlugin.rememberedColor(context, "subtle", 0xff8aa99a);
+        FOREGROUND = BootCoverPlugin.rememberedColor(context, "foreground", 0xfff4fbf6);
         still = Settings.Global.getFloat(context.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
         int picture = buddyPicture(context, buddyName);
         object = picture != 0 && !"nexo".equals(buddyName);
