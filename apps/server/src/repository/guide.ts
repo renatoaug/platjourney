@@ -4,9 +4,9 @@ import { gameRef } from './game.ts'
 
 /** The guide every filter and summary reads, as a query expression on a `guide` row: the pt-BR one,
  * unless it was left behind by a change to the English one (then the English one); the other when
- * there is only one. `guide` is where the pt-BR guide lived before guide_pt, read until it is moved. */
+ * there is only one. */
 export const GUIDE_READ =
-  "(IF outdated = 'pt-BR' { guide_en ?? guide_pt ?? guide } ELSE { guide_pt ?? guide ?? guide_en })"
+  "(IF outdated = 'pt-BR' { guide_en ?? guide_pt } ELSE { guide_pt ?? guide_en })"
 
 /** A game's guide in the reader's language: guide_en for English, guide_pt otherwise (and for
  * anything that matches trophies by name, which passes no language); the other one when that
@@ -14,7 +14,7 @@ export const GUIDE_READ =
 export async function getGuide<T>(game: string, locale?: Locale): Promise<T | undefined> {
   const row = plain(
     await one<{ guide_pt?: T; guide_en?: T }>(
-      'SELECT guide_pt ?? guide AS guide_pt, guide_en FROM guide WHERE game = $game LIMIT 1',
+      'SELECT guide_pt, guide_en FROM guide WHERE game = $game LIMIT 1',
       { game: gameRef(game) },
     ),
   )

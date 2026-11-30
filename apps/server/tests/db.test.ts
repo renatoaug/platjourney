@@ -167,15 +167,15 @@ test('stored objects swap camelCase and snake_case keys at any depth', () => {
 })
 
 test('the guide migration only declares fields: it never moves or drops a guide', () => {
-  // The guides are copied into guide_pt by hand, once, after the deploy; a migration runs at every
-  // start, and the old field's event would drop guide_en on any write to guide.
+  // A migration runs at every start: moving or dropping a guide is done by hand, once.
   const sql = readFileSync(
     new URL('../../../db/migrations/003_guide.surql', import.meta.url),
     'utf8',
   )
   expect(sql).toContain('DEFINE FIELD IF NOT EXISTS guide_pt ON guide')
   expect(sql).toContain('DEFINE FIELD IF NOT EXISTS outdated ON guide')
-  expect(sql).toContain('DEFINE FIELD IF NOT EXISTS guide ON guide')
-  // No statement writes or removes: the old field's event, still defined, only reads `UPDATE`.
+  // The old field and its event are gone from the schema.
+  expect(sql).not.toContain('DEFINE FIELD IF NOT EXISTS guide ON guide')
+  expect(sql).not.toContain('guide_en_stale')
   expect(sql).not.toMatch(/^\s*(UPDATE|UPSERT|DELETE|REMOVE)\b/m)
 })
