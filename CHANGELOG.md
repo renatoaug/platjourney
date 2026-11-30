@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.119.0](https://github.com/renatoaug/platjourney/compare/v0.118.3...v0.119.0) (2026-11-30)
+
+### Features
+
+* **ai:** nexo asks what a vague question means instead of not knowing ([#273](https://github.com/renatoaug/platjourney/issues/273)) ([d474b27](https://github.com/renatoaug/platjourney/commit/d474b27d49e3f86b156a641ce6c1416920697082))
+
 ## [0.118.3](https://github.com/renatoaug/platjourney/compare/v0.118.2...v0.118.3) (2026-11-30)
 
 ### Bug Fixes
