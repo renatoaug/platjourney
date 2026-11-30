@@ -9,6 +9,7 @@ import {
   expirePlans,
   foldProgress,
   listNames,
+  NothingFits,
   oneStepPerTrophy,
   type PlanView,
   planReport,
@@ -85,6 +86,49 @@ test('a session plan is saved and ticks off what is already earned', async () =>
     [false, 30, null, 'bronze', false],
   ])
   expect(view).toMatchObject({ status: 'active', doneCount: 1, nextIndex: 1 })
+})
+
+test('a plan that comes back with no steps is refused, and the one on screen stays', async () => {
+  spyOn(aiModule, 'ai').mockImplementation((async () => {
+    const { game, gameName, minutes, createdAt, ...rest } = plan()
+    return { ...rest, steps: [] }
+  }) as never)
+  spyOn(plans, 'activePlan').mockResolvedValue(plan({ id: 'session_plan:old', status: 'active' }))
+  const close = spyOn(plans, 'closePlan').mockResolvedValue()
+  const save = spyOn(plans, 'savePlan').mockImplementation(async (_u, p) => ({ ...p, id: 'x' }))
+  await expect(planSession(user, ctx, 90)).rejects.toThrow('no steps')
+  expect(close).not.toHaveBeenCalled()
+  expect(save).not.toHaveBeenCalled()
+})
+
+test('when nothing fits the time asked, no plan is made and the time that would do comes back', async () => {
+  spyOn(aiModule, 'ai').mockImplementation((async () => {
+    const { game, gameName, minutes, createdAt, ...rest } = plan()
+    return { ...rest, steps: [], fitsIn: 120 }
+  }) as never)
+  spyOn(plans, 'activePlan').mockResolvedValue(undefined)
+  const save = spyOn(plans, 'savePlan').mockImplementation(async (_u, p) => ({ ...p, id: 'x' }))
+  const error = await planSession(user, ctx, 30).catch((e) => e)
+  expect(error).toBeInstanceOf(NothingFits)
+  expect(error.fitsIn).toBe(120)
+  expect(save).not.toHaveBeenCalled()
+})
+
+test("each step keeps the chance the AI service gave it, for the panel's analysis", async () => {
+  spyOn(aiModule, 'ai').mockImplementation((async () => {
+    const { game, gameName, minutes, createdAt, ...rest } = plan()
+    return {
+      ...rest,
+      steps: [
+        { ...step('A', 30), chance: 0.8 },
+        { ...step('B', 20), chance: 0.6 },
+      ],
+    }
+  }) as never)
+  spyOn(plans, 'activePlan').mockResolvedValue(undefined)
+  const save = spyOn(plans, 'savePlan').mockImplementation(async (_u, p) => ({ ...p, id: 'x' }))
+  await planSession(user, ctx, 90)
+  expect(save.mock.calls[0][1].steps.map((s) => s.chance)).toEqual([0.8, 0.6])
 })
 
 test('asking again while a route of the game is on asks the model for another way', async () => {

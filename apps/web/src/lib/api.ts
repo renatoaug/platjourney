@@ -19,6 +19,8 @@ export class ApiError extends Error {
   status: number
   code?: string
   friendly?: string
+  /** The server's answer as it came, for an error that carries more than a message. */
+  data?: Record<string, unknown>
   /** Already handled for the user (a toast or a notice); callers should not show another error. */
   handled = false
   constructor(message: string, status: number) {
@@ -59,6 +61,7 @@ async function answer<T>(r: Response): Promise<T> {
   const error = new ApiError(body.message ?? `HTTP ${r.status}`, r.status)
   error.code = body.error
   error.friendly = body.message
+  error.data = body
   // The app shell reacts to these (login screen, privacy notice); api stays free of React.
   if (r.status === 401) document.dispatchEvent(new Event('api:unauthorized'))
   if (r.status === 409 && body.error === 'trophies_private') {

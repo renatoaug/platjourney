@@ -73,7 +73,13 @@ export function Game() {
   return (
     <GameScreen
       current={data ? data.current : undefined}
-      plan={<PlanCard key={data?.current?.np} np={data?.current?.np} />}
+      plan={
+        <PlanCard
+          key={data?.current?.np}
+          np={data?.current?.np}
+          trophies={data?.current?.trophies}
+        />
+      }
     />
   )
 }

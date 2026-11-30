@@ -51,6 +51,9 @@ export interface PlanStep {
   // true when the step alone takes longer than the session: the goal is to move its trophy
   // forward, and the plan does not promise it pops.
   partial?: boolean
+  // The chance the trophy pops this session, as the AI service weighed it when it chose the step;
+  // absent when the model chose (older plans, the decision model off, an assistant's plan).
+  chance?: number
   // The trophy's id on the plan's PSN list, to check it later without PSN; absent on old plans.
   trophyId?: number | null
   // Earned by the time the plan ended; false while it is on screen.
@@ -109,6 +112,14 @@ export interface PlanView extends Omit<SessionPlan, 'status'> {
   started: boolean
 }
 
+/** The odds say nothing is likely and short enough for the time asked: no plan is made, and
+ * `fitsIn` is the shortest session that would have one (null when none would). */
+export class NothingFits extends Error {
+  constructor(public readonly fitsIn: number | null) {
+    super('nothing fits in this session')
+  }
+}
+
 // A plan belongs to one sitting: it stays active for the time asked plus a grace period from when the
 // player plays (a trophy of that game lands), waiting for that sitting up to a day; then it remains
 // visible as a recap until the next day. Trophies that land after its time still tick it off for a
@@ -145,7 +156,11 @@ export async function planSession(
   const facts = isDemo(user) ? undefined : await planFacts(ctx).catch(() => undefined)
   const plan = await aroundModel({ user, action: 'plan', game: ctx.game.id }, () =>
     tagged({ user: user.id, buddyName: user.buddy_name, action: 'plan' }, () =>
-      ai<Omit<SessionPlan, 'game' | 'gameName' | 'minutes' | 'createdAt'>>('/plans/session', {
+      ai<
+        Omit<SessionPlan, 'game' | 'gameName' | 'minutes' | 'createdAt'> & {
+          fitsIn?: number | null
+        }
+      >('/plans/session', {
         context: aiContext(ctx, user),
         minutes,
         avoid,
@@ -154,14 +169,19 @@ export async function planSession(
       }),
     ),
   )
+  if (!plan.steps.length && plan.fitsIn !== undefined) throw new NothingFits(plan.fitsIn)
+  const { fitsIn: _, ...written } = plan
+  const steps = shapeCore(
+    foldProgress(oneStepPerTrophy(listNames(plan.steps, ctx.trophies)), ctx.trophies),
+    minutes,
+  )
+  // A plan with nothing to do is a failed answer, not a plan: the one on screen stays.
+  if (!steps.length) throw new Error('session plan came back with no steps')
   const saved = await startPlan(
     user,
     {
-      ...plan,
-      steps: shapeCore(
-        foldProgress(oneStepPerTrophy(listNames(plan.steps, ctx.trophies)), ctx.trophies),
-        minutes,
-      ),
+      ...written,
+      steps,
       game: ctx.game.id,
       gameName: ctx.game.name,
       minutes,
@@ -313,6 +333,7 @@ async function ticked(user: User, plan: SessionPlan, ctx?: GameContext): Promise
     flexible,
     core,
     partial,
+    chance,
   }: PlanStep) => ({
     trophy,
     trophyId: trophyId ?? null,
@@ -323,6 +344,7 @@ async function ticked(user: User, plan: SessionPlan, ctx?: GameContext): Promise
     flexible,
     ...(core === false ? { core } : {}),
     ...(partial ? { partial } : {}),
+    ...(chance !== undefined ? { chance } : {}),
   })
   if (ctx?.game.id === plan.game)
     return view(plan, ctx).steps.map((s) => ({ ...strip(s), done: s.done }))

@@ -60,13 +60,12 @@ function fill(t: TrophyStatus): number | undefined {
   return Math.min(t.progressValue / t.progressTarget, 1)
 }
 
-// The fullest open counter the roadmap places, when one is almost done. Hidden ones stay out:
-// naming them would spoil what the player chose not to see.
+// The fullest open counter the roadmap places, when one is almost done.
 function almostFull(roadmap: { trophies: string[] }[], open: Map<string, TrophyStatus>) {
   const best = roadmap
     .flatMap((r) => r.trophies)
     .map((n) => open.get(n))
-    .filter((t): t is TrophyStatus => !!t && !t.hidden && (fill(t) ?? 0) >= ALMOST)
+    .filter((t): t is TrophyStatus => !!t && (fill(t) ?? 0) >= ALMOST)
     .sort((a, b) => (fill(b) ?? 0) - (fill(a) ?? 0))[0]
   return best && tidy(best.name)
 }

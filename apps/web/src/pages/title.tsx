@@ -138,7 +138,12 @@ function TitleGame({ d, similar, back }: { d: TitleDetail; similar?: ReactNode; 
   }
   if (owned)
     return (
-      <Journey game={game} plan={<PlanCard key={d.np} np={d.np} />} similar={similar} back={back} />
+      <Journey
+        game={game}
+        plan={<PlanCard key={d.np} np={d.np} trophies={game.trophies} />}
+        similar={similar}
+        back={back}
+      />
     )
   return (
     <Journey

@@ -4,7 +4,7 @@
     uv run python -m platjourney_ai.jobs.embed_catalog          # games without a vector
     uv run python -m platjourney_ai.jobs.embed_catalog --all    # every game and guide passage
 
-`--all` is for after switching the embedding model (EMBEDDING_PROVIDER, the model name):
+`--all` is for after switching the embedding model (EMBEDDING_MODEL):
 vectors from different models do not compare, so everything is embedded again.
 """
 

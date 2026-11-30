@@ -56,8 +56,8 @@ PRICES: dict[str, tuple[float, float, float]] = {
 # Each web search call, on top of the tokens its results add to the input.
 WEB_SEARCH_USD = 10 / 1000
 
-# Models run on the player's own machine are recorded with this prefix and cost nothing.
-LOCAL_PREFIX = 'local/'
+# Calls that cost nothing are recorded with this prefix: the Codex CLI, on the developer's own plan.
+FREE_PREFIX = 'local/'
 
 _warned: set[str] = set()
 
@@ -71,7 +71,7 @@ class Usage:
 
 
 def cost_usd(model: str, u: Usage) -> float:
-    if model.startswith(LOCAL_PREFIX):
+    if model.startswith(FREE_PREFIX):
         return 0.0
     # Snapshots carry a date suffix (gpt-5.5-2026-08-01) and cost the same as the alias.
     price = (

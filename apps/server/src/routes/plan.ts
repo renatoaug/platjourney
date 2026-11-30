@@ -4,7 +4,14 @@ import type { Guide } from '../guide.ts'
 import { json, readBody } from '../http.ts'
 import { userLocale } from '../i18n.ts'
 import { trophyHelp } from '../nexo.ts'
-import { currentPlan, discardPlan, PLAN_REASONS, type PlanReason, planSession } from '../planner.ts'
+import {
+  currentPlan,
+  discardPlan,
+  NothingFits,
+  PLAN_REASONS,
+  type PlanReason,
+  planSession,
+} from '../planner.ts'
 import { hours, playtimes } from '../playtime.ts'
 import { projectGame } from '../plugins.ts'
 import { loadGroups } from '../ranking.ts'
@@ -36,7 +43,14 @@ async function newPlan(a: Api) {
     return json(a.res, 400, { error: 'minutes must be between 15 and 600' })
   const ctx = await planContext(a, np)
   if (!ctx) return json(a.res, np == null ? 409 : 404, { error: 'game not available' })
-  return json(a.res, 200, { plan: await planSession(a.me, ctx, minutes) })
+  try {
+    return json(a.res, 200, { plan: await planSession(a.me, ctx, minutes) })
+  } catch (e) {
+    // Not a failure: the page says nothing fits and offers the time that would.
+    if (e instanceof NothingFits)
+      return json(a.res, 422, { error: 'nothing_fits', fitsIn: e.fitsIn })
+    throw e
+  }
 }
 
 async function trophyTip({ req, res, me, titles }: Api) {

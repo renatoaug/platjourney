@@ -12,26 +12,15 @@ ROOT_ENV = Path(__file__).resolve().parents[4] / '.env'
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT_ENV, extra='ignore')
 
-    # Where the text and the vectors come from. `local` is any server that speaks the OpenAI
-    # API on your machine (LM Studio, mlx-lm, llama.cpp, Ollama): free, no web search, and
-    # the answers are only as good as the model you run.
-    ai_provider: Literal['openai', 'anthropic', 'local', 'codex'] = 'openai'
-    embedding_provider: Literal['openai', 'local'] = 'openai'
-    local_base_url: str = 'http://localhost:1234/v1'
-    local_model: str = ''
-    local_embedding_model: str = ''
-    # Thinking models (Qwen 3.5 and similar) think for minutes on a laptop before answering;
-    # `none` turns that off. Any value the local server accepts as reasoning_effort works.
-    local_reasoning_effort: str = 'none'
-    # A small model can loop on a JSON answer until the timeout; this caps each reply.
-    local_max_tokens: int = 2000
+    # Where the text comes from. The vectors always come from OpenAI.
+    ai_provider: Literal['openai', 'anthropic', 'codex'] = 'openai'
     # The longest chat answer, reasoning included, so a request for a long text cannot spend more
     # than a chat is worth. Nexo's answers are ~12 lines.
     chat_max_output_tokens: int = 1500
 
     # A provider and model per feature, as `provider` or `provider:model` (`openai:gpt-5.5`,
-    # `anthropic:claude-haiku-5-5`, `local:qwen3.6:35b-a3b`). Unset, a feature uses AI_PROVIDER
-    # with OPENAI_MODEL, ANTHROPIC_MODEL or LOCAL_MODEL. The feature is the action the server
+    # `anthropic:claude-haiku-5-5`). Unset, a feature uses AI_PROVIDER with OPENAI_MODEL or
+    # ANTHROPIC_MODEL. The feature is the action the server
     # tags each request with.
     ai_model_chat: str = ''
     ai_model_tip: str = ''
@@ -48,7 +37,7 @@ class Settings(BaseSettings):
     ai_model_search: str = ''
 
     # Hosted web search (OpenAI only). Off, every answer comes from the stored guides, the deep
-    # guide passages and the catalog, which is cheaper and faster; a local model never searches.
+    # guide passages and the catalog, which is cheaper and faster.
     ai_web_search: bool = True
     # With web search off, a chat question the deep guide has no passage for may still search the
     # web, up to this many times a day for the whole instance. 0 turns it off.

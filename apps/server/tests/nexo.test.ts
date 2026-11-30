@@ -5,6 +5,7 @@ import { currentTag } from '../src/costs.ts'
 import { forgetHooks } from '../src/hooks.ts'
 import type { GameContext } from '../src/nexo.ts'
 import {
+  asksWhatNow,
   proactiveTip,
   reply,
   resumeFrom,
@@ -12,6 +13,7 @@ import {
   unlockReaction,
   withoutTitle,
 } from '../src/nexo.ts'
+import * as facts from '../src/plan-facts.ts'
 import * as plugins from '../src/plugins.ts'
 import * as activity from '../src/repository/activity.ts'
 import { makeContext, makeTrophy, makeUser } from './fixtures.ts'
@@ -201,6 +203,32 @@ test('a reply carries the conversation with notices in time order', async () => 
   ])
   await reply(user, 'e depois?', ctx)
   expect((ai.mock.calls.at(-1)?.[1] as { hook?: string } | undefined)?.hook).toBeUndefined()
+})
+
+test('a question about what to go for now carries the journey, for Nexo to weigh the odds', async () => {
+  const journey = { route: ['B'], times: [], reach: [{ trophy: 'B', from: 2, keepsGoing: false }] }
+  const read = spyOn(facts, 'planFacts').mockResolvedValue(journey)
+  await reply(user, 'Qual o próximo troféu mais fácil pra eu pegar agora e como?', ctx)
+  expect(ai.mock.calls.at(-1)?.[1]).toMatchObject({ journey })
+  // Any other question goes without it: the odds cost a call and some waiting.
+  await reply(user, 'onde fica a chave do porão?', ctx)
+  expect(read).toHaveBeenCalledTimes(1)
+  expect(ai.mock.calls.at(-1)?.[1]).not.toHaveProperty('journey')
+})
+
+test('what counts as asking what to go for now', () => {
+  for (const q of [
+    'qual o mais fácil?',
+    'Qual o próximo troféu?',
+    'o que eu faço agora',
+    'o que pego agora?',
+    'por onde eu continuo?',
+    "what's the easiest trophy left?",
+    'what should I go for now?',
+  ])
+    expect(asksWhatNow(q)).toBe(true)
+  for (const q of ['como pego o Strike?', 'onde ficam as revistas?', 'how do I beat the boss?'])
+    expect(asksWhatNow(q)).toBe(false)
 })
 
 test('a conversation picks up the trophies the player brought up, after six hours', () => {
