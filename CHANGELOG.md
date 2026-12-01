@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.120.3](https://github.com/renatoaug/platjourney/compare/v0.120.2...v0.120.3) (2026-12-01)
+
+### Bug Fixes
+
+* **web:** the guide says when a trophy opens, and players get a line of their own ([#279](https://github.com/renatoaug/platjourney/issues/279)) ([3c2aa04](https://github.com/renatoaug/platjourney/commit/3c2aa04dc033fb983a1e288c348849e9f290526d))
+
 ## [0.120.2](https://github.com/renatoaug/platjourney/compare/v0.120.1...v0.120.2) (2026-12-01)
 
 ### Bug Fixes
