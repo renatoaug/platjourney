@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.120.2](https://github.com/renatoaug/platjourney/compare/v0.120.1...v0.120.2) (2026-12-01)
+
+### Bug Fixes
+
+* **web:** the road follows where players earn hunts, and nexo is always friendly ([#278](https://github.com/renatoaug/platjourney/issues/278)) ([ca4a93c](https://github.com/renatoaug/platjourney/commit/ca4a93c513ea7c40c92d027d64018043a3247f65))
+
 ## [0.120.1](https://github.com/renatoaug/platjourney/compare/v0.120.0...v0.120.1) (2026-12-01)
 
 ### Bug Fixes
