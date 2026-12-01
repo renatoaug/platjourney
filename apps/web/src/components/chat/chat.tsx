@@ -953,7 +953,7 @@ export function NexoChat({
           {historyControl}
         </div>
         <div className="nexo-chat-heading">
-          <NexoHero reaction={replyVersion} blink />
+          <NexoHero reaction={replyVersion} />
           <BuddyName as="h1" />
         </div>
         {note && <p className="nexo-note">{note}</p>}

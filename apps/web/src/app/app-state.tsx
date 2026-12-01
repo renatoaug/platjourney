@@ -195,7 +195,7 @@ export function MockAppState({
 export const SAMPLE_ME: Me = {
   id: 'user:sample',
   onlineId: 'jogador',
-  avatarUrl: '/nexo-avatar.svg',
+  avatarUrl: '/buddies/nexo/base.webp',
   telegramLinked: false,
   includeDlcProgress: false,
   // Screens and their stories start past the first-visit introduction.
@@ -205,7 +205,7 @@ export const SAMPLE_ME: Me = {
 export const SAMPLE_DATA: AppStateData = {
   profile: {
     onlineId: 'jogador',
-    avatarUrl: '/nexo-avatar.svg',
+    avatarUrl: '/buddies/nexo/base.webp',
     level: 312,
     levelProgress: 40,
     earned: { bronze: 2140, silver: 610, gold: 180, platinum: 42 },

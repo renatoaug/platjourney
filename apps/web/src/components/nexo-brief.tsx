@@ -5,8 +5,8 @@ import type { CurrentGame, Tip } from '../lib/types'
 import { Icon } from '../ui/icon'
 import { UserText } from '../ui/markdown'
 import { Sk } from '../ui/skeleton'
-import './nexo-brief.css'
 import { BuddyAvatar } from './buddy-avatar'
+import './nexo-brief.css'
 
 const messages = defineMessages({
   [Language.PtBR]: {

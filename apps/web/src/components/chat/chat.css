@@ -185,16 +185,6 @@
     gap: 6px;
   }
 
-  /* Nexo: a controller with a trophy on the head, a gaming visor and green eyes. */
-  .nexo-avatar {
-    display: block;
-    width: 44px;
-    height: 44px;
-    aspect-ratio: 1;
-    flex: 0 0 auto;
-    object-fit: contain;
-  }
-
   .nexo-chat-heading .eyebrow {
     color: var(--color-accent);
     margin-bottom: 4px;
@@ -1018,11 +1008,10 @@
   .chat-page .nexo-chat-heading .nexo-hero > .nexo-avatar {
     width: 52px;
     height: 52px;
-    transform-origin: center bottom;
-    animation: none;
   }
 
-  .chat-page .nexo-chat-heading .nexo-hero.received > .nexo-avatar {
+  .chat-page .nexo-chat-heading .nexo-hero.received {
+    transform-origin: center bottom;
     animation: nexo-reply 780ms ease-out;
   }
 
@@ -1046,7 +1035,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .chat-page .nexo-chat-heading .nexo-hero.received > .nexo-avatar {
+    .chat-page .nexo-chat-heading .nexo-hero.received {
       animation: none;
     }
   }

@@ -15,7 +15,7 @@ import { ToastHost } from '../../../src/ui/toast'
 // The same accounts the stories use.
 const registered: AccountStatus = {
   onlineId: 'kratos_br',
-  avatarUrl: '/nexo-avatar.svg',
+  avatarUrl: '/buddies/nexo/base.webp',
   status: 'registered',
   trophiesPrivate: false,
 }

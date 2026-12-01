@@ -1,10 +1,11 @@
-/** The player's buddy, wherever Nexo's face shows. Nexo stays its own drawing; an object comes
- * alive: it breathes, blinks, glances aside and, now and then, plays its two gestures. It is always
+/** The player's buddy, wherever Nexo's face shows. Every buddy comes alive: it breathes, blinks,
+ * glances aside and, now and then, plays its two gestures. It is always
  * one `<img>`, so each screen's sizing and its own animations keep working. Still under reduced
  * motion. */
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { BUDDY_GESTURES, type Buddy, type BuddyMotion } from '../../../../shared/buddy'
 import { getBuddy, subscribeBuddy, useBuddyName } from '../lib/buddy'
+import { useMedia } from '../lib/use-media'
 import './buddy-avatar.css'
 
 type Frame = 'base' | 'blink' | 'look' | 'a' | 'b'
@@ -22,18 +23,15 @@ const ROUND: [number, Frame, number][] = [
 const ROUND_SECONDS = 10.5
 
 const FRAMES: Frame[] = ['base', 'blink', 'look', 'a', 'b']
-const buddySrc = (buddy: Exclude<Buddy, 'nexo'>, frame: Frame = 'base') =>
-  `/buddies/${buddy}/${frame}.webp`
-
-const still = () =>
-  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+const buddySrc = (buddy: Buddy, frame: Frame = 'base') => `/buddies/${buddy}/${frame}.webp`
 
 /** Plays the round over and over from a random point, so two buddies on screen never sync. */
 function useLife(buddy: Buddy): Frame {
   const [frame, setFrame] = useState<Frame>('base')
+  const reduced = useMedia('(prefers-reduced-motion: reduce)')
   useEffect(() => {
     setFrame('base')
-    if (buddy === 'nexo' || still()) return
+    if (reduced) return
     for (const f of FRAMES) new Image().src = buddySrc(buddy, f)
     let timer: ReturnType<typeof setTimeout>
     let start = performance.now() / 1000 - Math.random() * ROUND_SECONDS
@@ -50,39 +48,25 @@ function useLife(buddy: Buddy): Frame {
     }
     tick()
     return () => clearTimeout(timer)
-  }, [buddy])
+  }, [buddy, reduced])
   return frame
 }
 
 export function BuddyAvatar({
   className,
   buddy: chosen,
-  blink = false,
   width,
   height,
 }: {
   className?: string
   /** A buddy to draw instead of the player's (Settings' picker). */
   buddy?: Buddy
-  /** Nexo's own blink, for the screens that already ask for it. */
-  blink?: boolean
   width?: number | string
   height?: number | string
 }) {
   const mine = useSyncExternalStore(subscribeBuddy, getBuddy, getBuddy).buddy
   const buddy = chosen ?? mine
   const frame = useLife(buddy)
-  if (buddy === 'nexo')
-    return (
-      <img
-        className={className}
-        src={blink ? '/nexo-avatar.svg#blink' : '/nexo-avatar.svg'}
-        alt=""
-        width={width}
-        height={height}
-        draggable={false}
-      />
-    )
   const [first, second] = BUDDY_GESTURES[buddy]
   const motion: BuddyMotion | 'breathe' = frame === 'a' ? first : frame === 'b' ? second : 'breathe'
   return (

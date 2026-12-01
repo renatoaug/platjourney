@@ -16,7 +16,7 @@ type Story = StoryObj
 
 const registered: AccountStatus = {
   onlineId: 'kratos_br',
-  avatarUrl: '/nexo-avatar.svg',
+  avatarUrl: '/buddies/nexo/base.webp',
   status: 'registered',
   trophiesPrivate: false,
 }

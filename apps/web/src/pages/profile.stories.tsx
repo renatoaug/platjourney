@@ -47,7 +47,7 @@ const platinums: Platinum[] = NAMES.map((name, i) => ({
 export const profileData: ProfileData = {
   summary: {
     onlineId: 'jogador',
-    avatarUrl: '/nexo-avatar.svg',
+    avatarUrl: '/buddies/nexo/base.webp',
     level: 312,
     levelProgress: 40,
     earned: { bronze: 2140, silver: 610, gold: 180, platinum: 42 },
