@@ -264,5 +264,32 @@ describe('the road', () => {
     )
     expect(moved).toMatchObject({ around: 40, chapter: 2 })
     expect(moved?.after).toBeUndefined()
+
+    // A count with no end in the guide (8 garages from mission 28) reads where players close it.
+    const garages = game(
+      [
+        trophy(1, { detail: 'Conclua o Capítulo 1.' }),
+        trophy(2, { name: 'Tudo reservado', progressValue: 2, progressTarget: 8 }),
+        trophy(3, { detail: 'Conclua o Capítulo 2.' }),
+      ],
+      {
+        trophyKinds: [
+          { trophy: 'Trophy 1', kind: 'natural' },
+          { trophy: 'Tudo reservado', kind: 'hunt' },
+          { trophy: 'Trophy 3', kind: 'natural' },
+        ],
+        trophyPlaces: [
+          { trophy: 'Trophy 1', from: 23 },
+          { trophy: 'Tudo reservado', from: 28 },
+          { trophy: 'Trophy 3', from: 70 },
+        ],
+        trophySteps: [{ trophy: 'Tudo reservado', step: 66, players: 5 }],
+      },
+    )
+    expect(
+      roadLayout(garages, campaignTrack(garages)).stops.find(
+        (s) => s.trophy.name === 'Tudo reservado',
+      ),
+    ).toMatchObject({ around: 66, chapter: 1 })
   })
 })
