@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.121.0](https://github.com/renatoaug/platjourney/compare/v0.120.3...v0.121.0) (2026-12-01)
+
+### Features
+
+* **web:** nexo drawn like the buddies, alive like them ([#280](https://github.com/renatoaug/platjourney/issues/280)) ([1d72350](https://github.com/renatoaug/platjourney/commit/1d72350934d3eec702e421cf3267ed63dee411a3))
+
 ## [0.120.3](https://github.com/renatoaug/platjourney/compare/v0.120.2...v0.120.3) (2026-12-01)
 
 ### Bug Fixes
