@@ -1331,3 +1331,9 @@ def test_a_percentage_counter_reads_as_a_percentage() -> None:
     assert nexo.counter(hundred) == ' — progresso 71%'
     assert nexo.counter(stunts) == ' — progresso 11/250'
     assert nexo.counter(Trophy.model_validate(trophy())) == ''
+
+
+def test_every_answer_is_friendly_and_a_refusal_ends_with_an_offer() -> None:
+    assert 'Tom: sempre amigável e acolhedor, em qualquer resposta' in nexo.SYSTEM
+    assert 'nunca uma ordem ("volta pro <jogo>")' in nexo.SYSTEM
+    assert 'por enquanto, ele acompanha só troféus de PlayStation' in nexo.SYSTEM

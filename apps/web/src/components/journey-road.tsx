@@ -62,6 +62,8 @@ const messages = defineMessages({
     behind: 'Já conquistados',
     missable: 'Perdível',
     afterStory: 'depois da história',
+    afterMission: 'depois da {step}',
+    afterStep: 'depois do {step}',
     closes: 'Fim do cap. {n}',
     closesFinale: 'Fim da história',
     sessionBar: {
@@ -95,6 +97,8 @@ const messages = defineMessages({
     behind: 'Already earned',
     missable: 'Missable',
     afterStory: 'after the story',
+    afterMission: 'after {step}',
+    afterStep: 'after {step}',
     closes: 'End of ch. {n}',
     closesFinale: 'End of the story',
     sessionBar: {
@@ -200,7 +204,11 @@ function StopTags({
     <span className="road-tags">
       {stop.from !== undefined && unit && (
         <small className="road-where">
-          {campaignStep(unit, number(stop.from))}
+          {stop.after
+            ? t(unit === 'mission' ? 'afterMission' : 'afterStep', {
+                step: campaignStep(unit, number(stop.from)),
+              })
+            : campaignStep(unit, number(stop.from))}
           {stop.to !== undefined &&
             stop.to !== stop.from &&
             ` → ${total !== undefined && stop.to > total ? t('afterStory') : number(stop.to)}`}

@@ -41,6 +41,8 @@ export interface PlacedGuide {
   storyline?: Storyline | null
   trophyPlaces?: TrophyPlace[] | null
   trophyKinds?: { trophy: string; kind: 'natural' | 'hunt' | 'grind' }[] | null
+  // A trophy that can be lost keeps the guide's moment: players who got it late were lucky.
+  missables?: { trophy: string }[] | null
   // Worked out from players' unlock times, never stored in the guide.
   trophySteps?: PlayerStep[] | null
   // A model's estimate of where each trophy without a single moment falls, stored with the guide by
@@ -124,9 +126,30 @@ function rarityStep<T extends PlacedTrophy>(
   return best?.step ?? after
 }
 
+const kindOf = (t: PlacedTrophy, guide: PlacedGuide) =>
+  guide.trophyKinds?.find((k) => trophyMatches(t, k.trophy))?.kind
+
+/**
+ * Whether players' unlocks may move a trophy of a single moment along the route: a story trophy
+ * falls where the story puts it and a missable must not wait, so those keep the guide's moment;
+ * a hunt is done when players actually go for it, which can be well after it opens.
+ */
+function followsPlayers(t: PlacedTrophy, guide: PlacedGuide) {
+  // Without kinds the guide cannot tell a hunt from a story trophy: all stay marks, as before.
+  if (kindOf(t, guide) !== 'hunt') return false
+  return !guide.missables?.some((m) => trophyMatches(t, m.trophy))
+}
+
+/** A trophy of a single moment: where players actually earned it, when enough did and it follows
+ * them, never before it opens; else where the guide places it (ADR-016). */
+function momentStep(trophy: PlacedTrophy, place: TrophyPlace, guide: PlacedGuide) {
+  const players = followsPlayers(trophy, guide) ? usualStep(trophy, guide)?.step : undefined
+  return players === undefined ? place.from : Math.max(players, place.from)
+}
+
 /** A trophy that keeps going: a range in the guide, a grind, or a PSN counter. */
 function keepsGoing(t: PlacedTrophy, place: TrophyPlace, guide: PlacedGuide) {
-  const kind = guide.trophyKinds?.find((k) => trophyMatches(t, k.trophy))?.kind
+  const kind = kindOf(t, guide)
   return (place.to !== undefined && place.to > place.from) || kind === 'grind' || counter(t)
 }
 
@@ -165,7 +188,7 @@ export function expectedStep<T extends PlacedTrophy>(
   const place = placeOf(trophy, trophies, guide)
   const usual = usualStep(trophy, guide)?.step ?? predictedStep(trophy, guide)
   if (!place) return Math.max(usual ?? rarityStep(trophy, trophies, guide), at ?? 0)
-  if (!keepsGoing(trophy, place, guide)) return place.from
+  if (!keepsGoing(trophy, place, guide)) return momentStep(trophy, place, guide)
   const value = trophy.progressValue ?? 0
   const target = trophy.progressTarget ?? 0
   if (at === undefined || at < place.from || value <= 0 || target <= 1) {
@@ -309,7 +332,7 @@ export interface Unlock {
   at: string
 }
 
-/** The trophies the guide places at a single moment: their step by id. */
+/** The story's marks: trophies the guide places at a single moment that players do not move. */
 function momentSteps<T extends PlacedTrophy & { id: number }>(
   base: T[],
   trophies: T[],
@@ -318,7 +341,10 @@ function momentSteps<T extends PlacedTrophy & { id: number }>(
   const moment = new Map<number, number>()
   for (const t of base) {
     const place = placeOf(t, trophies, guide)
-    if (place && !keepsGoing(t, place, guide)) moment.set(t.id, place.from)
+    // The marks in time are the trophies the story drops at a set moment; a hunt is measured
+    // against them like a count, so players say where it is actually done.
+    if (place && !keepsGoing(t, place, guide) && !followsPlayers(t, guide))
+      moment.set(t.id, place.from)
   }
   return moment
 }
@@ -381,8 +407,8 @@ function stepsOfPlayer(
 }
 
 /**
- * Where players earned each trophy the guide gives no single moment for (a count, a collection, a
- * trophy it does not place), from their unlock times: the median over the players who earned it,
+ * Where players earned each trophy that is not a mark of the story (a count, a collection, a hunt,
+ * a trophy the guide does not place), from their unlock times: the median over the players who earned it,
  * rounded to a step (ADR-015, ADR-016).
  */
 export function closingSteps<T extends PlacedTrophy & { id: number }>(
