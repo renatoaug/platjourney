@@ -30,6 +30,8 @@ export interface RoadStop {
   chapter?: number
   /** The guide warns it can be lost. */
   missable: boolean
+  /** A story trophy: it falls exactly at its step. */
+  story: boolean
   /** Where the app's players usually got it, when that (not where it opens) sets its place. */
   around?: number
   /** It opens only once the step it names is over (the step that ends a chapter): "after it". */
@@ -82,11 +84,13 @@ function stopChapter(
   return { chapter: after && found !== undefined ? found + 1 : found, after, ends }
 }
 
-/** Where players usually got a hunt the road places by them (ADR-016), when that is past where it
- * opens: the stop says so instead of the opening step. */
+/** Where players usually got a trophy the road places by them (ADR-016), when that is past where
+ * it opens: the stop says so instead of the opening step. Not a story trophy, not a missable, and
+ * not one the guide gives a stretch for (that one reads as its stretch); one that keeps going with
+ * no end in the guide (a count of 8 garages) counts. */
 function aroundStep(trophy: Trophy, game: CurrentGame, from?: number, to?: number) {
-  if (from === undefined || to !== undefined) return undefined
-  if (trophyKind(trophy, game.guide) !== 'hunt' || trophyAdvice(trophy, game.guide).warning)
+  if (from === undefined || (to !== undefined && to !== from)) return undefined
+  if (trophyKind(trophy, game.guide) === 'natural' || trophyAdvice(trophy, game.guide).warning)
     return undefined
   const usual = usualStep(trophy, game.guide)?.step
   return usual !== undefined && usual > from ? usual : undefined
@@ -126,6 +130,7 @@ export function roadLayout(game: CurrentGame, track?: CampaignTrack) {
       chapter,
       after: after || undefined,
       around,
+      story,
       closes,
       missable: !trophy.earned && !!trophyAdvice(trophy, game.guide).warning,
     }
