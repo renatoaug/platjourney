@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.121.2](https://github.com/renatoaug/platjourney/compare/v0.121.1...v0.121.2) (2026-12-01)
+
+### Bug Fixes
+
+* **web:** every stop's label on the road says when the trophy falls ([#282](https://github.com/renatoaug/platjourney/issues/282)) ([2d4a1e5](https://github.com/renatoaug/platjourney/commit/2d4a1e5dfb30d4d5d79379d9ec40181499290131))
+
 ## [0.121.1](https://github.com/renatoaug/platjourney/compare/v0.121.0...v0.121.1) (2026-12-01)
 
 ### Bug Fixes
