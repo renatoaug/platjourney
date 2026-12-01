@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.121.1](https://github.com/renatoaug/platjourney/compare/v0.121.0...v0.121.1) (2026-12-01)
+
+### Bug Fixes
+
+* **ai:** nexo says why the journey's next trophy is next, and never guesses where the player is ([#281](https://github.com/renatoaug/platjourney/issues/281)) ([a603eb4](https://github.com/renatoaug/platjourney/commit/a603eb480ea4c7ad315aff83958bf07b8f875754))
+
 ## [0.121.0](https://github.com/renatoaug/platjourney/compare/v0.120.3...v0.121.0) (2026-12-01)
 
 ### Features
