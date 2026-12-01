@@ -5,7 +5,7 @@ import { type StoryUnit, trophyWhen, usualStep } from '../../../../shared/journe
 import { defineMessages, getLocale, Language, useMessages } from '../i18n/i18n'
 import { stretchTips, trophyAdvice, trophyKind, trophyMentions } from '../lib/trophy-roadmap'
 import { trophyDetail, trophyName } from '../lib/trophy-text'
-import type { CurrentGame, RouteTip, Trophy } from '../lib/types'
+import type { CurrentGame, GuideDetail, RouteTip, Trophy } from '../lib/types'
 import { useSwipe } from '../lib/use-swipe'
 import { Icon } from '../ui/icon'
 import { GuideText } from '../ui/markdown'
@@ -61,15 +61,16 @@ const messages = defineMessages({
     progress: 'Progresso do troféu na PSN: {value} / {target}',
     progressTitle: 'Progresso na PSN',
     whenStory: 'Você ganha seguindo a história.',
-    whenUsuallyGet: 'Quem já fez costuma conseguir {place} ({count} jogadores).',
+    playersGot: 'Quem já fez costuma conseguir {place}',
+    playersClosed: 'Quem já fez costuma fechar {place}',
+    playersCount: { one: '{count} jogador', other: '{count} jogadores' },
     placeStart: 'no início do jogo',
     placeAfter: 'depois da história',
-    whenAt: 'Acontece {place}.',
+    whenAt: 'Abre {place}.',
     whenAtNatural: 'Você ganha seguindo a história, {place}.',
     whenRange: 'Dá para fazer {span}.',
     whenAfter: 'Dá para começar {place} e terminar depois da história.',
     whenStart: 'Dá para começar {place}.',
-    whenUsually: 'Quem já fez costuma fechar {place} ({count} jogadores).',
     whenBehind: 'Acontecia {place}, que ficou para trás. Dá para voltar pela seleção de {units}.',
     whenBehindNoReplay: 'Acontecia {place}, que ficou para trás.',
     whenPace: 'No seu ritmo, fecha {place}.',
@@ -144,15 +145,16 @@ const messages = defineMessages({
     progress: 'Trophy progress on PSN: {value} / {target}',
     progressTitle: 'Progress on PSN',
     whenStory: 'You earn it by following the story.',
-    whenUsuallyGet: 'Players who did it usually get it {place} ({count} players).',
+    playersGot: 'Players who did it usually get it {place}',
+    playersClosed: 'Players who did it usually close it {place}',
+    playersCount: { one: '{count} player', other: '{count} players' },
     placeStart: 'at the start of the game',
     placeAfter: 'after the story',
-    whenAt: 'Happens {place}.',
+    whenAt: 'Opens {place}.',
     whenAtNatural: 'You earn it by following the story, {place}.',
     whenRange: 'You can work on it {span}.',
     whenAfter: 'You can start it {place} and finish it after the story.',
     whenStart: 'You can start it {place}.',
-    whenUsually: 'Players who did it usually close it {place} ({count} players).',
     whenBehind:
       'Happened {place}, which is behind you. You can go back by picking {units} in the menu.',
     whenBehindNoReplay: 'Happened {place}, which is behind you.',
@@ -786,23 +788,39 @@ function momentLine(t: Translate, when: When, natural: boolean, replay: boolean)
   return [t(natural ? 'whenAtNatural' : 'whenAt', { place })]
 }
 
-// A trophy the guide does not place: where players usually got it, or that the story brings it.
-function unplacedLine(t: Translate, trophy: Trophy, game: RoadmapGame, natural: boolean) {
-  const usual = usualStep(trophy, game.guide)
-  const story = game.guide?.storyline
-  const seen =
-    usual && story
-      ? [t('whenUsuallyGet', { place: placeAt(t, story, usual.step), count: usual.players })]
-      : []
-  return natural ? [t('whenStory'), ...seen] : seen
+// A trophy the guide does not place: that the story brings it (where players got it goes below).
+function unplacedLine(t: Translate, natural: boolean) {
+  return natural ? [t('whenStory')] : []
 }
 
-// A long trophy whose end the guide does not give: where it starts and where players closed it.
+// A long trophy whose end the guide does not give: where it can start.
 function openLine(t: Translate, when: When) {
-  const start = t('whenStart', { place: placeAt(t, when, when.from) })
-  if (!when.usually) return [start]
-  const place = placeAt(t, when, when.usually.step)
-  return [start, t('whenUsually', { place, count: when.usually.players })]
+  return [t('whenStart', { place: placeAt(t, when, when.from) })]
+}
+
+/** Where the app's players got a trophy ("usually close" for a long one with no end in the guide). */
+function PlayersLine({
+  step,
+  count,
+  story,
+  open,
+}: {
+  step: number
+  count: number
+  story: NonNullable<GuideDetail['storyline']>
+  open: boolean
+}) {
+  const t = useMessages(messages)
+  return (
+    <p className="roadmap-players">
+      <Icon name="users" />
+      <span>
+        {t(open ? 'playersClosed' : 'playersGot', { place: placeAt(t, story, step) })}
+        {' · '}
+        <b>{t('playersCount', { count })}</b>
+      </span>
+    </p>
+  )
 }
 
 /** When an open trophy happens along the game, from the guide's places; the map uses the same steps. */
@@ -813,25 +831,30 @@ function TrophyWhen({ trophy, game }: { trophy: Trophy; game: RoadmapGame }) {
   const when = trophyWhen(trophy, base, game.guide)
   const natural = trophyKind(trophy, game.guide) === 'natural'
   const parts = !when
-    ? unplacedLine(t, trophy, game, natural)
+    ? unplacedLine(t, natural)
     : when.open
       ? openLine(t, when)
       : when.to !== undefined && when.to > when.from
         ? rangeLine(t, when, !!trophy.progressValue)
         : momentLine(t, when, natural, replayable(game.guide))
-  const seen = when && !when.open && !natural ? playersLine(t, trophy, game) : []
-  if (!parts.length && !seen.length) return null
-  return <p className="roadmap-progress roadmap-when">{[...parts, ...seen].join(' ')}</p>
-}
-
-/** Where players of the app usually got a trophy, for any that is not a story one: what the road
- * itself follows for hunts (ADR-016). Nothing until enough players have it. */
-function playersLine(t: Translate, trophy: Trophy, game: RoadmapGame) {
-  const usual = usualStep(trophy, game.guide)
+  const players = natural ? undefined : usualStep(trophy, game.guide)
   const story = game.guide?.storyline
-  return usual && story
-    ? [t('whenUsuallyGet', { place: placeAt(t, story, usual.step), count: usual.players })]
-    : []
+  if (!parts.length && !(players && story)) return null
+  return (
+    <>
+      {parts.length > 0 && <p className="roadmap-progress roadmap-when">{parts.join(' ')}</p>}
+      {/* What the app's players did, on a line of its own: the guide says when a trophy opens,
+          players say when it is done (ADR-016). Never for a story trophy. */}
+      {players && story && (
+        <PlayersLine
+          step={players.step}
+          count={players.players}
+          story={story}
+          open={!!when?.open}
+        />
+      )}
+    </>
+  )
 }
 
 /** What an open trophy still depends on, from the guide's graph: the steps before it, in order. */

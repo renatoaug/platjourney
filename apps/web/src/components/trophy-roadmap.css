@@ -432,6 +432,33 @@
     margin-top: 4px;
   }
 
+  /* Where the app's players got it: its own line, the count stands out. */
+  .roadmap-players {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--color-accent) var(--alpha-line), transparent);
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--color-accent) var(--alpha-tint), transparent);
+    color: var(--color-fg);
+    font-size: var(--text-base);
+    line-height: var(--leading-snug);
+  }
+
+  .roadmap-players .icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    color: var(--color-accent);
+  }
+
+  .roadmap-players b {
+    color: var(--color-accent);
+  }
+
   /* A counter: its label and count over a bar, as wide as a line of the objective. */
   .roadmap-counter {
     display: grid;

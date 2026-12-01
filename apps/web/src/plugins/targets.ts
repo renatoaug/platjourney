@@ -307,6 +307,7 @@ export type Target =
   | 'PlatinumHud'
   | 'Platinums'
   | 'PlayerProfile'
+  | 'PlayersLine'
   | 'PlayingNow'
   | 'PlusSetting'
   | 'PreferencesCard'

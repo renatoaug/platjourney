@@ -851,6 +851,7 @@ test('with places in the guide, a trophy says when it falls instead of leaving a
     },
   }
   const when = () => document.querySelector('.roadmap-when')?.textContent
+  const players = () => document.querySelector('.roadmap-players')?.textContent
   const at = (d: CurrentGame, name: string) => {
     cleanup()
     return focus(d, name)
@@ -891,9 +892,10 @@ test('with places in the guide, a trophy says when it falls instead of leaving a
     },
     'Colecionador',
   )
-  expect(when()).toBe(
-    'Dá para começar no capítulo 2. Quem já fez costuma fechar no capítulo 3 (4 jogadores).',
-  ) // Any trophy that is not a story one says where players usually got it; a story one does not.
+  // The guide says when it opens; where players got it is a line of its own.
+  expect(when()).toBe('Dá para começar no capítulo 2.')
+  expect(players()).toBe('Quem já fez costuma fechar no capítulo 3 · 4 jogadores')
+  // Any trophy that is not a story one says where players usually got it; a story one does not.
   const withPlayers = {
     ...data,
     guide: {
@@ -901,15 +903,15 @@ test('with places in the guide, a trophy says when it falls instead of leaving a
       trophySteps: [
         { trophy: 'Colecionador', step: 3, players: 5 },
         { trophy: 'Mira Certeira', step: 2, players: 6 },
+        { trophy: 'Primeiro Passo', step: 3, players: 6 },
       ],
     },
   }
   at(withPlayers, 'Colecionador')
-  expect(when()).toBe(
-    'Dá para fazer do capítulo 1 ao 3. Quem já fez costuma conseguir no capítulo 3 (5 jogadores).',
-  )
+  expect(when()).toBe('Dá para fazer do capítulo 1 ao 3.')
+  expect(players()).toBe('Quem já fez costuma conseguir no capítulo 3 · 5 jogadores')
   at(withPlayers, 'Mira Certeira')
-  expect(when()).toContain('Quem já fez costuma conseguir no capítulo 2 (6 jogadores).')
+  expect(players()).toBe('Quem já fez costuma conseguir no capítulo 2 · 6 jogadores')
 })
 
 test('with a graph in the guide, a trophy says what it still depends on and until when', () => {
