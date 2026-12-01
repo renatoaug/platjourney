@@ -16,7 +16,6 @@ import { defineMessages, Language, useMessages } from '../i18n/i18n'
 import { api } from '../lib/api'
 import type { CurrentGame, DeepGuideStats, Game, GuideDetail, Trophy } from '../lib/types'
 import { Icon } from '../ui/icon'
-import { Sk } from '../ui/skeleton'
 import { EmptyState, ErrorState } from '../ui/states'
 import { TrophyMedal } from '../ui/trophy-medal'
 import './title.css'
@@ -203,14 +202,10 @@ export function TitleScreen({ load, similar }: { load: TitleLoad; similar?: Reac
   )
   return (
     <Page path="/title">
-      {load.kind !== 'ready' && (
-        <div className="game-page-actions">
-          {back}
-          {load.kind === 'loading' && <Sk w="130px" h={44} />}
-        </div>
-      )}
+      {load.kind === 'error' && <div className="game-page-actions">{back}</div>}
       <div id="title-page">
-        {load.kind === 'loading' && <JourneySkeleton />}
+        {/* The skeleton's hero holds the way back, where the game's own will be. */}
+        {load.kind === 'loading' && <JourneySkeleton back={back} />}
         {load.kind === 'error' && <ErrorState>{t('notFound')}</ErrorState>}
         {load.kind === 'ready' && <TitleGame d={load.d} similar={similar} back={back} />}
       </div>

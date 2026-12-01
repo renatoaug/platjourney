@@ -1,18 +1,45 @@
-import { expect, test } from 'bun:test'
+import { afterEach, expect, mock, test } from 'bun:test'
 import { ConsoleSkeleton } from '../../src/components/console'
 import { GuideSkeleton } from '../../src/components/guide'
 import { JourneySkeleton } from '../../src/components/journey'
 import { GoalsSkeleton } from '../../src/pages/goals'
-import { renderApp } from '../support/web'
+import { mockViewport, renderApp } from '../support/web'
 
-test('owned game loading draws the overview: head, the cards, then the trophy list', () => {
+afterEach(() => mock.restore())
+
+test('owned game loading draws the phone game screen: the hero, the links, then the trophy list', () => {
+  mockViewport(375)
   const { container } = renderApp(<JourneySkeleton />)
-  expect(container.querySelector('.journey .game-overview-head')).toBeTruthy()
-  expect(container.querySelectorAll('.game-links .game-link')).toHaveLength(4)
-  expect(container.querySelector('.journey-trophies')).toBeTruthy()
+  const screen = container.querySelector('.journey.is-phone[aria-busy="true"]')
+  expect(screen).toBeTruthy()
+  // The hero first, without the next trophy's card, which a phone does not show.
+  expect(screen?.firstElementChild?.classList.contains('journey-cinema')).toBe(true)
+  expect(screen?.querySelector('.journey-quest')).toBeNull()
+  const body = screen?.querySelector('.journey-phone-body')
+  expect(body?.querySelectorAll('.game-links .game-link').length).toBeGreaterThanOrEqual(4)
+  expect(body?.lastElementChild?.classList.contains('journey-trophies')).toBe(true)
+  expect(container.querySelector('.journey-wide')).toBeNull()
   expect(container.querySelector('.trophy-roadmap')).toBeNull()
   expect(container.querySelector('[role="tablist"]')).toBeNull()
   expect(container.querySelector('[role="progressbar"]')).toBeNull()
+})
+
+test('owned game loading on a large screen draws the hero with the next trophy and the tabs', () => {
+  mockViewport(1280)
+  const { container } = renderApp(<JourneySkeleton />)
+  const wide = container.querySelector('.journey-wide-skeleton[aria-busy="true"] .journey-wide')
+  expect(wide?.querySelector('.journey-cinema .journey-quest')).toBeTruthy()
+  expect(wide?.querySelector('.journey-wide-tabs')).toBeTruthy()
+  expect(container.querySelector('.game-links')).toBeNull()
+  expect(container.querySelector('[role="progressbar"]')).toBeNull()
+})
+
+test('a phone page of the game loads as that page, not the game screen', () => {
+  mockViewport(375)
+  const { container } = renderApp(<JourneySkeleton />, { path: '/game?view=guide' })
+  expect(container.querySelector('.journey[aria-busy="true"] .game-subpage')).toBeTruthy()
+  expect(container.querySelector('.journey-cinema')).toBeNull()
+  expect(container.querySelector('.game-links')).toBeNull()
 })
 
 test('interests and annual achievements load only their own tab content', () => {

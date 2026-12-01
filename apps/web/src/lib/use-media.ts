@@ -15,3 +15,6 @@ export function useMedia(query: string): boolean {
 
 /** The large screen the game page lays out in columns for (a desktop window). */
 export const WIDE = '(min-width: 1280px)'
+
+/** Owned journeys start their cinematic layout where the phone layout ends (theme.css). */
+export const JOURNEY_WIDE = '(min-width: 761px)'

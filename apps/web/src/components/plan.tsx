@@ -59,7 +59,7 @@ const messages = defineMessages({
       'Nenhum troféu ao seu alcance sai com segurança numa sessão só. Avance na história e tente de novo.',
     inviteTitle: 'Vai jogar agora? Eu monto o caminho.',
     inviteLead:
-      'Você diz quanto tempo tem; o Nexo escolhe os troféus que cabem e a ordem para pegá-los. Vale só para esta sessão.',
+      'Você diz quanto tempo tem; o Nexo escolhe os troféus que cabem e a ordem para pegá-los.',
     goal: {
       one: 'Meta desta sessão: {count} troféu',
       other: 'Meta desta sessão: {count} troféus',
@@ -132,7 +132,7 @@ const messages = defineMessages({
       'No trophy within your reach pops for sure in one session. Move on in the story and try again.',
     inviteTitle: 'Playing now? I’ll map the way.',
     inviteLead:
-      'Tell me how much time you have; Nexo picks the trophies that fit and the order to get them. Good for this session only.',
+      'Tell me how much time you have; Nexo picks the trophies that fit and the order to get them.',
     goal: {
       one: "This session's goal: {count} trophy",
       other: "This session's goal: {count} trophies",

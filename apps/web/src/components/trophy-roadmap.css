@@ -1,349 +1,11 @@
 @layer screens {
-  .roadmap-campaign {
-    position: relative;
-    isolation: isolate;
-    padding-block: 24px 8px;
-    background: var(--color-bg-subtle);
-    border-bottom: 1px solid color-mix(in srgb, var(--color-trophy-gold) 25%, transparent);
-  }
-
-  .roadmap-campaign::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -2;
-    pointer-events: none;
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--color-bg) 78%, transparent),
-      color-mix(in srgb, var(--color-bg) 58%, transparent) 40%,
-      var(--color-bg-subtle)
-    );
-  }
-
-  .roadmap-campaign .roadmap-scene {
-    opacity: 0.75;
-  }
-
-  .roadmap-endpoints {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin: 0 32px 28px;
-  }
-
-  .roadmap-endpoints button {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 48px;
-    padding: 4px;
-    background: transparent;
-    border: 0;
-    color: var(--color-fg-soft);
-    text-align: left;
-    flex-shrink: 0;
-  }
-
-  .roadmap-endpoints button > span {
-    display: grid;
-    gap: 4px;
-  }
-
-  .roadmap-endpoints small {
-    color: var(--color-fg-muted);
-    font-size: var(--text-sm);
-  }
-
-  .roadmap-endpoint-line {
-    flex: 1;
-    min-width: 8px;
-    height: 1px;
-    background: linear-gradient(90deg, var(--color-border), var(--color-trophy-gold));
-    box-shadow: 0 0 12px color-mix(in srgb, var(--color-trophy-gold) 35%, transparent);
-  }
-
-  .roadmap-endpoints .roadmap-finish {
-    color: var(--color-trophy-gold);
-  }
-
-  .roadmap-finish > img,
-  .roadmap-finish > .icon {
-    width: 44px;
-    height: 44px;
-    object-fit: contain;
-    filter: drop-shadow(0 0 12px color-mix(in srgb, var(--color-trophy-gold) 50%, transparent));
-  }
-
-  .roadmap-map-note {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin: 0 32px 16px;
-  }
-
-  .roadmap-map-note p {
-    margin: 0;
-    color: var(--color-fg-muted);
-    font-size: var(--text-sm);
-  }
-
-  .roadmap-map-advice {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    color: var(--color-accent);
-  }
-
-  .roadmap-map-note button {
-    min-height: 44px;
-  }
-
-  .roadmap-tracks {
-    min-width: 0;
-    margin: 0 6px 0 0;
-    border: 0;
-    background: color-mix(in srgb, var(--color-bg-subtle) 80%, transparent);
-  }
-
-  .roadmap-route-controls {
-    align-items: center;
-  }
-
-  .roadmap-forward-heading h4 {
-    white-space: nowrap;
-  }
-
   /* On a phone, with a DLC track, the switch and the arrows take a line of their own. */
-  @media (max-width: 480px) {
-    .roadmap-forward-heading:has(.roadmap-tracks) {
-      flex-wrap: wrap;
-      row-gap: 10px;
-    }
-
-    .roadmap-route-controls:has(.roadmap-tracks) {
-      width: 100%;
-    }
-
-    .roadmap-route-controls .roadmap-tracks {
-      margin-right: auto;
-    }
-  }
-
-  /* Its own sizes, not the square arrows beside it. */
-  .roadmap-route-controls .roadmap-tracks button {
-    width: auto;
-    height: auto;
-    min-height: 36px;
-    padding: 8px 12px;
-  }
-
-  .roadmap-parallel {
-    margin: 0 32px 24px;
-    padding-top: 20px;
-    border-top: 1px solid var(--color-border);
-  }
-
-  .roadmap-parallel > h3 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    font-size: var(--text-body);
-    color: var(--color-fg);
-  }
-
-  .roadmap-parallel > h3 .icon {
-    width: 18px;
-    height: 18px;
-    color: var(--color-accent);
-  }
-
-  .roadmap-parallel > h3 small,
-  .roadmap-parallel > p {
-    color: var(--color-fg-muted);
-    font-size: var(--text-sm);
-    font-weight: normal;
-  }
-
-  .roadmap-parallel > p {
-    margin: 6px 0 12px;
-  }
-
-  .roadmap-parallel > div {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-    gap: 8px;
-  }
-
-  .roadmap-parallel button,
-  .roadmap-parallel-placeholder {
-    display: flex;
-    justify-content: start;
-    gap: 12px;
-    align-items: center;
-    min-height: 64px;
-    min-width: 0;
-    width: 100%;
-    padding: 10px 12px;
-    background: var(--color-surface-raised);
-    color: var(--color-fg-soft);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-control);
-    text-align: left;
-    font-weight: normal;
-    white-space: normal;
-  }
-
-  .roadmap-parallel button:hover {
-    border-color: var(--color-accent);
-    background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface-raised));
-  }
-
-  .roadmap-parallel button > img,
-  .roadmap-parallel button > .icon:first-child {
-    width: 40px;
-    height: 40px;
-    object-fit: contain;
-    flex-shrink: 0;
-  }
-
-  .roadmap-parallel button > span:not(.roadmap-parallel-risk) {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .roadmap-parallel button > .icon:last-child {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
-    color: var(--color-fg-muted);
-  }
-
-  .roadmap-parallel-risk {
-    display: inline-flex;
-    gap: 4px;
-    align-items: center;
-    color: var(--color-trophy-gold);
-    font-size: var(--text-sm);
-  }
-
-  .roadmap-campaign .roadmap-road-bed {
-    stroke: color-mix(in srgb, var(--color-trophy-gold) 16%, var(--color-bg-subtle));
-    stroke-width: 18;
-  }
-
-  .roadmap-campaign .roadmap-road-edge {
-    stroke: color-mix(in srgb, var(--color-trophy-gold) 50%, transparent);
-    stroke-width: 2;
-    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--color-trophy-gold) 40%, transparent));
-  }
-
-  .roadmap-route-caption small {
-    font-size: var(--text-sm);
-    color: var(--color-fg-muted);
-  }
-
-  .roadmap-route-caption .roadmap-suggested-label {
-    color: var(--color-trophy-gold);
-  }
-
-  .roadmap-route [data-suggested="true"] {
-    --roadmap-marker-color: var(--color-trophy-gold);
-  }
-
-  .roadmap-campaign + .roadmap-focus .roadmap-landscape {
-    min-height: 0;
-    background: transparent;
-    padding-bottom: 16px;
-  }
-
-  .roadmap-campaign + .roadmap-focus .roadmap-landscape::after {
-    display: none;
-  }
-
-  .roadmap-campaign + .roadmap-focus .roadmap-content {
-    padding-top: 8px;
-  }
-
-  .roadmap-campaign-loading {
-    padding-inline: 32px;
-  }
-
-  .roadmap-campaign-loading .roadmap-endpoints {
-    margin-inline: 0;
-    justify-content: space-between;
-  }
-
-  .roadmap-loading-path {
-    display: flex;
-    overflow: hidden;
-    margin-block: 24px;
-    height: 200px;
-  }
-
-  .roadmap-loading-path > div {
-    flex: 0 0 20%;
-    display: grid;
-    align-content: start;
-    gap: 16px;
-  }
-
-  .roadmap-loading-path > div:nth-child(odd) {
-    padding-top: 40px;
-  }
-
-  @media (max-width: 760px) {
-    .roadmap-campaign {
-      padding-top: 16px;
-    }
-
-    .roadmap-endpoints,
-    .roadmap-map-note,
-    .roadmap-parallel {
-      margin-inline: 20px;
-    }
-
-    .roadmap-endpoints {
-      gap: 8px;
-      margin-bottom: 20px;
-    }
-
-    .roadmap-endpoints button {
-      font-size: var(--text-base);
-      gap: 6px;
-    }
-
-    .roadmap-campaign-loading {
-      padding-inline: 20px;
-    }
-
-    .roadmap-loading-pin {
-      width: 56px;
-      height: 56px;
-    }
-
-    .roadmap-loading-path > div {
-      flex-basis: 50%;
-    }
-  }
 
   .roadmap-advice-details > summary {
     min-height: 44px;
     padding-block: 12px;
     cursor: pointer;
     color: var(--color-fg);
-  }
-
-  /* Once per device: the road and the card slide a little to the left and back, to show they
-     swipe, and the card says so until the first swipe. */
-  .roadmap-route.is-hinting > li,
-  .roadmap-focus.is-hinting > :not(.roadmap-swipe-hint) {
-    animation: roadmap-swipe-nudge 1.4s ease-in-out 0.4s 2;
   }
 
   @keyframes roadmap-swipe-nudge {
@@ -355,34 +17,6 @@
     35% {
       transform: translateX(-18px);
     }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .roadmap-route.is-hinting > li,
-    .roadmap-focus.is-hinting > :not(.roadmap-swipe-hint) {
-      animation: none;
-    }
-  }
-
-  .roadmap-swipe-hint {
-    display: flex;
-    grid-column: 1 / -1;
-    gap: 8px;
-    align-items: center;
-    /* Clear of the line over the card, like the trophy under it. */
-    margin: 16px 0 0;
-    padding: 8px 12px;
-    border: 1px dashed color-mix(in srgb, var(--color-accent) var(--alpha-glow), transparent);
-    border-radius: var(--radius-control);
-    color: var(--color-fg-muted);
-    font-size: var(--text-sm);
-  }
-
-  .roadmap-swipe-hint .icon {
-    flex: none;
-    width: 16px;
-    height: 16px;
-    color: var(--color-accent);
   }
 
   .roadmap-focus {
@@ -401,112 +35,14 @@
     }
   }
 
-  .roadmap-loading-disclosures {
-    padding: 20px;
-    display: grid;
-    gap: 16px;
-  }
-
   .trophy-roadmap {
     min-width: 0;
     scroll-margin-top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 130px);
   }
 
-  .roadmap-lead {
-    max-width: none;
-    margin: 6px 0 0;
-    color: var(--color-fg-muted);
-    font-size: var(--text-sm);
-  }
-
-  .roadmap-intro {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 20px;
-    padding: 26px 0 20px;
-  }
-
   /* Under the section navigation: the same space below it as above it. */
   .game-nav:has(+ .trophy-roadmap) {
     margin-bottom: 0;
-  }
-
-  .game-nav + .trophy-roadmap .roadmap-intro {
-    padding-top: 24px;
-  }
-
-  .journey > .game-nav + .trophy-roadmap .roadmap-intro {
-    padding-top: 0;
-  }
-
-  @media (max-width: 760px) {
-    .game-nav + .trophy-roadmap .roadmap-intro {
-      padding-top: 20px;
-    }
-  }
-
-  .roadmap-intro h2 {
-    margin: 7px 0 0;
-    font: var(--weight-semibold) var(--text-3xl) / var(--leading-tight) var(--font-display);
-    letter-spacing: var(--tracking-tight);
-  }
-
-  .roadmap-intro .eyebrow {
-    color: var(--color-fg-muted);
-  }
-
-  /* The total and its counts are one block, with the action beside the whole of it. */
-  .roadmap-intro-actions {
-    display: grid;
-    grid-template-columns: auto auto;
-    align-items: center;
-    justify-content: end;
-    gap: 2px 12px;
-  }
-
-  .roadmap-total {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  /* On the total's line, with the breakdown below them both. */
-  .roadmap-total {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: var(--text-base);
-    color: var(--color-fg-muted);
-  }
-
-  .roadmap-total .icon {
-    color: var(--color-trophy-gold);
-    flex-shrink: 0;
-  }
-
-  .roadmap-past summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .roadmap-past ul {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 16px;
-  }
-
-  .roadmap-past li {
-    margin: 0;
-  }
-
-  .roadmap-expedition {
-    position: relative;
-    overflow: hidden;
-    border-radius: var(--radius-card);
-    background: var(--color-bg-subtle);
-    box-shadow:
-      var(--shadow-popover),
-      0 0 0 1px color-mix(in srgb, var(--color-trophy-gold) 22%, transparent),
-      0 0 36px color-mix(in srgb, var(--color-trophy-gold) 6%, transparent);
   }
 
   .roadmap-landscape {
@@ -518,16 +54,6 @@
     justify-content: flex-end;
     padding: 24px 32px 35px;
     background: radial-gradient(ellipse at 75% 25%, var(--color-surface-raised), var(--color-bg));
-  }
-
-  .roadmap-scene {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 40%;
-    z-index: -3;
   }
 
   .roadmap-landscape::after {
@@ -544,20 +70,6 @@
         var(--color-bg-subtle)
       ),
       linear-gradient(90deg, color-mix(in srgb, var(--color-bg) 65%, transparent), transparent 80%);
-  }
-
-  .roadmap-horizon {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: -1;
-    background: radial-gradient(
-      ellipse at 15% 45%,
-      color-mix(in srgb, var(--color-trophy-gold) 28%, transparent),
-      color-mix(in srgb, var(--color-trophy-gold) 8%, transparent) 38%,
-      transparent 75%
-    );
-    animation: roadmap-atmosphere 9s ease-in-out infinite alternate;
   }
 
   .roadmap-destination {
@@ -663,322 +175,6 @@
     height: 14px;
   }
 
-  .roadmap-preview-controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-
-  .roadmap-preview-controls p {
-    margin: 0;
-    color: var(--color-fg-muted);
-    font-size: var(--text-base);
-    line-height: var(--leading-body);
-  }
-
-  .roadmap-preview-controls strong {
-    color: var(--color-trophy-gold);
-    margin-right: 8px;
-  }
-
-  .roadmap-ongoing {
-    margin: 0 32px;
-    padding: 18px 0 24px;
-    border-top: 1px solid var(--color-border);
-  }
-
-  .roadmap-ongoing header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--color-trophy-gold);
-  }
-
-  .roadmap-ongoing h4 {
-    margin: 0;
-    font-size: var(--text-body);
-  }
-
-  .roadmap-ongoing p {
-    font-size: var(--text-base);
-    line-height: var(--leading-body);
-    color: var(--color-fg-muted);
-    margin: 8px 0 0;
-    overflow-wrap: anywhere;
-  }
-
-  .roadmap-ongoing ul {
-    list-style: none;
-    padding: 0;
-    margin: 16px 0 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-    gap: 12px;
-  }
-
-  .roadmap-ongoing li {
-    min-width: 0;
-    margin: 0;
-    padding: 16px;
-    border-radius: var(--radius-control);
-    background: color-mix(in srgb, var(--color-surface-raised) 65%, transparent);
-    border-top: 2px solid var(--color-border-strong);
-  }
-
-  .roadmap-ongoing li[data-missable="true"] {
-    border-top-color: var(--color-trophy-gold);
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--color-trophy-gold) 7%, transparent),
-      transparent
-    );
-  }
-
-  .roadmap-ongoing-select {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    min-height: 48px;
-    padding: 4px 0;
-    background: transparent;
-    border: 0;
-    text-align: left;
-    color: var(--color-fg);
-  }
-
-  .roadmap-ongoing-art {
-    width: 52px;
-    height: 52px;
-    flex: 0 0 52px;
-  }
-
-  .roadmap-ongoing-art > img,
-  .roadmap-ongoing-art > svg {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
-
-  .roadmap-ongoing-select > span:nth-child(2) {
-    display: grid;
-    gap: 4px;
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .roadmap-ongoing-select small {
-    font-size: var(--text-base);
-    font-weight: var(--weight-regular);
-    color: var(--color-fg-muted);
-  }
-
-  .roadmap-ongoing-select > .icon {
-    flex-shrink: 0;
-    color: var(--color-accent);
-  }
-
-  .roadmap-ongoing .roadmap-ongoing-warning {
-    color: var(--color-trophy-gold);
-  }
-
-  .roadmap-ongoing-warning > .icon {
-    width: 16px;
-    height: 16px;
-    vertical-align: text-bottom;
-    margin-right: 6px;
-  }
-
-  .roadmap-forward {
-    padding: 0 32px;
-  }
-
-  .roadmap-forward-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .roadmap-forward-heading h4 {
-    margin: 0;
-    font-size: var(--text-body);
-    font-weight: var(--weight-medium);
-  }
-
-  .roadmap-forward-heading p {
-    margin: 6px 0 0;
-    color: var(--color-fg-muted);
-    font-size: var(--text-base);
-  }
-
-  .roadmap-route-controls {
-    display: flex;
-    flex-shrink: 0;
-    gap: 4px;
-  }
-
-  .roadmap-route-controls button {
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    display: grid;
-    place-items: center;
-  }
-
-  .roadmap-route {
-    --roadmap-cursor-x: 0px;
-    --roadmap-cursor-y: 0px;
-
-    position: relative;
-    display: flex;
-    overflow: hidden;
-    touch-action: pan-y;
-    list-style: none;
-    padding: 0;
-    margin: 12px 0 0;
-  }
-
-  .roadmap-route > li {
-    position: relative;
-    flex: 0 0 calc(100% / var(--roadmap-stops, 5));
-    margin: 0;
-    --roadmap-marker-color: var(--color-border-strong);
-  }
-
-  .roadmap-route::after {
-    content: "";
-    flex: 0 0 var(--roadmap-tail, 0px);
-  }
-
-  .roadmap-route[data-positioned]::before {
-    content: "";
-    position: absolute;
-    z-index: 3;
-    left: var(--roadmap-cursor-x);
-    top: var(--roadmap-cursor-y);
-    width: 12px;
-    height: 12px;
-    border-radius: var(--radius-round);
-    background: var(--color-trophy-gold);
-    box-shadow: 0 0 18px var(--color-trophy-gold);
-    pointer-events: none;
-  }
-
-  .roadmap-route-line {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 150px;
-    overflow: visible;
-    fill: none;
-    pointer-events: none;
-  }
-
-  .roadmap-road-bed {
-    stroke: var(--color-surface-raised);
-    stroke-width: 14;
-  }
-
-  .roadmap-road-edge {
-    stroke: var(--color-border-strong);
-    stroke-width: 1;
-  }
-
-  .roadmap-road-trail {
-    stroke: var(--color-fg-subtle);
-    stroke-width: 2;
-    stroke-dasharray: 2 12;
-    stroke-linecap: round;
-  }
-
-  .roadmap-route li:last-child .roadmap-route-line {
-    display: none;
-  }
-
-  .roadmap-route button {
-    position: relative;
-    z-index: 2;
-    display: grid;
-    justify-items: start;
-    justify-content: stretch;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    gap: 10px;
-    width: 100%;
-    min-height: 210px;
-    align-items: start;
-    padding: 8px 18px 16px 8px;
-    color: var(--color-fg-soft);
-    background: none;
-    border: 0;
-    text-align: left;
-    font-size: var(--text-body);
-    line-height: var(--leading-snug);
-    overflow-wrap: anywhere;
-    border-radius: var(--radius-control);
-  }
-
-  .roadmap-route-controls .quiet {
-    background: var(--color-surface-raised);
-    color: var(--color-fg-soft);
-    border: 1px solid var(--color-border);
-  }
-
-  .roadmap-route-pin {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 80px;
-    height: 80px;
-    margin-top: 8px;
-    border: 1px solid var(--roadmap-marker-color);
-    border-radius: var(--radius-round);
-    background: var(--color-bg-subtle);
-    transition:
-      border-color 0.25s,
-      box-shadow 0.25s;
-    box-shadow:
-      0 0 0 5px var(--color-bg-subtle),
-      0 0 0 6px color-mix(in srgb, var(--roadmap-marker-color) 35%, transparent);
-  }
-
-  .roadmap-route > li:nth-child(odd) .roadmap-route-pin {
-    margin-top: 48px;
-  }
-
-  /* Every open stop has the same color, whatever its kind; only a missable stands out (below). A
-     natural stop keeps its size when selected: only its ring lights up, so the route holds still. A
-     story trophy is the same stop, only smaller. */
-  .roadmap-route > [data-kind="natural"] .roadmap-route-pin {
-    width: 52px;
-    height: 52px;
-  }
-
-  .roadmap-route > [data-kind="natural"] .roadmap-route-art {
-    width: 40px;
-    height: 40px;
-  }
-
-  .roadmap-route-kind {
-    color: var(--color-fg-muted);
-    font-size: var(--text-sm);
-  }
-
-  /* 25px: the total's icon and its gap. */
-  .roadmap-kinds {
-    grid-column: 1;
-    grid-row: 2;
-    margin: 0;
-    padding-left: 25px;
-    color: var(--color-fg-muted);
-    font-size: var(--text-sm);
-    white-space: nowrap;
-  }
-
   .roadmap-kind {
     display: inline-flex;
     align-items: center;
@@ -989,82 +185,6 @@
     font-size: var(--text-sm);
     line-height: var(--leading-none);
     color: var(--color-fg-muted);
-  }
-
-  .roadmap-route-art {
-    display: grid;
-    place-items: center;
-    width: 64px;
-    height: 64px;
-  }
-
-  .roadmap-route-art > img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    border-radius: var(--radius-tag);
-  }
-
-  .roadmap-route-art > .icon {
-    width: 32px;
-    height: 32px;
-    color: var(--color-fg-muted);
-  }
-
-  .roadmap-route-number {
-    position: absolute;
-    right: -5px;
-    bottom: -4px;
-    display: grid;
-    place-items: center;
-    min-width: 26px;
-    height: 24px;
-    padding: 0 4px;
-    background: var(--color-surface-raised);
-    border: 1px solid var(--roadmap-marker-color);
-    border-radius: var(--radius-tag);
-    color: var(--color-fg-soft);
-    font: var(--weight-medium) var(--text-sm) / 1 var(--font-mono);
-  }
-
-  .roadmap-route-number > .icon {
-    width: 14px;
-    height: 14px;
-  }
-
-  .roadmap-route-caption {
-    display: grid;
-    gap: 4px;
-  }
-
-  /* Up to two lines: a long name never pushes the route apart. */
-  .roadmap-route-name {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    font-weight: var(--weight-medium);
-  }
-
-  /* A missable still open: a warning badge on the ring, opposite its number. */
-  .roadmap-route-alert {
-    position: absolute;
-    top: -4px;
-    left: -4px;
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    border: 1px solid var(--color-danger);
-    border-radius: var(--radius-round);
-    color: var(--color-danger);
-    background: var(--color-danger-surface);
-  }
-
-  .roadmap-route-alert > .icon {
-    width: 13px;
-    height: 13px;
   }
 
   .roadmap-route-risk,
@@ -1087,145 +207,11 @@
     color: var(--color-trophy-platinum);
   }
 
-  .roadmap-route > [data-missable="true"] {
-    --roadmap-marker-color: var(--color-highlight-warm);
-  }
-
-  .roadmap-route > [data-final="true"] {
-    --roadmap-marker-color: var(--color-trophy-platinum);
-  }
-
-  /* The platinum and a missable still open carry an orbit: the platinum's in its colour, a
-     missable's in red, a little faster, so it reads as something to act on before it closes. */
-  .roadmap-route [data-final="true"] .roadmap-route-pin::after,
-  .roadmap-route [data-missable="true"][data-earned="false"] .roadmap-route-pin::after {
-    content: "";
-    position: absolute;
-    inset: -8px;
-    border-radius: var(--radius-round);
-    pointer-events: none;
-    background: conic-gradient(
-      transparent 20deg,
-      var(--roadmap-orbit-color, var(--color-trophy-platinum-light)) 65deg,
-      transparent 115deg
-    );
-    mask: radial-gradient(
-      circle,
-      transparent 66%,
-      var(--color-shadow) 68%,
-      var(--color-shadow) 72%,
-      transparent 74%
-    );
-    animation: roadmap-platinum-orbit 8s linear infinite;
-  }
-
-  .roadmap-route > [data-missable="true"][data-earned="false"] {
-    --roadmap-marker-color: var(--color-danger);
-  }
-
-  .roadmap-route [data-missable="true"][data-earned="false"] .roadmap-route-pin {
-    --roadmap-orbit-color: var(--color-danger);
-    /* The same frame as every stop, so the road still meets it, and a red glow. */
-    box-shadow:
-      0 0 0 5px var(--color-bg-subtle),
-      0 0 0 6px color-mix(in srgb, var(--color-danger) 35%, transparent),
-      0 0 28px color-mix(in srgb, var(--color-danger) 35%, transparent);
-  }
-
-  .roadmap-route [data-missable="true"][data-earned="false"] .roadmap-route-pin::after {
-    animation-duration: 4s;
-  }
-
-  .roadmap-route > .is-current {
-    --roadmap-marker-color: var(--color-trophy-gold);
-  }
-
-  .roadmap-route .is-current .roadmap-route-pin {
-    box-shadow:
-      0 0 0 5px var(--color-bg-subtle),
-      0 0 0 6px var(--color-trophy-gold),
-      0 0 32px color-mix(in srgb, var(--color-trophy-gold) 18%, transparent);
-  }
-
-  .roadmap-route .is-current .roadmap-route-number {
-    background: var(--color-trophy-gold);
-    color: var(--color-on-accent);
-  }
-
-  /* What is done is green, all of it: ring, badge and name. It comes after the kinds and the
-     selection so it wins over them; the selected one only keeps its stronger ring. */
-  .roadmap-route > [data-earned="true"] {
-    --roadmap-marker-color: var(--color-accent);
-  }
-
-  .roadmap-route > [data-earned="true"] .roadmap-route-name,
-  .roadmap-route > [data-earned="true"] button[aria-pressed="true"] .roadmap-route-name {
-    color: var(--color-accent);
-  }
-
-  .roadmap-route > [data-earned="true"] .roadmap-route-number {
-    border-color: var(--color-accent);
-    background: var(--color-accent);
-    color: var(--color-on-accent);
-  }
-
-  .roadmap-route > [data-earned="true"].is-current .roadmap-route-pin {
-    box-shadow:
-      0 0 0 5px var(--color-bg-subtle),
-      0 0 0 6px var(--color-accent),
-      0 0 32px color-mix(in srgb, var(--color-accent) 18%, transparent);
-  }
-
-  .roadmap-route button[aria-pressed="true"] {
-    color: var(--color-fg);
-  }
-
-  .roadmap-route button:hover .roadmap-route-name {
-    color: var(--color-trophy-gold);
-  }
-
-  .roadmap-route button:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: -2px;
-  }
-
-  .roadmap-loading-heading > div:first-child {
-    flex: 1;
-  }
-
-  .roadmap-loading-stop {
-    flex: 0 0 20%;
-    display: grid;
-    align-content: start;
-    gap: 10px;
-    padding: 16px 18px 16px 8px;
-    min-height: 210px;
-  }
-
-  .roadmap-loading-stop:nth-child(odd) {
-    padding-top: 56px;
-  }
-
-  .roadmap-loading-pin {
-    display: block;
-    width: 80px;
-    height: 80px;
-  }
-
-  .roadmap-loading-art {
-    border-radius: var(--radius-round);
-  }
-
   .roadmap-content {
     padding: 24px 32px 16px;
     border: 0;
     margin: 0;
     background: none;
-  }
-
-  .roadmap-past {
-    margin: 0 32px;
-    border-top: 1px solid var(--color-border);
   }
 
   /* Every stretch of the game in order, like the history: a list to open while playing. */
@@ -1377,120 +363,6 @@
 
   .roadmap-index button > .icon {
     margin-left: auto;
-  }
-
-  .roadmap-past > summary {
-    cursor: pointer;
-    list-style: none;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 56px;
-    font-size: var(--text-body);
-    color: var(--color-fg-muted);
-  }
-
-  .roadmap-past > summary > .icon:last-child {
-    margin-left: auto;
-    transition: transform 0.15s;
-  }
-
-  .roadmap-past[open] > summary > .icon:last-child {
-    transform: rotate(180deg);
-  }
-
-  .roadmap-past button {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    width: 100%;
-    min-height: 72px;
-    padding: 12px 8px;
-    border: 0;
-    border-radius: var(--radius-control);
-    background: transparent;
-    text-align: left;
-    color: var(--color-fg);
-  }
-
-  .roadmap-past button:hover,
-  .roadmap-past button[aria-pressed="true"] {
-    background: color-mix(in srgb, var(--color-accent) var(--alpha-wash), transparent);
-  }
-
-  .roadmap-past button:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-  }
-
-  .roadmap-earned-art {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    flex: 0 0 48px;
-    filter: drop-shadow(0 3px 8px var(--color-shadow));
-  }
-
-  .roadmap-earned-art > img,
-  .roadmap-earned-art > .icon {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
-
-  .roadmap-earned-check {
-    position: absolute;
-    right: -3px;
-    bottom: -3px;
-    display: grid;
-    place-items: center;
-    width: 18px;
-    height: 18px;
-    border-radius: var(--radius-round);
-    background: var(--color-bg-subtle);
-    color: var(--color-accent);
-  }
-
-  .roadmap-earned-check > .icon {
-    width: 14px;
-    height: 14px;
-  }
-
-  .roadmap-earned-copy {
-    display: grid;
-    gap: 4px;
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .roadmap-earned-copy strong {
-    color: var(--color-fg);
-    font-size: var(--text-body);
-    font-weight: var(--weight-semibold);
-    line-height: var(--leading-snug);
-  }
-
-  .roadmap-earned-copy > span {
-    color: var(--color-fg-soft);
-    font-weight: var(--weight-regular);
-    font-size: var(--text-base);
-    line-height: var(--leading-body);
-  }
-
-  .roadmap-past button > .icon {
-    flex-shrink: 0;
-    color: var(--color-accent-dim);
-  }
-
-  .roadmap-footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 24px;
-    padding: 6px 0 0;
   }
 
   .roadmap-facts {
@@ -1813,42 +685,6 @@
     padding-inline-start: 20px;
   }
 
-  .roadmap-phase {
-    margin: 0 32px;
-    padding: 16px 0;
-    border-top: 1px solid var(--color-border);
-    color: var(--color-fg-muted);
-  }
-
-  .roadmap-phase > summary {
-    display: flex;
-    gap: 8px;
-    align-items: baseline;
-    cursor: pointer;
-    color: var(--color-fg);
-    list-style: none;
-  }
-
-  .roadmap-phase > summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .roadmap-phase > summary > .icon {
-    flex: none;
-    align-self: center;
-    margin-left: auto;
-    transition: transform 0.15s;
-  }
-
-  .roadmap-phase[open] > summary > .icon {
-    transform: rotate(180deg);
-  }
-
-  .roadmap-phase-title b {
-    color: var(--color-trophy-gold);
-    font-weight: inherit;
-  }
-
   .roadmap-caution {
     display: grid;
     gap: 8px;
@@ -1899,40 +735,7 @@
     }
   }
 
-  @media (min-width: 761px) and (max-width: 1100px) {
-    .roadmap-route > li,
-    .roadmap-loading-stop {
-      flex-basis: calc(100% / min(3, var(--roadmap-stops, 3)));
-    }
-  }
-
   @media (max-width: 760px) {
-    /* On a phone the card runs from edge to edge, past the page's side margins (as wide as
-       .content's padding): no corners and no outline, only the gold line above it. */
-    .roadmap-expedition {
-      margin-right: -22px;
-      margin-left: -22px;
-      /* It is the last thing on the page: its background runs on under the tab bar (the page's
-         30px and .content's 85px below it), so no empty band of page shows after it. */
-      margin-bottom: -115px;
-      padding-bottom: 115px;
-      border-radius: 0;
-      box-shadow: 0 -1px 0 color-mix(in srgb, var(--color-trophy-gold) 22%, transparent);
-    }
-
-    .roadmap-intro {
-      align-items: flex-start;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    /* The block on the left and only the eye on the right: it all fits, with nothing left over. */
-    .roadmap-intro-actions {
-      width: 100%;
-      grid-template-columns: minmax(0, 1fr) auto;
-      justify-content: stretch;
-    }
-
     .roadmap-landscape {
       min-height: 150px;
       padding: 18px 20px 28px;
@@ -1952,85 +755,8 @@
       font-size: var(--text-3xl);
     }
 
-    .roadmap-forward {
-      padding: 0 20px;
-    }
-
-    .roadmap-route > li,
-    .roadmap-loading-stop {
-      flex-basis: calc(100% / min(3, var(--roadmap-stops, 3)));
-    }
-
-    .roadmap-route button {
-      justify-items: center;
-      text-align: center;
-      padding: 8px 6px 12px;
-      gap: 8px;
-      font-size: var(--text-base);
-      min-height: 192px;
-      overflow-wrap: normal;
-      word-break: normal;
-    }
-
-    .roadmap-route-pin {
-      width: 56px;
-      height: 56px;
-    }
-
-    .roadmap-route-art {
-      width: 44px;
-      height: 44px;
-    }
-
-    .roadmap-route > [data-kind="natural"] .roadmap-route-pin {
-      width: 36px;
-      height: 36px;
-    }
-
-    .roadmap-route > [data-kind="natural"] .roadmap-route-art {
-      width: 28px;
-      height: 28px;
-    }
-
-    .roadmap-route > li:nth-child(odd) .roadmap-route-pin {
-      margin-top: 36px;
-    }
-
-    .roadmap-route-caption {
-      width: 100%;
-      justify-items: center;
-      gap: 4px;
-      overflow-wrap: anywhere;
-    }
-
     .roadmap-route-finale {
       white-space: nowrap;
-    }
-
-    .roadmap-map-note {
-      justify-content: center;
-      text-align: center;
-    }
-
-    .roadmap-map-note p {
-      flex-basis: 100%;
-    }
-
-    .roadmap-loading-pin {
-      width: 56px;
-      height: 56px;
-    }
-
-    .roadmap-loading-path > div {
-      flex-basis: calc(100% / 3);
-      justify-items: center;
-      padding: 16px 6px 12px;
-      gap: 8px;
-      min-height: 192px;
-    }
-
-    .roadmap-loading-path > div:nth-child(odd) {
-      padding-top: 44px;
     }
 
     .roadmap-content {
@@ -2041,27 +767,8 @@
       padding: 0 20px 4px;
     }
 
-    .roadmap-ongoing,
-    .roadmap-phase {
-      margin-inline: 20px;
-    }
-
-    .roadmap-past,
     .roadmap-chapters {
       margin: 0 20px;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .roadmap-route::before,
-    .roadmap-route-pin {
-      transition: none;
-    }
-
-    .roadmap-horizon,
-    .roadmap-route [data-final="true"] .roadmap-route-pin::after,
-    .roadmap-route [data-missable="true"][data-earned="false"] .roadmap-route-pin::after {
-      animation: none;
     }
   }
 }
@@ -2069,432 +776,97 @@
 /* A large screen's journey (RouteBoard): one bar with every phase, then the route as a list beside
    the chosen trophy. */
 @layer screens {
-  .jroute-board {
-    display: grid;
-    gap: 18px;
-  }
-
   /* The route and the chosen trophy. */
-  /* The chosen trophy's card is at least as tall as the route beside it. */
-  .jroute-columns {
-    margin-bottom: 28px;
-    display: grid;
-    grid-template-columns: clamp(320px, 30%, 420px) minmax(0, 1fr);
-    align-items: stretch;
-    gap: 20px;
-  }
-
-  /* The route keeps a fixed height and scrolls inside, so the page stays short. */
-  .jroute-list {
-    align-self: start;
-    display: grid;
-    align-content: start;
-    gap: 10px;
-    max-height: min(640px, calc(100vh - 40px));
-    overflow-y: auto;
-    padding: 12px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
-    background: var(--color-surface);
-    scrollbar-width: thin;
-  }
-
-  /* The earned trophies' button, at the top of the route; it scrolls away with it. */
-  .jroute-list .jroute-fold {
-    margin-bottom: 6px;
-    border: 1px solid var(--color-border);
-    background: var(--color-surface-raised);
-  }
-
-  .jroute-detail {
-    display: grid;
-    gap: 16px;
-    min-width: 0;
-  }
-
-  /* The chosen trophy as one card: the trophy on top, then its objective and how to do it, each a
-     block under a hairline, close together. */
-  .jroute-detail {
-    align-content: start;
-    overflow: hidden;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
-    background: var(--color-surface);
-  }
-
-  .jroute-detail .roadmap-focus {
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    gap: 0;
-  }
-
-  .jroute-detail .roadmap-focus-side {
-    display: grid;
-  }
-
-  .jroute-detail .roadmap-landscape {
-    min-height: 0;
-    padding: 22px 24px 18px;
-    background: radial-gradient(
-      ellipse 70% 140% at 90% 0%,
-      color-mix(in srgb, var(--color-accent) var(--alpha-faint), transparent),
-      transparent 70%
-    );
-  }
-
-  .jroute-detail .roadmap-landscape::after,
-  .jroute-detail .roadmap-horizon,
-  .jroute-detail .roadmap-scene {
-    display: none;
-  }
-
-  .jroute-detail .roadmap-facts {
-    padding: 14px 24px;
-    border-top: 1px solid var(--color-border);
-  }
-
-  .jroute-detail .roadmap-content {
-    padding: 14px 24px 18px;
-    border-top: 1px solid var(--color-border);
-  }
-
-  .jroute-detail .roadmap-advice {
-    margin-top: 12px;
-    padding-top: 12px;
-    gap: 8px;
-  }
-
-  .jroute-detail .roadmap-step > .roadmap-advice:first-child {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
-  }
-
-  /* "Ask Nexo" next to its heading, not across the card. */
-  .jroute-detail .roadmap-advice-head {
-    justify-content: flex-start;
-  }
-
-  .jroute-detail .roadmap-advice-head .roadmap-ask {
-    margin-left: 12px;
-  }
-
-  /* Alone (no tip to head it), the way to Nexo starts on the text's edge. */
-  .jroute-detail .roadmap-advice-head > .roadmap-ask:first-child {
-    margin-left: 0;
-    padding-left: 0;
-  }
-
-  /* Under the board, the journey's box has no route above it: no line along its top. */
-  .jroute-board ~ .roadmap-expedition > :first-child {
-    border-top: 0;
-  }
-
-  .jroute-phase {
-    display: grid;
-  }
-
-  /* Additional content: after the platinum, apart from the route. */
-  .jroute-extra {
-    margin-top: 8px;
-    padding-top: 12px;
-    border-top: 1px solid var(--color-border);
-  }
-
-  .jroute-extra-title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 6px;
-    padding: 0 8px;
-    color: var(--color-fg-muted);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-semibold);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-  }
-
-  .jroute-fold {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    min-height: 36px;
-    padding: 0 8px;
-    border: 0;
-    border-radius: var(--radius-control);
-    background: none;
-    color: var(--color-fg-muted);
-    font-size: var(--text-sm);
-  }
-
-  .jroute-fold .icon:first-child {
-    color: var(--color-accent);
-  }
-
-  .jroute-fold .icon:last-child {
-    margin-left: auto;
-    transition: transform 0.15s;
-  }
-
-  .jroute-fold[aria-expanded="true"] .icon:last-child {
-    transform: rotate(180deg);
-  }
-
-  .jroute-fold:hover {
-    background: color-mix(in srgb, var(--color-overlay) var(--alpha-faint), transparent);
-    color: var(--color-fg);
-  }
-
-  .jroute-phase ul {
-    display: grid;
-    gap: 2px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  /* A stop: the line of the route through its node, its art and name. */
-  .jroute-stop button {
-    position: relative;
-    display: grid;
-    grid-template-columns: 18px 40px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    min-height: 56px;
-    padding: 6px 8px;
-    border: 1px solid transparent;
-    border-radius: var(--radius-control);
-    background: none;
-    color: inherit;
-    text-align: left;
-  }
-
-  .jroute-stop button:hover {
-    background: color-mix(in srgb, var(--color-overlay) var(--alpha-faint), transparent);
-  }
-
-  .jroute-stop button[aria-pressed="true"] {
-    border-color: var(--color-accent);
-    background: color-mix(in srgb, var(--color-accent) var(--alpha-tint), transparent);
-  }
-
-  .jroute-stop button > .icon:last-child {
-    color: var(--color-fg-subtle);
-  }
-
-  /* The line runs through the nodes of a phase. */
-  .jroute-stop button::before {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 16px;
-    width: 2px;
-    background: var(--color-border);
-    content: "";
-  }
-
-  .jroute-stop:first-child button::before {
-    top: 50%;
-  }
-
-  .jroute-stop:last-child button::before {
-    bottom: 50%;
-  }
-
-  .jroute-stop:only-child button::before {
-    display: none;
-  }
-
-  .jroute-node {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-    width: 18px;
-    height: 18px;
-    border: 2px solid var(--color-border-strong);
-    border-radius: var(--radius-round);
-    background: var(--color-surface);
-  }
-
-  .jroute-node .icon {
-    width: 11px;
-    height: 11px;
-  }
-
-  .jroute-stop.is-earned .jroute-node {
-    border-color: var(--color-accent);
-    background: var(--color-accent);
-    color: var(--color-on-accent);
-  }
-
-  .jroute-stop.is-earned .jroute-copy,
-  .jroute-stop.is-earned .jroute-art {
-    opacity: 0.6;
-  }
-
-  .jroute-stop.is-risk .jroute-node {
-    border-color: var(--color-highlight-warm);
-    color: var(--color-highlight-warm);
-  }
-
-  /* The next trophy pulses: the eye finds it first. */
-  .jroute-stop.is-next .jroute-node {
-    border-color: var(--color-accent);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) var(--alpha-tint), transparent);
-    animation: jroute-pulse 1.8s ease-in-out infinite;
-  }
 
   @keyframes jroute-pulse {
     50% {
       box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-accent) var(--alpha-faint), transparent);
     }
   }
+}
 
-  .jroute-art {
-    width: 40px;
-    height: 40px;
-  }
-
-  .jroute-board .jroute-stop .jroute-art img {
-    width: 40px;
-    height: 40px;
-    margin: 0;
-    box-shadow: none;
-    border-radius: var(--radius-control);
-    object-fit: cover;
-  }
-
-  .jroute-board .jroute-stop .jroute-copy {
-    display: grid;
-    justify-items: start;
-    gap: 2px;
-    min-width: 0;
-    text-align: left;
-  }
-
-  .jroute-copy b {
-    overflow: hidden;
-    font-size: var(--text-sm);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .jroute-tag.is-next {
-    color: var(--color-accent);
-    font-size: 10px;
-    font-weight: var(--weight-semibold);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-  }
-
-  .jroute-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 10px;
-    color: var(--color-fg-muted);
-    font-size: var(--text-xs);
-  }
-
-  .jroute-tier.is-platinum {
-    color: var(--color-trophy-platinum);
-  }
-
-  .jroute-tier.is-gold {
-    color: var(--color-trophy-gold);
-  }
-
-  /* Each kind its own tag: natural quiet, a hunt in the accent, a grind warm. */
-  .jroute-kind {
-    padding: 0 6px;
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-tag);
-    color: var(--color-fg-muted);
-    font-size: 10.5px;
-    font-weight: var(--weight-semibold);
-  }
-
-  .jroute-kind.is-hunt {
-    border-color: color-mix(in srgb, var(--color-accent) var(--alpha-line), transparent);
-    color: var(--color-accent);
-  }
-
-  .jroute-kind.is-grind {
-    border-color: color-mix(in srgb, var(--color-highlight-warm) var(--alpha-line), transparent);
-    color: var(--color-highlight-warm);
-  }
-
-  /* The kinds' meaning, folded behind a quiet ⓘ line at the top of the route. */
-  .jroute-legend-wrap {
-    display: grid;
-    gap: 8px;
-  }
-
-  .journey .jroute-legend-toggle {
+@layer screens {
+  /* The thanks after rating a tip: a check that pops with a small burst, the line sliding in. */
+  .roadmap-rate-thanks {
     display: inline-flex;
-    gap: 6px;
     align-items: center;
-    justify-self: start;
-    min-height: 32px;
-    padding: 0 4px;
-    border: 0;
-    background: none;
-    color: var(--color-fg-muted);
-    font-size: var(--text-xs);
-  }
-
-  .journey .jroute-legend-toggle:hover,
-  .journey .jroute-legend-toggle[aria-expanded="true"] {
+    gap: 12px;
+    margin: 0;
+    padding: 8px 14px 8px 8px;
+    border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--color-accent) 10%, transparent);
     color: var(--color-fg);
+    font-weight: var(--weight-medium);
+    animation: rate-thanks-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
   }
 
-  .jroute-legend-toggle .icon {
-    width: 14px;
-    height: 14px;
-  }
-
-  .jroute-legend {
+  .roadmap-rate-burst {
+    position: relative;
     display: grid;
-    gap: 6px;
-    margin: 0;
-    padding: 12px 14px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
-    background: var(--color-surface);
-  }
-
-  .jroute-legend div {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-  }
-
-  .jroute-legend dt {
+    place-items: center;
+    width: 28px;
+    height: 28px;
     flex: none;
+    border-radius: var(--radius-round);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--color-accent) 55%, transparent);
+    animation: rate-check-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.6) 0.1s both;
   }
 
-  .jroute-legend dd {
-    margin: 0;
-    color: var(--color-fg-muted);
-    font-size: var(--text-xs);
+  .roadmap-rate-burst > .icon {
+    width: 15px;
+    height: 15px;
   }
 
-  .jroute-risk {
-    color: var(--color-highlight-warm);
+  /* Six sparks fly out from the check once. */
+  .roadmap-rate-burst > i {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    border-radius: var(--radius-round);
+    background: var(--color-accent);
+    rotate: calc(var(--spark) * 60deg);
+    animation: rate-spark 0.7s ease-out 0.2s both;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .jroute-stop.is-next .jroute-node {
-      animation: none;
+  @keyframes rate-thanks-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.96);
     }
   }
 
-  @media (max-width: 480px) {
-    .roadmap-expedition {
-      margin-right: -16px;
-      margin-left: -16px;
+  @keyframes rate-check-pop {
+    from {
+      transform: scale(0);
+    }
+  }
+
+  @keyframes rate-spark {
+    from {
+      opacity: 1;
+      transform: translate(-50%, -50%) translateY(0);
+    }
+
+    to {
+      opacity: 0;
+      transform: translate(-50%, -50%) translateY(-22px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .roadmap-rate-thanks,
+    .roadmap-rate-burst,
+    .roadmap-rate-burst > i {
+      animation: none;
+    }
+
+    .roadmap-rate-burst > i {
+      display: none;
     }
   }
 }

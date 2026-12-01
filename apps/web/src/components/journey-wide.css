@@ -1,0 +1,1471 @@
+@layer screens {
+  .journey-wide {
+    min-width: 0;
+    container-type: inline-size;
+  }
+
+  .journey-cinema {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background:
+      radial-gradient(
+        ellipse at 72% 22%,
+        color-mix(in srgb, var(--game-tint, var(--color-accent)) var(--alpha-soft), transparent),
+        transparent 60%
+      ),
+      var(--color-bg);
+  }
+
+  .journey-cinema-scenes,
+  .journey-cinema-scenes > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .journey-cinema-scenes > img {
+    object-fit: cover;
+    object-position: center 38%;
+    opacity: 0;
+    transform: scale(1.035);
+    transition: opacity 1.8s ease;
+  }
+
+  .journey-cinema-scenes > img.is-active {
+    opacity: 1;
+    animation: journey-scene-drift 18s ease-out both;
+  }
+
+  .journey-cinema.is-paused .journey-cinema-scenes > img {
+    animation-play-state: paused;
+  }
+
+  .journey-cinema::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--color-bg) 95%, transparent),
+        color-mix(in srgb, var(--color-bg) 69%, transparent) 32%,
+        color-mix(in srgb, var(--color-bg) 9%, transparent) 68%,
+        color-mix(in srgb, var(--color-bg) 22%, transparent)
+      ),
+      linear-gradient(
+        0deg,
+        var(--color-bg),
+        color-mix(in srgb, var(--color-bg) 85%, transparent) 13%,
+        color-mix(in srgb, var(--color-bg) 6%, transparent) 64%,
+        color-mix(in srgb, var(--color-bg) 24%, transparent)
+      );
+  }
+
+  .journey-cinema-inner {
+    position: relative;
+    z-index: 2;
+    padding: 26px clamp(24px, 3.2vw, 56px) 28px;
+  }
+
+  .journey-cinema-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: 44px;
+    color: var(--color-fg-muted);
+    font-size: var(--text-sm);
+  }
+
+  .journey-breadcrumb,
+  .journey-scene-controls {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .journey-breadcrumb b {
+    font-weight: var(--weight-medium);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .journey-breadcrumb > a {
+    flex-shrink: 0;
+  }
+
+  /* The page's back link keeps its own spacing elsewhere; in the hero it sits on the line. */
+  .journey-breadcrumb .back-link {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .journey-scene-controls {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+  }
+
+  .journey-icon-button {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    flex: none;
+    border-radius: var(--radius-round);
+    border: 1px solid color-mix(in srgb, var(--color-overlay) var(--alpha-line), transparent);
+    background: color-mix(in srgb, var(--color-bg) var(--alpha-glow), transparent);
+    color: var(--color-fg);
+    cursor: pointer;
+    transition:
+      background var(--motion-tab),
+      border-color var(--motion-tab);
+  }
+
+  .journey-icon-button:hover:not(:disabled) {
+    color: var(--color-accent);
+    border-color: var(--color-accent);
+    background: var(--color-bg);
+  }
+
+  .journey-icon-button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .journey-icon-button > .icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .journey-cinema-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+    align-items: end;
+    gap: 30px;
+    min-height: 0;
+    padding: 18px 0 26px;
+  }
+
+  .journey-cinema-title {
+    min-width: 0;
+    padding-bottom: 4px;
+  }
+
+  .journey-cinema-cover {
+    display: none;
+  }
+
+  .journey-cinema-kicker {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 25px;
+    font-size: var(--text-xs);
+  }
+
+  .journey-cinema-kicker > span {
+    border: 1px solid color-mix(in srgb, var(--color-overlay) var(--alpha-strong), transparent);
+    border-radius: var(--radius-tag);
+    padding: 4px 8px;
+    font-weight: var(--weight-bold);
+  }
+
+  .journey-cinema-kicker > small {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--color-accent);
+    font-size: inherit;
+  }
+
+  .journey-cinema-kicker i {
+    width: 5px;
+    height: 5px;
+    border-radius: var(--radius-round);
+    background: var(--color-accent);
+    box-shadow: var(--shadow-glow);
+  }
+
+  .journey-cinema-eyebrow {
+    display: block;
+    margin-bottom: 14px;
+    color: var(--color-fg-muted);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+  }
+
+  .journey-cinema-title h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-journey-title);
+    font-weight: var(--weight-bold);
+    line-height: 1.04;
+    letter-spacing: -0.065em;
+    overflow-wrap: anywhere;
+    text-shadow: 0 6px 48px color-mix(in srgb, var(--color-shadow) var(--alpha-line), transparent);
+  }
+
+  /* The name's second half in the game's own colour (the brand's when it has none). */
+  .journey-cinema-title h1 > span {
+    display: block;
+    width: fit-content;
+    padding-right: 8px;
+    color: var(--game-tint, var(--color-accent));
+    background: linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--game-tint, var(--color-accent)) 55%, var(--color-fg)),
+      var(--game-tint, var(--color-accent)) 50%,
+      color-mix(in srgb, var(--game-tint, var(--color-accent)) 70%, var(--color-fg))
+    );
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .journey-cinema-position {
+    margin: 22px 0 0;
+    color: var(--color-fg-muted);
+    font-size: var(--text-md);
+  }
+
+  .journey-cinema-position b {
+    color: var(--color-fg);
+    font-weight: var(--weight-bold);
+  }
+
+  /* A game outside the library: saving it and the store, under the facts; the platinum's share. */
+  .journey-cinema-cta {
+    max-width: 440px;
+    margin-top: 18px;
+  }
+
+  .journey-cinema-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    margin: 14px 0 0;
+    color: var(--color-fg-muted);
+    font-size: var(--text-sm);
+  }
+
+  .journey-cinema-facts b {
+    margin-right: 3px;
+    color: var(--color-fg);
+    font: var(--weight-bold) var(--text-md) var(--font-display);
+  }
+
+  .journey-cinema-facts .is-warning b {
+    color: var(--color-trophy-gold);
+  }
+
+  /* The active quest: a frame lit from lime to magenta around a dark card that floats. */
+  .journey-quest {
+    position: relative;
+    display: grid;
+    gap: 16px;
+    padding: 22px;
+    border: 2px solid transparent;
+    border-radius: calc(var(--radius-card) + 4px);
+    background:
+      linear-gradient(
+        color-mix(in srgb, var(--color-bg) 92%, transparent),
+        color-mix(in srgb, var(--color-bg) 92%, transparent)
+      )
+      padding-box,
+      linear-gradient(
+        140deg,
+        color-mix(in srgb, var(--color-accent) 75%, transparent),
+        color-mix(in srgb, var(--color-glow) 25%, transparent) 40%,
+        color-mix(in srgb, var(--game-tint, var(--color-accent)) 55%, transparent)
+      )
+      border-box;
+    box-shadow:
+      0 30px 80px color-mix(in srgb, var(--color-shadow) 55%, transparent),
+      0 0 60px color-mix(in srgb, var(--color-accent) 12%, transparent);
+    backdrop-filter: blur(18px);
+    animation: quest-float 6s ease-in-out infinite;
+  }
+
+  @keyframes quest-float {
+    50% {
+      translate: 0 -6px;
+    }
+  }
+
+  .journey-quest-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--color-accent);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+  }
+
+  .journey-quest-label .icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .journey-quest-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .journey-quest-art {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface-raised);
+    overflow: hidden;
+  }
+
+  .journey-quest-art > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .journey-quest-art > .trophy-medal {
+    width: 38px;
+    height: 38px;
+  }
+
+  .journey-quest-head h2 {
+    margin: 0 0 4px;
+    font: var(--weight-bold) var(--text-2xl) / var(--leading-snug) var(--font-display);
+    letter-spacing: var(--tracking-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .journey-quest-head p {
+    margin: 0;
+    color: var(--color-fg-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-body);
+  }
+
+  .journey-quest-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 0;
+  }
+
+  .journey-quest-stats > div {
+    padding: 10px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--color-fg) 2%, transparent);
+  }
+
+  .journey-quest-stats dt {
+    color: var(--color-fg-muted);
+    font-size: var(--text-xs);
+  }
+
+  .journey-quest-stats dd {
+    margin: 3px 0 0;
+    font: var(--weight-bold) var(--text-xl) / 1.15 var(--font-display);
+  }
+
+  .journey-quest-stats dd.is-accent {
+    color: var(--color-accent);
+  }
+
+  .journey-quest-stats dd small {
+    margin-left: 1px;
+    font-size: var(--text-sm);
+  }
+
+  .journey-quest-place {
+    margin: 0;
+    color: var(--color-fg-muted);
+    font-size: var(--text-sm);
+  }
+
+  .journey-quest-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .journey-quest-actions > .button {
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+  }
+
+  .journey-quest-actions > .button > .icon {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+
+  .journey-quest-actions > .button:first-child {
+    box-shadow: 0 8px 30px color-mix(in srgb, var(--color-accent) 30%, transparent);
+  }
+
+  .journey-quest-finale.trophy-medal {
+    width: 72px;
+    height: 72px;
+    margin-top: 20px;
+  }
+
+  .journey-hud {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.9fr);
+    align-items: center;
+    gap: 28px;
+    padding: 24px 28px;
+    border: 1px solid color-mix(in srgb, var(--color-fg-muted) var(--alpha-line), transparent);
+    border-radius: var(--radius-card);
+    background: linear-gradient(
+      105deg,
+      color-mix(in srgb, var(--color-accent) 5%, var(--color-surface-float)),
+      var(--color-surface)
+    );
+    backdrop-filter: blur(20px);
+    box-shadow: 0 12px 40px color-mix(in srgb, var(--color-shadow) var(--alpha-soft), transparent);
+  }
+
+  .journey-hud::before {
+    content: "";
+    position: absolute;
+    left: 30px;
+    right: 55%;
+    top: -1px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--color-accent-muted), transparent);
+  }
+
+  .journey-hud-meter {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    min-width: 0;
+  }
+
+  .journey-hud-ring {
+    position: relative;
+    flex: none;
+    width: 91px;
+    height: 91px;
+    border-radius: var(--radius-round);
+    display: grid;
+    place-items: center;
+    background: conic-gradient(
+      var(--color-accent) var(--progress, 0%),
+      color-mix(in srgb, var(--color-accent) var(--alpha-tint), transparent) 0
+    );
+  }
+
+  .journey-hud-ring::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: var(--radius-round);
+    background: var(--color-bg-subtle);
+    border: 6px solid var(--color-bg-subtle);
+    box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--color-accent) var(--alpha-tint), transparent);
+  }
+
+  .journey-hud-ring > b,
+  .journey-hud-ring > span {
+    position: relative;
+    text-align: center;
+  }
+
+  .journey-hud-ring b {
+    font: var(--weight-medium) var(--text-3xl) var(--font-display);
+    letter-spacing: var(--tracking-tight);
+  }
+
+  .journey-hud-ring small {
+    display: block;
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    color: var(--color-fg-muted);
+    margin-top: 3px;
+  }
+
+  .journey-hud-copy {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .journey-hud-copy > small {
+    font-size: var(--text-xs);
+    color: var(--color-accent);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+  }
+
+  .journey-hud-copy > strong {
+    display: block;
+    margin-top: 9px;
+    font: var(--weight-medium) var(--text-2xl) var(--font-display);
+  }
+
+  .journey-hud-copy > strong > span {
+    font-size: var(--text-md);
+    color: var(--color-fg-muted);
+  }
+
+  .journey-xp {
+    height: 3px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--color-overlay) var(--alpha-tint), transparent);
+    margin-top: 13px;
+    overflow: hidden;
+  }
+
+  .journey-xp > i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--color-journey-trail), var(--color-accent));
+    box-shadow: var(--shadow-glow);
+  }
+
+  .journey-loot {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 9px;
+    margin: 0;
+  }
+
+  .journey-slot {
+    --slot-color: var(--color-trophy-bronze);
+    position: relative;
+    padding: 12px 7px;
+    text-align: center;
+    border: 1px solid color-mix(in srgb, var(--slot-color) var(--alpha-line), transparent);
+    border-radius: var(--radius-control);
+    background: linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--slot-color) var(--alpha-tint), transparent),
+      transparent 80%
+    );
+    transition:
+      transform var(--motion-tab),
+      background var(--motion-tab);
+  }
+
+  .journey-slot.is-platinum {
+    --slot-color: var(--color-trophy-platinum);
+  }
+
+  .journey-slot.is-gold {
+    --slot-color: var(--color-trophy-gold);
+  }
+
+  .journey-slot.is-silver {
+    --slot-color: var(--color-trophy-silver);
+  }
+
+  .journey-slot::after {
+    content: "";
+    position: absolute;
+    left: 25%;
+    right: 25%;
+    bottom: -1px;
+    height: 2px;
+    background: var(--slot-color);
+    opacity: 0.4;
+  }
+
+  .journey-slot:hover {
+    transform: translateY(-3px);
+    background-color: color-mix(in srgb, var(--slot-color) var(--alpha-wash), transparent);
+  }
+
+  .journey-slot dt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--text-xs);
+    color: var(--color-fg-muted);
+  }
+
+  .journey-slot dt > .trophy-medal {
+    width: 30px;
+    height: 30px;
+  }
+
+  .journey-slot dd {
+    margin: 7px 0 0;
+    color: var(--slot-color);
+    font: var(--weight-medium) var(--text-body) var(--font-display);
+  }
+
+  .journey-slot dd > span {
+    font-size: var(--text-xs);
+    color: var(--color-fg-muted);
+  }
+
+  .journey-wide-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 8;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    min-width: 0;
+    padding: 0 clamp(24px, 3.2vw, 56px);
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface-float);
+    backdrop-filter: blur(18px);
+  }
+
+  .journey-wide-tab-list {
+    display: flex;
+    gap: 24px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .journey-wide-tab-list > button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 64px;
+    padding: 0 2px;
+    flex: none;
+    border: 0;
+    background: none;
+    color: var(--color-fg-muted);
+    font-size: var(--text-md);
+    font-weight: var(--weight-medium);
+  }
+
+  .journey-wide-tab-list > button > .icon {
+    width: 15px;
+    height: 15px;
+  }
+
+  .journey-wide-tab-list > button > small {
+    padding: 2px 4px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-tag);
+    font: var(--text-xs) var(--font-mono);
+  }
+
+  .journey-wide-tab-list > button[aria-current],
+  .journey-wide-tab-list > button:hover {
+    color: var(--color-accent);
+  }
+
+  .journey-wide-tab-list > button[aria-current]::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--color-accent);
+    box-shadow: var(--shadow-glow);
+  }
+
+  .journey-wide-mini {
+    display: flex;
+    gap: 12px;
+    min-width: 0;
+    font-size: var(--text-xs);
+    color: var(--color-fg-muted);
+    opacity: 0;
+    transform: translateY(4px);
+    transition:
+      opacity var(--motion-tab),
+      transform var(--motion-tab);
+  }
+
+  .journey-wide-tabs.is-stuck .journey-wide-mini {
+    opacity: 1;
+    transform: none;
+  }
+
+  .journey-wide-mini > span {
+    max-width: 140px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .journey-wide-mini b {
+    color: var(--color-accent);
+    font-family: var(--font-mono);
+  }
+
+  .journey-wide-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding: 38px clamp(24px, 3.2vw, 56px) 40px;
+  }
+
+  .journey-wide-body > * {
+    min-width: 0;
+  }
+
+  .journey-wide-body > .journey-guide.is-page {
+    padding: 24px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+  }
+
+  /* Each page's heading sits above its content, as the campaign's does. */
+  .journey-wide-body > .journey-page-heading {
+    margin-bottom: -4px;
+  }
+
+  /* The session's note is the page heading's lead here; its route card stands on its own. */
+  .journey-wide-body > .journey-session > p:first-child {
+    display: none;
+  }
+
+  .journey-wide-body > .journey-session > .plan {
+    margin-top: 0;
+  }
+
+  @media (min-width: 761px) {
+    .journey.is-cinematic {
+      margin-inline: -40px;
+    }
+
+    .journey.is-cinematic > :not(.journey-wide) {
+      margin-inline: 40px;
+    }
+
+    /* The similar games line up with the journey's content, which sits further in. */
+    .journey.is-cinematic > .game-band {
+      padding-inline: calc(clamp(24px, 3.2vw, 56px) - 40px);
+    }
+  }
+
+  @media (min-width: 761px) and (max-width: 1100px) {
+    .journey.is-cinematic {
+      margin-inline: -26px;
+    }
+
+    .journey.is-cinematic > :not(.journey-wide) {
+      margin-inline: 26px;
+    }
+
+    .journey.is-cinematic > .game-band {
+      padding-inline: max(0px, calc(clamp(24px, 3.2vw, 56px) - 26px));
+    }
+  }
+
+  /* The skeleton spaces its bars with the real gaps, not the default bar margin. */
+  .journey-wide-skeleton .sk + .sk {
+    margin-top: 0;
+  }
+
+  .journey-wide-skeleton .journey-cinema-top,
+  .journey-wide-skeleton .journey-cinema-kicker {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .journey-wide-skeleton .journey-cinema-kicker {
+    justify-content: start;
+    gap: 14px;
+  }
+
+  .journey-wide-skeleton-name,
+  .journey-wide-skeleton .journey-hud-copy,
+  .journey-wide-skeleton-quest > div,
+  .journey-wide-skeleton-campaign > div:first-child {
+    display: grid;
+    gap: 10px;
+  }
+
+  .journey-wide-skeleton .journey-hud-meter > .sk:first-child {
+    flex: none;
+    border-radius: var(--radius-round);
+  }
+
+  .journey-wide-skeleton-name {
+    margin-block: 18px;
+  }
+
+  .journey-wide-skeleton .journey-hud-copy > .sk {
+    max-width: 100%;
+  }
+
+  .journey-wide-skeleton .journey-slot {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+  }
+
+  .journey-wide-skeleton .journey-cinema-facts > span {
+    display: grid;
+    gap: 6px;
+  }
+
+  .journey-wide-skeleton .journey-quest {
+    animation: none;
+  }
+
+  .journey-wide-skeleton-quest {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+  }
+
+  .journey-wide-skeleton-campaign {
+    display: grid;
+    gap: 22px;
+    padding-block: 38px 40px;
+  }
+
+  .journey-wide-skeleton-campaign > .sk {
+    border-radius: var(--radius-card);
+  }
+
+  .journey-wide-skeleton-panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  .journey-wide-skeleton-panels > .sk {
+    border-radius: var(--radius-card);
+  }
+
+  @container (max-width: 850px) {
+    .journey-cinema-content {
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 24px;
+    }
+
+    .journey-cinema-title h1 {
+      font-size: var(--text-display);
+    }
+
+    .journey-hud {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    .journey-hud-copy {
+      max-width: none;
+    }
+
+    .journey-wide-mini {
+      display: none;
+    }
+  }
+
+  @container (max-width: 620px) {
+    .journey-cinema-content {
+      grid-template-columns: 1fr;
+      padding-top: 16px;
+      min-height: 0;
+    }
+
+    .journey-cinema-title h1 {
+      font-size: var(--text-display-lg);
+    }
+
+    .journey-quest {
+      padding: 20px;
+    }
+
+    .journey-cinema-top {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .journey-breadcrumb b {
+      display: none;
+    }
+
+    .journey-wide-tab-list {
+      gap: 18px;
+    }
+
+    .journey-wide-tab-list > button > .icon {
+      display: none;
+    }
+
+    .journey-hud {
+      padding: 20px;
+    }
+  }
+
+  @keyframes journey-scene-drift {
+    to {
+      transform: scale(1.1) translate(-0.8%, -0.3%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .journey-cinema-scenes > img,
+    .journey-wide-mini,
+    .journey-slot,
+    .journey-quest {
+      animation: none;
+      transition: none;
+      transform: none;
+    }
+  }
+}
+
+@layer screens {
+  /* The platinum HUD sits in the hero, under the position line: a meter and the four tier slots. */
+  @media (min-width: 761px) {
+    .journey-cinema-title > .journey-hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 12px;
+      margin-top: 18px;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+
+    .journey-cinema-title > .journey-hud::before {
+      display: none;
+    }
+
+    .journey-cinema-title .journey-hud-meter {
+      gap: 16px;
+      padding: 12px 20px 12px 12px;
+      border: 1px solid color-mix(in srgb, var(--color-accent) 14%, transparent);
+      border-radius: var(--radius-card);
+      background: color-mix(in srgb, var(--color-surface-float) 80%, transparent);
+      backdrop-filter: blur(14px);
+    }
+
+    .journey-cinema-title .journey-hud-ring {
+      width: 72px;
+      height: 72px;
+      box-shadow: 0 0 34px color-mix(in srgb, var(--color-accent) 25%, transparent);
+    }
+
+    .journey-cinema-title .journey-hud-ring > b {
+      position: relative;
+      font: var(--weight-bold) var(--text-xl) var(--font-display);
+    }
+
+    .journey-cinema-title .journey-hud-copy {
+      display: grid;
+      gap: 3px;
+    }
+
+    .journey-cinema-title .journey-hud-copy > strong {
+      margin: 0;
+      font: var(--weight-bold) var(--text-xl) var(--font-display);
+    }
+
+    .journey-cinema-title .journey-hud-copy > span {
+      color: var(--color-fg-muted);
+      font-size: var(--text-sm);
+    }
+
+    .journey-cinema-title .journey-xp {
+      width: 190px;
+      height: 6px;
+      margin-top: 6px;
+    }
+
+    .journey-cinema-title .journey-loot {
+      grid-template-columns: repeat(4, 70px);
+      gap: 8px;
+    }
+
+    .journey-cinema-title .journey-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 8px 0;
+      border-radius: var(--radius-card);
+      background: color-mix(in srgb, var(--color-surface-float) 80%, transparent);
+      backdrop-filter: blur(14px);
+    }
+
+    /* Medal, then the count, then the tier's name. */
+    .journey-cinema-title .journey-slot dt {
+      display: contents;
+    }
+
+    .journey-cinema-title .journey-slot dt > .trophy-medal {
+      order: 0;
+      width: 26px;
+      height: 26px;
+    }
+
+    .journey-cinema-title .journey-slot dd {
+      order: 1;
+      margin: 2px 0 0;
+      color: var(--color-fg);
+      font: var(--weight-bold) var(--text-md) var(--font-mono);
+    }
+
+    .journey-cinema-title .journey-slot dt > span {
+      order: 2;
+      color: var(--color-fg-muted);
+      font-size: var(--text-xs);
+    }
+
+    .journey-cinema-title .journey-slot dd > span {
+      font: inherit;
+      color: var(--color-fg);
+    }
+  }
+
+  /* The tabs: the key that opens each, and the line under the open one, lit. */
+  .journey-wide-tab-list > button > kbd {
+    padding: 1px 5px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-tag);
+    color: var(--color-fg-muted);
+    font: var(--text-xs) var(--font-mono);
+  }
+
+  .journey-wide-tab-list > button[aria-current] {
+    color: var(--color-fg);
+  }
+
+  .journey-wide-tab-list > button[aria-current]::after {
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    box-shadow: 0 0 6px color-mix(in srgb, var(--color-accent) 45%, transparent);
+  }
+
+  .journey-wide-mini {
+    align-items: center;
+  }
+
+  .journey-wide-mini > .journey-xp {
+    width: 140px;
+    height: 6px;
+    margin: 0;
+  }
+}
+
+@layer screens {
+  /* The hero reaches the top of the page, behind the bar with the search, edge to edge: the scene is
+     the page's backdrop and the text sits low over it. */
+  @media (min-width: 761px) {
+    .content:has(.journey.is-cinematic) > .topbar {
+      position: relative;
+      z-index: 6;
+      border-bottom-color: transparent;
+    }
+
+    .journey.is-cinematic .journey-cinema {
+      margin-top: -111px;
+    }
+
+    .journey.is-cinematic .journey-cinema-inner {
+      display: flex;
+      flex-direction: column;
+      min-height: min(80vh, 780px);
+      padding-top: 119px;
+    }
+
+    .journey.is-cinematic .journey-cinema-content {
+      flex: 1;
+      align-items: end;
+      padding: 24px 0 34px;
+    }
+
+    /* A warm light over the scene. */
+    .journey.is-cinematic .journey-cinema-scenes::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: radial-gradient(
+        120% 80% at 80% 10%,
+        color-mix(in srgb, var(--game-tint, var(--color-accent)) 14%, transparent),
+        transparent 60%
+      );
+      pointer-events: none;
+    }
+
+    .journey.is-cinematic .journey-cinema-eyebrow {
+      display: none;
+    }
+
+    .journey.is-cinematic .journey-cinema-kicker {
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .journey.is-cinematic .journey-cinema-kicker > span,
+    .journey.is-cinematic .journey-cinema-kicker > small {
+      padding: 4px 10px;
+      border: 1px solid var(--color-border-strong);
+      border-radius: var(--radius-tag);
+      background: color-mix(in srgb, var(--color-bg) 50%, transparent);
+      backdrop-filter: blur(8px);
+      font-size: var(--text-xs);
+      font-weight: var(--weight-medium);
+    }
+
+    .journey.is-cinematic .journey-cinema-kicker > small {
+      border-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+    }
+
+    .journey.is-cinematic .journey-cinema-kicker i {
+      width: 7px;
+      height: 7px;
+      animation: journey-live 1.6s ease-in-out infinite;
+    }
+
+    .journey.is-cinematic .journey-cinema-position {
+      margin-top: 18px;
+      font-size: var(--text-lg);
+    }
+
+    .journey.is-cinematic .journey-cinema-facts {
+      margin-top: 16px;
+      font-size: var(--text-sm);
+    }
+
+    .journey.is-cinematic .journey-cinema-facts b {
+      font-size: var(--text-lg);
+    }
+  }
+
+  @keyframes journey-live {
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .journey.is-cinematic .journey-cinema-kicker i {
+      animation: none;
+    }
+  }
+}
+
+@layer screens {
+  @media (min-width: 761px) {
+    /* The tabs float over the page until they stick, then take a blurred backing. */
+    .journey.is-cinematic .journey-wide-tabs {
+      background: transparent;
+      backdrop-filter: none;
+      transition: background var(--motion-tab);
+    }
+
+    .journey.is-cinematic .journey-wide-tabs.is-stuck {
+      background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+      backdrop-filter: blur(16px);
+    }
+  }
+}
+
+@layer screens {
+  /* A phone: the hero on the game screen, the links under it. */
+  @media (max-width: 760px) {
+    .journey.is-phone {
+      margin-inline: -22px;
+    }
+
+    .journey.is-phone > :not(.journey-cinema) {
+      margin-inline: 22px;
+    }
+
+    /* The hero's picture goes up behind the top bar, as on a large screen. */
+    .content:has(> .topbar + .page .journey.is-phone) > .topbar {
+      position: relative;
+      z-index: 6;
+      border-bottom-color: transparent;
+    }
+
+    .content:has(> .topbar + .page .journey.is-phone) .journey.is-phone .journey-cinema {
+      margin-top: -88px;
+    }
+
+    .content:has(> .topbar + .page .journey.is-phone) .journey.is-phone .journey-cinema-inner {
+      padding-top: 96px;
+    }
+
+    /* Only the way back and the pictures on top: the scenes still change by themselves. */
+    .journey.is-phone .journey-breadcrumb > :not(:first-child),
+    .journey.is-phone .journey-scene-controls > span,
+    .journey.is-phone .journey-scene-controls > .journey-icon-button,
+    .journey.is-phone .journey-quest {
+      display: none;
+    }
+
+    /* A phone has no dark side for the text: the whole picture is darkened, more at the bottom. */
+    .journey.is-phone .journey-cinema::after {
+      background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--color-bg) 55%, transparent),
+        color-mix(in srgb, var(--color-bg) 72%, transparent) 40%,
+        color-mix(in srgb, var(--color-bg) 88%, transparent)
+      );
+    }
+
+    /* The picture and its shade fade into the page itself, which is not one flat colour: painting
+       the bottom in the background colour left a seam. */
+    .journey.is-phone .journey-cinema {
+      background: none;
+    }
+
+    .journey.is-phone .journey-cinema-scenes,
+    .journey.is-phone .journey-cinema::after {
+      mask-image: linear-gradient(180deg, var(--color-bg) 70%, transparent);
+    }
+
+    .journey.is-phone .journey-cinema-title > h1,
+    .journey.is-phone .journey-cinema-eyebrow,
+    .journey.is-phone .journey-cinema-kicker,
+    .journey.is-phone .journey-cinema-position {
+      text-shadow: 0 1px 12px var(--color-bg);
+    }
+
+    /* The name runs on as one text; only its colours change halfway. */
+    .journey.is-phone .journey-cinema-title h1 > span {
+      display: inline;
+      padding-right: 0;
+    }
+
+    .journey.is-phone .journey-cinema-title > .journey-hud {
+      margin-top: 16px;
+    }
+
+    /* A quiet glass box: the trophies' own colours carry it. */
+    .journey.is-phone .journey-hud {
+      border-color: var(--color-border);
+      background: color-mix(in srgb, var(--color-bg) 72%, transparent);
+    }
+
+    .journey.is-phone .journey-hud::before {
+      display: none;
+    }
+
+    /* The name's coloured half is painted through the text: a shadow would cover it. */
+    .journey.is-phone .journey-cinema-title > h1 > span {
+      text-shadow: none;
+    }
+
+    .journey.is-phone .journey-cinema-content {
+      padding-bottom: 0;
+    }
+
+    /* The picture fades out under the facts, not on their edge: the space below them is the hero's. */
+    .journey.is-phone .journey-cinema-inner {
+      padding-bottom: 14px;
+    }
+
+    .journey.is-phone .journey-cinema-title {
+      padding-bottom: 0;
+    }
+
+    .journey.is-phone {
+      gap: 0;
+    }
+
+    .journey-phone-body {
+      display: grid;
+      gap: 20px;
+    }
+
+    .journey.is-phone .journey-cinema-inner {
+      padding-inline: 16px;
+    }
+
+    .journey.is-phone .journey-cinema-content {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* The cover on the left; the platform, the line and the name together beside its bottom. */
+    .journey.is-phone .journey-cinema-title {
+      display: grid;
+      grid-template-columns: 100px minmax(0, 1fr);
+      grid-template-rows: 1fr auto auto auto;
+      column-gap: 16px;
+    }
+
+    .journey.is-phone .journey-cinema-title > * {
+      grid-column: 1 / -1;
+    }
+
+    .journey.is-phone .journey-cinema-title > .journey-cinema-cover {
+      display: block;
+      grid-column: 1;
+      grid-row: 1 / span 4;
+      width: 100px;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+      border: 1px solid var(--color-border-strong);
+      border-radius: var(--radius-control);
+      box-shadow: var(--shadow-popover);
+    }
+
+    .journey.is-phone .journey-cinema-title > .journey-cinema-kicker,
+    .journey.is-phone .journey-cinema-title > .journey-cinema-eyebrow,
+    .journey.is-phone .journey-cinema-title > h1,
+    .journey.is-phone .journey-cinema-title > .journey-wide-skeleton-name {
+      grid-column: 2;
+      margin: 0;
+    }
+
+    .journey.is-phone .journey-cinema-title > .journey-cinema-kicker {
+      grid-row: 2;
+      margin-bottom: 12px;
+    }
+
+    .journey.is-phone .journey-cinema-title > .journey-cinema-eyebrow {
+      grid-row: 3;
+      margin-bottom: 8px;
+    }
+
+    .journey.is-phone .journey-cinema-title > .journey-wide-skeleton-name {
+      gap: 6px;
+      margin: 0;
+    }
+
+    .journey-wide-skeleton.is-phone .journey-cinema-title > .journey-cinema-cover {
+      height: auto;
+    }
+
+    .journey.is-phone .journey-cinema-title > h1,
+    .journey.is-phone .journey-cinema-title > .journey-wide-skeleton-name {
+      grid-row: 4;
+      align-self: end;
+      font-size: 32px;
+      line-height: 1;
+    }
+
+    .journey.is-phone .journey-cinema-position {
+      margin-top: 16px;
+    }
+
+    .journey.is-phone .journey-quest-actions {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .journey.is-phone .journey-hud,
+    .journey.is-phone .journey-cinema-title > .journey-hud {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      padding: 16px;
+    }
+
+    .journey.is-phone .journey-hud-ring {
+      width: 72px;
+      height: 72px;
+    }
+
+    .journey.is-phone .journey-hud-ring b {
+      font-size: var(--text-xl);
+    }
+
+    .journey.is-phone .journey-cinema-title .journey-xp {
+      width: auto;
+    }
+
+    .journey.is-phone .journey-cinema-title .journey-loot {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .journey.is-phone .journey-slot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 4px;
+    }
+
+    .journey.is-phone .journey-slot dt > span {
+      display: none;
+    }
+
+    .journey.is-phone .journey-slot dt > .trophy-medal {
+      width: 22px;
+      height: 22px;
+    }
+
+    .journey.is-phone .journey-slot dd {
+      margin: 0;
+      font-size: var(--text-md);
+    }
+
+    .journey.is-phone .journey-cinema-facts {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .journey.is-phone .journey-cinema-facts > span {
+      display: grid;
+      gap: 2px;
+      align-content: start;
+      justify-items: center;
+      text-align: center;
+      padding: 8px;
+      color: var(--color-fg-muted);
+      font-size: var(--text-sm);
+      line-height: var(--leading-snug);
+      background: color-mix(in srgb, var(--color-bg) 72%, transparent);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-control);
+      backdrop-filter: blur(12px);
+    }
+
+    .journey.is-phone .journey-cinema-facts b {
+      margin: 0;
+      font-size: var(--text-md);
+    }
+  }
+
+  @media (max-width: 480px) {
+    .journey.is-phone {
+      margin-inline: -16px;
+    }
+
+    .journey.is-phone > :not(.journey-cinema) {
+      margin-inline: 16px;
+    }
+  }
+}

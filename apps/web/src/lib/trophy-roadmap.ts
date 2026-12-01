@@ -128,15 +128,6 @@ function names(step: string, name: string | undefined) {
 const mentions = (step: string, trophy: Trophy) =>
   names(step, trophy.name) || names(step, trophy.nameEn)
 
-/** A phase's goal for the whole phase, without the steps that name a trophy still hidden. */
-export function phasePlan(goal: string, trophies: Trophy[]) {
-  const hidden = trophies.filter((t) => t.hidden && !t.earned)
-  return goal
-    .split(/\n+/)
-    .filter((line) => !hidden.some((t) => mentions(line, t)))
-    .join('\n')
-}
-
 /**
  * The guide's steps that name this trophy and no other; with none and no tip of its own, the steps it
  * shares with other trophies, never one that names a trophy still hidden.

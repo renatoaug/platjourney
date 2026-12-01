@@ -232,16 +232,16 @@ test('the journey page asks Nexo in context and comes back to the same route', a
     path: '/game?view=journey',
     value: { data: { ...SAMPLE_DATA, current: journeyFixture } },
   })
-  const roadmap = document.querySelector('.trophy-roadmap')
+  const roadmap = document.querySelector('.journey-campaign')
   expect(roadmap).toBeTruthy()
   // The floating Nexo opens a conversation about the game on screen, over the page.
   fireEvent.click(screen.getByRole('button', { name: 'Falar com o Nexo' }))
   await screen.findByRole('button', { name: 'Voltar à jornada' })
   expect(where()).toStartWith('/nexo')
-  expect(document.querySelector('.trophy-roadmap')).toBe(roadmap)
+  expect(document.querySelector('.journey-campaign')).toBe(roadmap)
   fireEvent.click(screen.getByRole('button', { name: 'Voltar à jornada' }))
   await waitFor(() => expect(document.querySelector('.journey-chat')).toBeNull())
-  expect(document.querySelector('.trophy-roadmap')).toBe(roadmap)
+  expect(document.querySelector('.journey-campaign')).toBe(roadmap)
   expect(screen.getByTestId('location').textContent).toBe('/game?view=journey')
 })
 

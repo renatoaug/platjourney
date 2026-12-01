@@ -37,7 +37,7 @@ const closedFor = (): string | null => {
 }
 
 /** The plan still on with a step left, or null. */
-export const planOn = (plan: SessionPlan | null | undefined): SessionPlan | null =>
+const planOn = (plan: SessionPlan | null | undefined): SessionPlan | null =>
   plan && plan.status === 'active' && plan.nextIndex >= 0 ? plan : null
 
 /** The plan on, read again on every change of screen (a plan made, a step done) and on return. */

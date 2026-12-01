@@ -1,4 +1,4 @@
-import { afterEach, expect, jest, mock, spyOn, test } from 'bun:test'
+import { afterEach, beforeEach, expect, jest, mock, test } from 'bun:test'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { MockAppState, SAMPLE_DATA } from '../../src/app/app-state'
@@ -8,7 +8,10 @@ import { similarGamesData } from '../../src/components/similar-games.stories'
 import type { GuideDetail } from '../../src/lib/types'
 import { Title, type TitleDetail } from '../../src/pages/title'
 import { ownedData, recommendedData } from '../../src/pages/title.stories'
-import { gone, mockApi, never, renderApp, reply } from '../support/web'
+import { gone, mockApi, mockViewport, never, renderApp, reply } from '../support/web'
+
+// The game screen and subpage assertions below are specifically the phone contract.
+beforeEach(() => mockViewport(375))
 
 afterEach(() => {
   jest.useRealTimers()
@@ -18,8 +21,18 @@ afterEach(() => {
 })
 
 const guide = ownedData.guide as GuideDetail
-// The owned game's overview: its facts card, the guide's card and, on the guide's page, its facts.
-const facts = () => document.querySelector('.game-facts')?.textContent
+/** Another viewport than the phone's: the phone's fake goes first, or the two would call each other. */
+function viewport(width: number) {
+  mock.restore()
+  mockViewport(width)
+}
+// The game's hero: its facts line and its tiers; the guide's link and, on the guide's page, its facts.
+const facts = () => document.querySelector('.journey-cinema-facts')?.textContent
+const tiers = () =>
+  [...document.querySelectorAll('.journey-loot .journey-slot')].map((slot) => ({
+    tier: [...slot.classList].find((c) => c.startsWith('is-'))?.slice(3),
+    shown: slot.querySelector('dd')?.textContent ?? '',
+  }))
 const guideCard = () => screen.getByRole('button', { name: /^Guia da platina/ }).textContent
 const quickFacts = () => document.querySelector('.journey-guide .quick-facts')?.textContent
 // Only the title's own requests; the similar games ask once the title is in.
@@ -48,16 +61,20 @@ test('a game from the library: progress, the guide numbers and the trophies', as
   const { calls } = open('/title/game/game%3A19561', ownedData)
   expect(await screen.findByRole('heading', { level: 1, name: 'DAYS GONE' })).toBeTruthy()
   expect(calls[0].path).toBe('/api/title?game=game%3A19561')
-  expect(screen.getByRole('progressbar', { name: 'Progresso no jogo' })).toBeTruthy()
-  // The guide's difficulty and time sit in the overview's facts.
-  expect(facts()).toContain('3/10Dificuldade')
-  expect(facts()).toContain('~70hTempo')
+  expect(screen.getByRole('progressbar', { name: 'Progresso dos troféus' })).toBeTruthy()
+  // An owned game: its status in the kicker, and each tier as earned of all.
+  expect(document.querySelector('.journey-cinema-kicker small')?.textContent).toBe('Em andamento')
+  expect(tiers().every(({ shown }) => /^\d+\/\d+$/.test(shown))).toBe(true)
+  // The guide's difficulty and time sit in the hero's facts.
+  expect(facts()).toContain('3/10 dificuldade')
+  expect(facts()).toMatch(/~70(?: horas|h) até a platina/)
   expect(document.querySelector('.journey-trophies, #title-trophies')?.textContent).toContain(
     'De raspão',
   )
-  expect(screen.getByRole('link', { name: /Voltar/ }).getAttribute('href')).toBe(
-    '/games?tab=discover',
-  )
+  // The way back sits in the hero's breadcrumb.
+  const back = screen.getByRole('link', { name: /Voltar/ })
+  expect(back.closest('.journey-breadcrumb')).toBeTruthy()
+  expect(back.getAttribute('href')).toBe('/games?tab=discover')
   // The rest of the guide's numbers are on the guide's page.
   fireEvent.click(screen.getByRole('button', { name: /^Guia da platina/ }))
   expect(quickFacts()).toContain('Jogadas mínimas1')
@@ -86,28 +103,41 @@ test('a game by name asks with its platform, PS5 by default', async () => {
   expect(second.calls[0].path).toBe('/api/title?name=Days%20Gone&platform=PS5')
 })
 
-test('loading: the one game page’s skeleton, whatever the link', () => {
-  mockApi({ '/api/title': never })
-  // A library game or a catalog one: one page, so one skeleton, with no old catalog layout.
-  for (const path of ['/title/id/NPWR1_00', '/title/game/game%3A1', '/title/name/Hades']) {
-    // The shell's floating Nexo, which follows the game on screen.
-    const view = renderApp(
-      <>
-        <Title />
-        <NexoBubble initial={{ x: 0, y: 0 }} />
-      </>,
-      { path, route: '/title/*' },
-    )
-    const skeleton = view.container.querySelector('.journey[aria-busy="true"]')
-    expect(skeleton).toBeTruthy()
-    expect(skeleton?.querySelector('.game-overview-head')).toBeTruthy()
-    expect(skeleton?.querySelector('.game-links')).toBeTruthy()
-    expect(skeleton?.querySelector('.journey-trophies')).toBeTruthy()
-    expect(view.container.querySelector('.trophy-roadmap')).toBeNull()
-    expect(view.container.querySelector('.guide-heading')).toBeNull()
-    view.unmount()
-  }
-})
+for (const width of [375, 1280]) {
+  test(`loading: the one game page’s skeleton, whatever the link (${width})`, () => {
+    viewport(width)
+    mockApi({ '/api/title': never })
+    // A library game or a catalog one: one page, so one skeleton, with no old catalog layout.
+    for (const path of ['/title/id/NPWR1_00', '/title/game/game%3A1', '/title/name/Hades']) {
+      // The shell's floating Nexo, which follows the game on screen.
+      const view = renderApp(
+        <>
+          <Title />
+          <NexoBubble initial={{ x: 0, y: 0 }} />
+        </>,
+        { path, route: '/title/*' },
+      )
+      const skeleton = view.container.querySelector('.journey[aria-busy="true"]')
+      expect(skeleton).toBeTruthy()
+      expect(skeleton?.querySelector('.journey-cinema')).toBeTruthy()
+      // The way back is in the skeleton's hero, not in a row of its own above it.
+      expect(skeleton?.querySelector('.journey-breadcrumb a')?.textContent).toContain('Voltar')
+      expect(view.container.querySelector('.game-page-actions')).toBeNull()
+      if (width > 760) {
+        expect(skeleton?.querySelector('.journey-wide .journey-wide-tabs')).toBeTruthy()
+        expect(skeleton?.querySelector('.journey-quest')).toBeTruthy()
+        expect(skeleton?.querySelector('.game-links')).toBeNull()
+      } else {
+        expect(skeleton?.querySelector('.journey-wide')).toBeNull()
+        expect(skeleton?.querySelector('.game-links')).toBeTruthy()
+        expect(skeleton?.querySelector('.journey-trophies')).toBeTruthy()
+      }
+      expect(view.container.querySelector('.trophy-roadmap')).toBeNull()
+      expect(view.container.querySelector('.guide-heading')).toBeNull()
+      view.unmount()
+    }
+  })
+}
 
 test('a game the player does not own: its list by tier, its facts and saving it', async () => {
   const calls = mockApi({
@@ -122,26 +152,27 @@ test('a game the player does not own: its list by tier, its facts and saving it'
   })
   renderApp(<Title />, { path: '/title/game/game%3A19561', route: '/title/*' })
   await screen.findByRole('heading', { name: 'DAYS GONE' })
-  // Nothing of the player's to show: no progress, and each tier counts from zero, so a list's one
-  // platinum never reads as one won.
+  // Nothing of the player's to show: no progress, no status, no chapter and no next trophy.
   expect(screen.queryByRole('progressbar')).toBeNull()
-  expect(document.querySelector('.game-overview-played')?.textContent).toMatch(/^\d+ troféus$/)
-  const trophyCount = recommendedData.trophies?.length ?? 0
-  const tierCounts = [...document.querySelectorAll('.game-tier b')].map(
-    (b) => b.textContent?.split('/') ?? [],
-  )
-  expect(tierCounts.every(([earned]) => earned === '0')).toBe(true)
-  expect(tierCounts.reduce((a, [, all]) => a + Number(all), 0)).toBe(trophyCount)
+  expect(document.querySelector('.journey-hud.is-totals .journey-hud-meter')).toBeNull()
+  expect(document.querySelector('.journey-cinema-kicker small')).toBeNull()
+  expect(document.querySelector('.journey-cinema-position')).toBeNull()
+  expect(document.querySelector('.journey-quest')).toBeNull()
+  // Each tier shows only how many it has, so a list's one platinum never reads as one won.
+  const trophyList = recommendedData.trophies ?? []
+  expect(tiers()).toHaveLength(4)
+  for (const { tier, shown } of tiers())
+    expect(shown).toBe(String(trophyList.filter((x) => x.type === tier).length))
   // Its facts: the guide's time.
-  expect(facts()).toMatch(/~70(?: horas|h)Tempo/)
+  expect(facts()).toMatch(/~70(?: horas|h) até a platina/)
   // No session route for a game the player does not have.
   expect(screen.queryByRole('button', { name: /^Planejar sessão/ })).toBeNull()
-  // The catalog trophies still list, under the cards.
+  // The catalog trophies still list, under the links.
   expect(document.querySelector('.journey-trophies')?.textContent).toContain('De raspão')
-  // The actions are saving and the store; Nexo is the floating bubble, not a button here.
-  expect(document.querySelector('.game-overview-cta')?.textContent).not.toContain(
-    'Perguntar ao Nexo',
-  )
+  // The actions sit in the hero: saving and the store; Nexo is the floating bubble, not a button.
+  const cta = document.querySelector('.journey-cinema .journey-cinema-cta')
+  expect(cta?.querySelector('#title-goal-add')).toBeTruthy()
+  expect(cta?.textContent).not.toContain('Perguntar ao Nexo')
   fireEvent.click(screen.getByRole('button', { name: /Salvar nos interesses/ }))
   expect(await screen.findByRole('button', { name: 'Nos interesses', pressed: true })).toBeTruthy()
   expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
@@ -198,14 +229,16 @@ test('a guide being researched: polls until it lands', async () => {
   renderApp(<Title />, { path: '/title/game/game%3A19561', route: '/title/*' })
   await act(async () => {})
   expect(guideCard()).toContain('Sendo preparado')
-  expect(document.querySelector('.game-facts')).toBeNull()
+  // No guide yet: the hero has none of its numbers.
+  expect(facts() ?? '').not.toContain('dificuldade')
+  expect(facts() ?? '').not.toContain('até a platina')
   building = false
   await act(async () => {
     jest.advanceTimersByTime(6000)
   })
   expect(titleCalls(calls)).toHaveLength(2)
   expect(guideCard()).toContain('Dicas, perdíveis e a ordem dos troféus')
-  expect(facts()).toContain('3/10Dificuldade')
+  expect(facts()).toContain('3/10 dificuldade')
   await act(async () => {
     jest.advanceTimersByTime(12_000)
   })
@@ -323,34 +356,62 @@ test('a catalog game offers a roadmap preview without asserting ownership or per
   expect(card.textContent).toContain('Prévia do caminho até a platina')
   fireEvent.click(card)
   expect(await screen.findByRole('heading', { level: 1, name: 'Jornada da platina' })).toBeTruthy()
-  expect(document.querySelector('.trophy-roadmap')).toBeTruthy()
-  expect(document.querySelector('.roadmap-preview-notice[role=status]')).toBeNull()
-  expect(document.querySelector('.roadmap-total')?.textContent).not.toContain('progresso')
-  expect(screen.queryByRole('button', { name: 'Voltar ao meu progresso' })).toBeNull()
-  expect(document.querySelector('.roadmap-past')).toBeNull()
+  // The same road as an owned game, from the start: nothing earned behind the player.
+  expect(document.querySelector('.journey-campaign .journey-road')).toBeTruthy()
+  expect(document.querySelector('.road-stop')).toBeTruthy()
+  expect(document.querySelector('.road-stop.is-behind, .road-check')).toBeNull()
+  expect(document.querySelector('.road-count')?.textContent).not.toContain('conquistado')
+  // The advice asks Nexo about the catalog game, not a PSN list the player does not have.
+  expect(document.querySelector('.roadmap-ask, .roadmap-ask-chip')?.getAttribute('href')).toContain(
+    `game=${encodeURIComponent('game:19561')}`,
+  )
 })
 
 test('without an account the tiers show how many trophies there are, never 0/46', async () => {
   open('/title/game/game%3A19561', recommendedData, { me: VISITOR })
   await screen.findByRole('heading', { name: 'DAYS GONE' })
-  const tiers = document.querySelector('.game-tiers')?.textContent ?? ''
-  expect(tiers).not.toBe('')
-  expect(tiers).not.toContain('/')
-  expect(screen.getByRole('link', { name: /Conectar minha PSN/ })).toBeTruthy()
+  expect(tiers()).toHaveLength(4)
+  expect(tiers().every(({ shown }) => /^\d+$/.test(shown))).toBe(true)
+  expect(document.querySelector('.journey-loot')?.textContent).not.toContain('/')
+  expect(screen.queryByRole('progressbar')).toBeNull()
+  // The way in sits where saving the game would be.
+  expect(
+    screen.getByRole('link', { name: /Conectar minha PSN/ }).closest('.journey-cinema-cta'),
+  ).toBeTruthy()
 })
 
-test('signed in, a game outside the library still counts its tiers from zero', async () => {
+test('signed in, a game outside the library shows its tiers as totals, never 0/x', async () => {
   open('/title/game/game%3A19561', recommendedData)
   await screen.findByRole('heading', { name: 'DAYS GONE' })
-  expect(document.querySelector('.game-tiers')?.textContent).toContain('0/')
+  const total = tiers().reduce((sum, { shown }) => sum + Number(shown), 0)
+  expect(total).toBe(recommendedData.trophies?.length ?? 0)
+  expect(document.querySelector('.journey-loot')?.textContent).not.toContain('/')
 })
 
+for (const me of [VISITOR, undefined]) {
+  test(`on a large screen, a catalog game's tabs have no session (${me ? 'visitor' : 'signed in'})`, async () => {
+    viewport(1280)
+    open('/title/game/game%3A19561', recommendedData, me && { me })
+    await screen.findByRole('heading', { level: 1, name: 'DAYS GONE' })
+    const nav = screen.getByRole('navigation', { name: 'Páginas do jogo' })
+    expect(
+      within(nav)
+        .getAllByRole('button')
+        .map((b) => b.textContent?.replace(/^\d|\d+$/g, '')),
+    ).toEqual(['Jornada', 'Guia', 'Troféus', 'Sobre'])
+    expect(document.querySelector('.journey-quest')).toBeNull()
+    expect(screen.queryByRole('progressbar')).toBeNull()
+  })
+}
+
 test('on a large screen, without an account, a game with a guide opens on the guide', async () => {
-  const wide = { matches: true, addEventListener() {}, removeEventListener() {} }
-  spyOn(window, 'matchMedia').mockReturnValue(wide as unknown as MediaQueryList)
+  viewport(1280)
   open('/title/game/game%3A19561', recommendedData, { me: VISITOR })
-  await screen.findByRole('heading', { name: 'DAYS GONE' })
-  expect(screen.getByRole('button', { name: 'Guia' }).getAttribute('aria-pressed')).toBe('true')
+  await screen.findByRole('heading', { level: 1, name: 'DAYS GONE' })
+  const nav = screen.getByRole('navigation', { name: 'Páginas do jogo' })
+  expect(within(nav).getByRole('button', { name: /Guia$/ }).getAttribute('aria-current')).toBe(
+    'page',
+  )
   expect(document.querySelector('#journey-guide-section')).toBeTruthy()
 })
 
