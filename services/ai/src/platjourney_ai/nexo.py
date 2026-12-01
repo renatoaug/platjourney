@@ -70,6 +70,13 @@ Nexo: Essa me pegou! Ainda não tenho isso mapeado em Ecos de Vidro, mas deixei 
 # The start of the answer when Nexo does not have it yet; the question is then kept for the guides.
 NOT_YET = 'Essa me pegou!'
 
+
+def not_yet(text: str) -> bool:
+    """Whether an answer says Nexo does not have it yet, wherever and however the model wrote it
+    ("…, essa me pegou!" after a first sentence counts)."""
+    return NOT_YET.lower() in text.lower()
+
+
 # The trophy-tip rules are the shared method, the same text connected assistants get.
 SYSTEM = _SYSTEM.replace('{tip}', method.TIP)
 
@@ -859,21 +866,30 @@ def map_note(game_map: MapSummary | None) -> str:
         ' responda com um resumo curto (quantos são, quantos o troféu pede, a dica que mais ajuda)'
         f' e termine com {MAP_MARK} sozinho na última linha, sem mais nada; o app troca pelo link'
         ' do mapa. Não liste os locais um por um. Em qualquer outra pergunta, não fale do mapa.'
+        ' O mapa do app só tem os pontos dessas categorias. Ícones, cores e marcadores que o'
+        ' próprio jogo mostra (alvos de missão, veículos a seguir, dicas compradas) estão no mapa'
+        ' do jogo: diga "no mapa do jogo", nunca só "no mapa", e não use'
+        f' {MAP_MARK} quando o que o jogador precisa achar só aparece lá.'
     )
 
 
 # The mark as models write it: [mapa], [map], [Mapa], alone on its line or after the text.
 _MAP_MARK = re.compile(r'[ \t]*\[(?:mapa|map)\][ \t]*', re.I)
+# An answer that sends the player to the game's own map ("as vans aparecem no mapa do jogo").
+_GAME_MAP = re.compile(
+    r"mapa do jogo|mapa do próprio jogo|in-game map|the game's (?:own )?map", re.I
+)
 
 
 def map_link(text: str, game_map: MapSummary | None, locale: str, focus: Sequence[str] = ()) -> str:
     """The mark becomes the link to the game's map, always at the very end (after the source line);
     without a map, it goes. A question about a trophy the map has spots for gets the link even when
-    the model left the mark out."""
+    the model left the mark out, unless the answer points at the game's own map instead: what it
+    sends the player to find (a mission marker, a van to follow) is not on the app's."""
     asked = {t.lower() for t in focus}
     on_map = (
         any(c.trophy and c.trophy.lower() in asked for c in game_map.categories)
-        if game_map
+        if game_map and not _GAME_MAP.search(text)
         else False
     )
     if not _MAP_MARK.search(text) and not on_map:
@@ -1004,7 +1020,7 @@ async def tip(
     # Nor do they promise to look into something: "not mapped yet" answers a question, and nobody
     # asked one here. The sentence goes, up to the promise that closes it.
     promise = rf'[ \t]*{re.escape(NOT_YET)}.*?(?:te chamo\.|$)'
-    return re.sub(promise, '', text, flags=re.M | re.S).strip()
+    return re.sub(promise, '', text, flags=re.M | re.S | re.I).strip()
 
 
 async def trophy_help(ctx: GameContext, trophy: Trophy) -> str:
@@ -1142,7 +1158,7 @@ async def _reply(
     )
     if found:
         answered = await ask(text, context, history, ctx.locale, conversation=True)
-        if NOT_YET not in answered:
+        if not not_yet(answered):
             return cite(answered, used)
         # Passages came back but did not cover it. Before telling the player it does not know, one
         # web search, within the day's budget, with the passages still in hand; the question is
@@ -1160,7 +1176,7 @@ async def _reply(
 def asks_back(answer: str) -> bool:
     """Whether an answer is a short question back to the player (what they meant), not an answer."""
     text = answer.strip()
-    return bool(text) and NOT_YET not in text and len(text) <= 300 and text.endswith('?')
+    return bool(text) and not not_yet(text) and len(text) <= 300 and text.endswith('?')
 
 
 async def searched_answer(
@@ -1179,7 +1195,7 @@ async def searched_answer(
         text,
         searched=answer.searches > 0,
         urls=list(answer.urls),
-        answered=NOT_YET not in answer.output_text,
+        answered=not not_yet(answer.output_text),
     )
     return answer.output_text
 
@@ -1202,7 +1218,7 @@ async def follow_up(ctx: GameContext, question: str) -> str | None:
     prompt = FOLLOW_UP.format(question=question, not_yet=NOT_YET)
     context = f'Contexto PSN do jogo atual:\n{lean_context(ctx, focus, question)}{found}'
     text = await ask(prompt, context, locale=ctx.locale, conversation=True)
-    return None if NOT_YET in text else cite(text, used)
+    return None if not_yet(text) else cite(text, used)
 
 
 async def gap_search_left() -> bool:

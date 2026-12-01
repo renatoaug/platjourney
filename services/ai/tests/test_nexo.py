@@ -1060,8 +1060,16 @@ async def test_an_answer_that_does_not_have_it_yet_keeps_the_question(
     assert recorded == ['qual a melhor build?']
 
 
+@pytest.mark.parametrize(
+    'unknown',
+    [
+        f'{nexo.NOT_YET} Ainda não tenho isso mapeado em Days Gone.',
+        # Written after a first sentence, in lower case, it is still not knowing.
+        'O aviso só limita uma van ativa. Se ele não oferece outra, essa me pegou! Deixei anotado.',
+    ],
+)
 async def test_passages_that_do_not_cover_it_search_the_web_before_saying_so(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, unknown: str
 ) -> None:
     searched: list[dict[str, Any]] = []
     recorded: list[dict[str, Any]] = []
@@ -1070,7 +1078,7 @@ async def test_passages_that_do_not_cover_it_search_the_web_before_saying_so(
         return ('\nTrechos dos guias: algo perto', [])
 
     async def not_yet(*_: Any, **__: Any) -> str:
-        return f'{nexo.NOT_YET} Ainda não tenho isso mapeado em Days Gone.'
+        return unknown
 
     async def from_the_web(*args: Any, **kwargs: Any) -> llm.Reply:
         searched.append({'context': args[1], **kwargs})
@@ -1214,6 +1222,10 @@ def test_a_collectibles_answer_ends_with_the_link_to_the_game_map() -> None:
         'Faça 250.\n\n[Abrir o mapa](/title/game/52189?view=map)'
     )
     assert nexo.map_link('Faça 250.', game_map, 'pt-BR', ['Other Trophy']) == 'Faça 250.'
+    # An answer about what only the game's own map shows gets no link to the app's.
+    vans = 'As vans aparecem em roxo no mapa do jogo: siga uma até o banco.'
+    assert nexo.map_link(vans, game_map, 'pt-BR', ["don't touch my deck"]) == vans
+    assert 'mapa do jogo' in note
 
 
 async def test_an_answer_that_names_a_trophy_on_the_map_links_to_it(
