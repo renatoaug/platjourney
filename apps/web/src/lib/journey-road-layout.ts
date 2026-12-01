@@ -30,6 +30,8 @@ export interface RoadStop {
   chapter?: number
   /** The guide warns it can be lost. */
   missable: boolean
+  /** A story trophy: it falls exactly at its step. */
+  story: boolean
   /** Where the app's players usually got it, when that (not where it opens) sets its place. */
   around?: number
   /** It opens only once the step it names is over (the step that ends a chapter): "after it". */
@@ -128,6 +130,7 @@ export function roadLayout(game: CurrentGame, track?: CampaignTrack) {
       chapter,
       after: after || undefined,
       around,
+      story,
       closes,
       missable: !trophy.earned && !!trophyAdvice(trophy, game.guide).warning,
     }

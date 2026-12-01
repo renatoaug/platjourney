@@ -62,8 +62,10 @@ const messages = defineMessages({
     behind: 'Já conquistados',
     missable: 'Perdível',
     afterStory: 'depois da história',
-    afterMission: 'depois da {step}',
-    afterStep: 'depois do {step}',
+    afterMission: 'abre depois da {step}',
+    afterStep: 'abre depois do {step}',
+    opensMission: 'abre na {step}',
+    opensStep: 'abre no {step}',
     aroundMission: 'por volta da {step}',
     aroundStep: 'por volta do {step}',
     closes: 'Fim do cap. {n}',
@@ -99,8 +101,10 @@ const messages = defineMessages({
     behind: 'Already earned',
     missable: 'Missable',
     afterStory: 'after the story',
-    afterMission: 'after {step}',
-    afterStep: 'after {step}',
+    afterMission: 'opens after {step}',
+    afterStep: 'opens after {step}',
+    opensMission: 'opens at {step}',
+    opensStep: 'opens at {step}',
     aroundMission: 'around {step}',
     aroundStep: 'around {step}',
     closes: 'End of ch. {n}',
@@ -192,8 +196,8 @@ function StopFlag({ next, closes }: { next: boolean; closes?: number }) {
 }
 
 /** Under a stop ahead: where it opens, whether it can be lost, its time in today's session. */
-/** Where a stop sits in the story: where players usually got it when they set its place, after the
- * step that ends a chapter, or the step it opens at. */
+/** One meaning under every stop, when it falls: a story trophy's step; where players usually got
+ * one; else, never read as "it falls here", where it opens. A stretch keeps its range. */
 function whereLabel(
   t: Translator<typeof messages>,
   stop: Stop,
@@ -205,7 +209,10 @@ function whereLabel(
       step: campaignStep(unit, number(stop.around)),
     })
   const step = campaignStep(unit, number(stop.from ?? 0))
-  return stop.after ? t(mission ? 'afterMission' : 'afterStep', { step }) : step
+  const stretch = stop.to !== undefined && stop.to !== stop.from
+  if (stop.story || stretch) return step
+  if (stop.after) return t(mission ? 'afterMission' : 'afterStep', { step })
+  return t(mission ? 'opensMission' : 'opensStep', { step })
 }
 
 function StopTags({
