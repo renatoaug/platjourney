@@ -10,8 +10,8 @@ The journey tells a player the order they will earn their trophies. Until now a 
 ## Decision
 The route, the suggestion and the server's focus order each open trophy by the step where it is probably earned (`expectedStep` in `shared/journey/places.ts`):
 
-1. **A trophy of a single moment**: where the guide places it, as before.
-2. **Any other trophy, from players**: `closingSteps` now works out a step for every trophy without a single moment (counts, collections and trophies the guide does not place). For each player, their story trophies are marks in time; between two marks the step goes in proportion to the time, before the first it grows from 0 (the start of the game, before step 1) since their first unlock of the game, and after a story's last step it is after the story. The median over at least 3 players is the trophy's step, never before the guide's start.
+1. **A trophy of a single moment**: where the guide places it, unless it is a hunt (`trophy_kinds`) that is not missable and at least 3 players earned it: then where those players did, never before the guide's moment. The guide says when a hunt opens; players say when it is done (GTA VI's bowling robbery opens when Chapter 1 ends, and players may go for it much later). A story trophy falls where the story puts it, and a missable must not wait for the players who got it late, so both keep the guide's moment. Without kinds in the guide, every trophy of a single moment keeps it, as before.
+2. **Any other trophy, from players**: `closingSteps` works out a step for every trophy that is not a mark of the story (counts, collections, hunts and trophies the guide does not place). For each player, their trophies of a single moment that players do not move are marks in time; between two marks the step goes in proportion to the time, before the first it grows from 0 (the start of the game, before step 1) since their first unlock of the game, and after a story's last step it is after the story. The median over at least 3 players is the trophy's step, never before the guide's start.
 3. **Without enough players**: a count or a collection sits halfway through the guide's range (its start when the guide gives only a start); the player's own PSN counter still projects at their pace. A trophy the guide does not place sits at the story trophy with the closest PSN rarity, as fewer players reach later moments; without a rarity, after the story.
 4. **Step 0 is the start of the game** (a prologue before episode 1): the panel says "at the start of the game", and a step past the last says "after the story".
 
@@ -22,6 +22,7 @@ The route, the suggestion and the server's focus order each open trophy by the s
 - **A model's estimate (a calibrated classifier over steps)**: useful where a game has few players, as a better prior than halfway; kept for later, behind the same `expectedStep`.
 
 ## Consequences
+- Hunts follow players as soon as 3 have them (2026-12-01). One player was considered and left out: a player who syncs after playing offline gets every trophy at the time of the sync, and one such list would move a trophy for everyone; the median of 3 drops it.
 - The route follows what players actually did wherever the app has 3 or more of them (41 of the first 74 guides in the new format), and improves on its own as players sync.
 - A game whose guide has few story trophies has few marks, so its estimates are coarse (Tomb Raider's collections land between missions 13 and 15).
 - The halfway prior is a guess: it is better than the end, and players' data replaces it trophy by trophy.

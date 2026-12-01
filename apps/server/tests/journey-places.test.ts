@@ -313,3 +313,76 @@ test('a range the guide closes past the last step finishes after the story', () 
   const paus = trophy('Paus e Pedras')
   expect(trophyWhen(paus, [paus], guide)?.after).toBe(false)
 })
+
+describe('players move a hunt of a single moment', () => {
+  // GTA VI: the bowling robbery opens when chapter 1 ends (mission 23); its story trophy too.
+  const gta: PlacedGuide = {
+    storyline: { unit: 'mission', total: 91 },
+    trophyPlaces: [
+      { trophy: 'Vivendo no paraíso', from: 2 },
+      { trophy: 'Paraíso perdido', from: 23 },
+      { trophy: 'Bora pro boliche', from: 23 },
+      { trophy: 'Confia', from: 30 },
+      { trophy: 'Perdível', from: 23 },
+    ],
+    trophyKinds: [
+      { trophy: 'Vivendo no paraíso', kind: 'natural' },
+      { trophy: 'Paraíso perdido', kind: 'natural' },
+      { trophy: 'Confia', kind: 'natural' },
+      { trophy: 'Bora pro boliche', kind: 'hunt' },
+      { trophy: 'Perdível', kind: 'hunt' },
+    ],
+    missables: [{ trophy: 'Perdível' }],
+  }
+  const list = [
+    trophy('Vivendo no paraíso'),
+    trophy('Paraíso perdido'),
+    trophy('Bora pro boliche'),
+    trophy('Confia'),
+    trophy('Perdível'),
+  ]
+  const steps = (n: number) => [
+    { trophy: 'Bora pro boliche', step: n, players: 3 },
+    { trophy: 'Perdível', step: n, players: 3 },
+    { trophy: 'Paraíso perdido', step: n, players: 3 },
+  ]
+
+  test('where players earned a hunt orders it, never before it opens', () => {
+    const at = (t: string, g: PlacedGuide) =>
+      expectedStep(list.find((x) => x.name === t) as PlacedTrophy, list, g, undefined)
+    expect(at('Bora pro boliche', gta)).toBe(23)
+    expect(at('Bora pro boliche', { ...gta, trophySteps: steps(40) })).toBe(40)
+    expect(at('Bora pro boliche', { ...gta, trophySteps: steps(10) })).toBe(23)
+    // Fewer than 3 players say nothing yet.
+    const two = steps(40).map((s) => ({ ...s, players: 2 }))
+    expect(at('Bora pro boliche', { ...gta, trophySteps: two })).toBe(23)
+    // A story trophy and a missable keep the guide's moment.
+    expect(at('Paraíso perdido', { ...gta, trophySteps: steps(40) })).toBe(23)
+    expect(at('Perdível', { ...gta, trophySteps: steps(40) })).toBe(23)
+  })
+
+  test('players are measured for a hunt against the story trophies', () => {
+    const t = (name: string, id: number) => ({ ...trophy(name), id })
+    const ids = [
+      t('Vivendo no paraíso', 1),
+      t('Paraíso perdido', 2),
+      t('Bora pro boliche', 3),
+      t('Confia', 4),
+    ]
+    // Three players got the bowling halfway between missions 23 and 30.
+    const unlocks = ['a', 'b', 'c'].flatMap((user) => [
+      { user, trophyId: 1, at: '2026-12-01T10:00:00Z' },
+      { user, trophyId: 2, at: '2026-12-02T10:00:00Z' },
+      { user, trophyId: 3, at: '2026-12-02T22:00:00Z' },
+      { user, trophyId: 4, at: '2026-12-03T10:00:00Z' },
+    ])
+    const found = closingSteps(ids, unlocks, gta)
+    expect(found.find((s) => s.trophy === 'Bora pro boliche')).toEqual({
+      trophy: 'Bora pro boliche',
+      step: 27,
+      players: 3,
+    })
+    // Story trophies are the marks, not measured.
+    expect(found.find((s) => s.trophy === 'Paraíso perdido')).toBeUndefined()
+  })
+})

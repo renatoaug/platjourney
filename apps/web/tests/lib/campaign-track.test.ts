@@ -6,6 +6,7 @@ import {
   campaignTrack,
   trophyKey,
 } from '../../src/lib/campaign-track'
+import { roadLayout } from '../../src/lib/journey-road-layout'
 import type { CurrentGame, GuideDetail, Trophy } from '../../src/lib/types'
 
 function trophy(id: number, extra: Partial<Trophy> = {}): Trophy {
@@ -220,5 +221,35 @@ describe('suggestions and counters', () => {
     ])
     expect(campaignPanels(data).counters.map((t) => t.id)).toEqual([2, 1])
     expect(data.trophies[1].earned).toBe(false)
+  })
+})
+
+describe('the road', () => {
+  test('a trophy that opens when a chapter ends belongs to the next chapter, after that step', () => {
+    // GTA VI: the bowling robbery opens once mission 23 ends Chapter 1; the story trophy ends it.
+    const data = game(
+      [
+        trophy(1, { detail: 'Conclua o Capítulo 1.' }),
+        trophy(2, { name: 'Bora pro boliche' }),
+        trophy(3, { detail: 'Conclua o Capítulo 2.' }),
+      ],
+      {
+        trophyKinds: [
+          { trophy: 'Trophy 1', kind: 'natural' },
+          { trophy: 'Bora pro boliche', kind: 'hunt' },
+          { trophy: 'Trophy 3', kind: 'natural' },
+        ],
+        trophyPlaces: [
+          { trophy: 'Trophy 1', from: 23 },
+          { trophy: 'Bora pro boliche', from: 23 },
+          { trophy: 'Trophy 3', from: 34 },
+        ],
+      },
+    )
+    const road = roadLayout(data, campaignTrack(data))
+    const stop = (name: string) => road.stops.find((s) => s.trophy.name === name)
+    expect(stop('Trophy 1')).toMatchObject({ chapter: 0, closes: 1 })
+    expect(stop('Trophy 1')?.after).toBeUndefined()
+    expect(stop('Bora pro boliche')).toMatchObject({ chapter: 1, after: true, from: 23 })
   })
 })

@@ -30,6 +30,8 @@ export interface RoadStop {
   chapter?: number
   /** The guide warns it can be lost. */
   missable: boolean
+  /** It opens only once the step it names is over (the step that ends a chapter): "after it". */
+  after?: boolean
   /** Still to get, and it closes a chapter of the story: the chapter's number (or 0 for the finale). */
   closes?: number
 }
@@ -84,17 +86,21 @@ export function roadLayout(game: CurrentGame, track?: CampaignTrack) {
     const when = trophyWhen(trophy, game.trophies, game.guide)
     const from = when?.from
     const to = when?.to
-    const chapter = chapterAt(track, from)
-    const ends = chapter !== undefined ? track?.chapters[chapter] : undefined
+    const found = chapterAt(track, from)
+    const ends = found !== undefined ? track?.chapters[found] : undefined
+    const story = trophyKind(trophy, game.guide) === 'natural'
+    // The guide names the step after which a trophy opens: one placed on the step that ends a
+    // chapter, other than the story trophy that ends it, opens in the next chapter.
+    const after = !story && found !== undefined && ends?.to === from && !!track?.chapters[found + 1]
+    const chapter = after && found !== undefined ? found + 1 : found
     // Only ahead: one already earned has no chapter left to close.
     const closes =
-      !trophy.earned && ends && ends.to === from && trophyKind(trophy, game.guide) === 'natural'
-        ? (ends.number ?? 0)
-        : undefined
+      !trophy.earned && ends && ends.to === from && story ? (ends.number ?? 0) : undefined
     return {
       from,
       to,
       chapter,
+      after: after || undefined,
       closes,
       missable: !trophy.earned && !!trophyAdvice(trophy, game.guide).warning,
     }
