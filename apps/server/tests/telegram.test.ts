@@ -1,5 +1,6 @@
 import './env.ts'
 import { afterEach, expect, mock, spyOn, test } from 'bun:test'
+import { config } from '../src/config.ts'
 import {
   botInfo,
   botUsername,
@@ -43,6 +44,23 @@ test('a cited source becomes a link, https only', async () => {
   expect(sent(fetch)[0].body.text).toBe(
     'Fonte: <a href="https://www.youtube.com/watch?v=a&amp;t=9s">Canal Exemplo</a>, [X](http://x.example)',
   )
+})
+
+test('a link to a page of the app goes on the app address, or stays as its label', async () => {
+  const fetch = spyOn(globalThis, 'fetch').mockImplementation(okFetch)
+  const before = config.appUrl
+  try {
+    config.appUrl = 'https://app.example'
+    await sendMessage('42', 'Resumo.\n\n[Abrir o mapa](/title/game/52189?view=map)')
+    config.appUrl = null
+    await sendMessage('42', 'Resumo.\n\n[Abrir o mapa](/title/game/52189?view=map)')
+  } finally {
+    config.appUrl = before
+  }
+  expect(sent(fetch).map((c) => c.body.text)).toEqual([
+    'Resumo.\n\n<a href="https://app.example/title/game/52189?view=map">Abrir o mapa</a>',
+    'Resumo.\n\nAbrir o mapa',
+  ])
 })
 
 test('long messages are split in chunks', async () => {

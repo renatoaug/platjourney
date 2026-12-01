@@ -60,6 +60,16 @@ function fill(t: TrophyStatus): number | undefined {
   return Math.min(t.progressValue / t.progressTarget, 1)
 }
 
+// A counter with more than this many left is a long grind (11 of 250 stunts): it adds up while the
+// player does other things, so it is not the next step while anything else is open.
+const LONG_LEFT = 10
+
+function long(t: TrophyStatus): boolean {
+  const f = fill(t)
+  if (f === undefined || f >= ALMOST) return false
+  return (t.progressTarget ?? 0) - (t.progressValue ?? 0) > LONG_LEFT
+}
+
 // The fullest open counter the roadmap places, when one is almost done.
 function almostFull(roadmap: { trophies: string[] }[], open: Map<string, TrophyStatus>) {
   const best = roadmap
@@ -101,12 +111,20 @@ function along(
   inPhase: string[],
   later: Set<string>,
 ) {
-  const open = base.filter((x) => !x.earned)
+  const all = base.filter((x) => !x.earned)
+  const short = all.filter((x) => !long(x))
+  // Long grinds wait while anything shorter is open; with only those left, the next is one of them.
+  const open = short.length ? short : all
   const step = keyStep(base, guide)?.trophy
   const name = step && tidy(step.name)
-  const now = name && (inPhase.includes(name) || !later.has(name)) ? step : undefined
+  const now =
+    step && name && !(short.length && long(step)) && (inPhase.includes(name) || !later.has(name))
+      ? step
+      : undefined
   const key = now ?? nextPlaced(open, base, guide)
-  return key ? tidy(key.name) : inPhase[0]
+  if (key) return tidy(key.name)
+  const names = new Set(open.map((x) => tidy(x.name)))
+  return inPhase.find((n) => names.has(n)) ?? inPhase[0]
 }
 
 export function todaysFocus(ctx: Pick<GameContext, 'trophies' | 'guide'>): Focus {
