@@ -893,7 +893,23 @@ test('with places in the guide, a trophy says when it falls instead of leaving a
   )
   expect(when()).toBe(
     'Dá para começar no capítulo 2. Quem já fez costuma fechar no capítulo 3 (4 jogadores).',
+  ) // Any trophy that is not a story one says where players usually got it; a story one does not.
+  const withPlayers = {
+    ...data,
+    guide: {
+      ...guide,
+      trophySteps: [
+        { trophy: 'Colecionador', step: 3, players: 5 },
+        { trophy: 'Mira Certeira', step: 2, players: 6 },
+      ],
+    },
+  }
+  at(withPlayers, 'Colecionador')
+  expect(when()).toBe(
+    'Dá para fazer do capítulo 1 ao 3. Quem já fez costuma conseguir no capítulo 3 (5 jogadores).',
   )
+  at(withPlayers, 'Mira Certeira')
+  expect(when()).toContain('Quem já fez costuma conseguir no capítulo 2 (6 jogadores).')
 })
 
 test('with a graph in the guide, a trophy says what it still depends on and until when', () => {

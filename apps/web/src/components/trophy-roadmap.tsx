@@ -819,8 +819,19 @@ function TrophyWhen({ trophy, game }: { trophy: Trophy; game: RoadmapGame }) {
       : when.to !== undefined && when.to > when.from
         ? rangeLine(t, when, !!trophy.progressValue)
         : momentLine(t, when, natural, replayable(game.guide))
-  if (!parts.length) return null
-  return <p className="roadmap-progress roadmap-when">{parts.join(' ')}</p>
+  const seen = when && !when.open && !natural ? playersLine(t, trophy, game) : []
+  if (!parts.length && !seen.length) return null
+  return <p className="roadmap-progress roadmap-when">{[...parts, ...seen].join(' ')}</p>
+}
+
+/** Where players of the app usually got a trophy, for any that is not a story one: what the road
+ * itself follows for hunts (ADR-016). Nothing until enough players have it. */
+function playersLine(t: Translate, trophy: Trophy, game: RoadmapGame) {
+  const usual = usualStep(trophy, game.guide)
+  const story = game.guide?.storyline
+  return usual && story
+    ? [t('whenUsuallyGet', { place: placeAt(t, story, usual.step), count: usual.players })]
+    : []
 }
 
 /** What an open trophy still depends on, from the guide's graph: the steps before it, in order. */
