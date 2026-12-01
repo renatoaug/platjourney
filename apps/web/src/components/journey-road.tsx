@@ -61,7 +61,6 @@ const messages = defineMessages({
     chapterShort: 'Cap. {n}',
     behind: 'Já conquistados',
     missable: 'Perdível',
-    afterStory: 'depois da história',
     afterMission: 'abre depois da {step}',
     afterStep: 'abre depois do {step}',
     opensMission: 'abre na {step}',
@@ -100,7 +99,6 @@ const messages = defineMessages({
     chapterShort: 'Ch. {n}',
     behind: 'Already earned',
     missable: 'Missable',
-    afterStory: 'after the story',
     afterMission: 'opens after {step}',
     afterStep: 'opens after {step}',
     opensMission: 'opens at {step}',
@@ -197,7 +195,7 @@ function StopFlag({ next, closes }: { next: boolean; closes?: number }) {
 
 /** Under a stop ahead: where it opens, whether it can be lost, its time in today's session. */
 /** One meaning under every stop, when it falls: a story trophy's step; where players usually got
- * one; else, never read as "it falls here", where it opens. A stretch keeps its range. */
+ * one; else, never read as "it falls here", where it opens. A stretch's range is in its advice. */
 function whereLabel(
   t: Translator<typeof messages>,
   stop: Stop,
@@ -209,8 +207,7 @@ function whereLabel(
       step: campaignStep(unit, number(stop.around)),
     })
   const step = campaignStep(unit, number(stop.from ?? 0))
-  const stretch = stop.to !== undefined && stop.to !== stop.from
-  if (stop.story || stretch) return step
+  if (stop.story) return step
   if (stop.after) return t(mission ? 'afterMission' : 'afterStep', { step })
   return t(mission ? 'opensMission' : 'opensStep', { step })
 }
@@ -218,24 +215,17 @@ function whereLabel(
 function StopTags({
   stop,
   unit,
-  total,
   session,
 }: {
   stop: Stop
   unit?: CampaignTrack['unit']
-  total?: number
   session?: { minutes: number; done: boolean }
 }) {
   const t = useMessages(messages)
   return (
     <span className="road-tags">
       {stop.from !== undefined && unit && (
-        <small className="road-where">
-          {whereLabel(t, stop, unit)}
-          {stop.to !== undefined &&
-            stop.to !== stop.from &&
-            ` → ${total !== undefined && stop.to > total ? t('afterStory') : number(stop.to)}`}
-        </small>
+        <small className="road-where">{whereLabel(t, stop, unit)}</small>
       )}
       {stop.missable && (
         <small className="road-tag is-missable">
@@ -256,7 +246,6 @@ function StopTags({
 function RoadStop({
   stop,
   unit,
-  total,
   next,
   chosen,
   session,
@@ -265,7 +254,6 @@ function RoadStop({
 }: {
   stop: Stop
   unit?: CampaignTrack['unit']
-  total?: number
   next: boolean
   chosen: boolean
   /** Its step in the current session plan, when it is in one. */
@@ -314,7 +302,7 @@ function RoadStop({
         </span>
         {trophyName(trophy)}
       </span>
-      {!stop.behind && <StopTags stop={stop} unit={unit} total={total} session={session} />}
+      {!stop.behind && <StopTags stop={stop} unit={unit} session={session} />}
     </button>
   )
 }
@@ -703,7 +691,6 @@ export function JourneyRoad({
                 key={trophyKey(stop.trophy)}
                 stop={stop}
                 unit={track?.unit}
-                total={track?.total}
                 next={!!next && same(next)(stop.trophy)}
                 chosen={i === at}
                 session={sessionOf(stop.trophy)}

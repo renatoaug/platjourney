@@ -85,11 +85,10 @@ function stopChapter(
 }
 
 /** Where players usually got a trophy the road places by them (ADR-016), when that is past where
- * it opens: the stop says so instead of the opening step. Not a story trophy, not a missable, and
- * not one the guide gives a stretch for (that one reads as its stretch); one that keeps going with
- * no end in the guide (a count of 8 garages) counts. */
-function aroundStep(trophy: Trophy, game: CurrentGame, from?: number, to?: number) {
-  if (from === undefined || (to !== undefined && to !== from)) return undefined
+ * it opens: the stop says so instead of the opening step. Not a story trophy nor a missable; a
+ * stretch (missions 48 to after the story) or a count with no end in the guide counts. */
+function aroundStep(trophy: Trophy, game: CurrentGame, from?: number) {
+  if (from === undefined) return undefined
   if (trophyKind(trophy, game.guide) === 'natural' || trophyAdvice(trophy, game.guide).warning)
     return undefined
   const usual = usualStep(trophy, game.guide)?.step
@@ -119,7 +118,7 @@ export function roadLayout(game: CurrentGame, track?: CampaignTrack) {
     const from = when?.from
     const to = when?.to
     const story = trophyKind(trophy, game.guide) === 'natural'
-    const around = aroundStep(trophy, game, from, to)
+    const around = aroundStep(trophy, game, from)
     const { chapter, after, ends } = stopChapter(track, from, story, around)
     // Only ahead: one already earned has no chapter left to close.
     const closes =
