@@ -63,6 +63,10 @@ function toTelegramHtml(text: string): string {
       .replace(/`([^`]+)`/g, '<code>$1</code>')
       // A cited source: the guide page or the video at its minute (https only, from the guide store).
       .replace(/\[([^\]<]+)\]\((https:\/\/[^\s)"<]+)\)/g, '<a href="$2">$1</a>')
+      // A page of the app ("Abrir o mapa"): a link on the app's address; without one, just the label.
+      .replace(/\[([^\]<]+)\]\((\/[^\s)"<]*)\)/g, (_, label: string, path: string) =>
+        config.appUrl ? `<a href="${config.appUrl}${path}">${label}</a>` : label,
+      )
   )
 }
 

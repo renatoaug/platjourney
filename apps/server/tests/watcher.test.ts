@@ -542,8 +542,9 @@ describe('session start', () => {
     }
     const focus = (guide: object) =>
       focusAfter({ trophies, guide: { roadmap, ...guide } } as never, []).trophy?.name
-    // The roadmap alone: the phase's first open trophy that is not a count left for later.
-    expect(focus({})).toBe('Golpe')
+    // The roadmap alone: the phase's first open trophy that is not a long count (0 of 50 adds up
+    // while the player does the rest).
+    expect(focus({})).toBe('Café')
     // Placed: mission 13 comes before mission 16, and the count closes by mission 30.
     expect(focus(places)).toBe('Príncipe')
     // A graph wins over places: Café sits behind a step that opens two trophies.

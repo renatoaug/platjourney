@@ -781,14 +781,14 @@ def test_a_suggested_trophy_comes_with_why_now():
 
 def test_journey_focus_matches_pending_owned_trophy_without_claiming_location() -> None:
     text = nexo.lean_context(context(journeyFocus='Sobrevivente'))
-    assert 'Próximo foco exibido na jornada: Sobrevivente' in text
+    assert 'Próximo na Jornada (o troféu que o app marca como Próximo): Sobrevivente' in text
     assert 'não confirma' in text
     for ctx in [
         context(journeyFocus='Primeiro Passo'),
         context(journeyFocus='inventado'),
         context(journeyFocus='Sobrevivente', owned=False),
     ]:
-        assert 'Próximo foco exibido na jornada:' not in nexo.lean_context(ctx)
+        assert 'Próximo na Jornada' not in nexo.lean_context(ctx)
 
 
 async def test_a_conversation_closes_by_pulling_the_next_step_and_a_notice_does_not(
@@ -915,9 +915,9 @@ def test_the_next_action_comes_after_the_natural_trophies() -> None:
     open_all = [Trophy.model_validate(trophy(id=i, name=n)) for i, n in enumerate(names)]
     note = nexo.next_on_route(guide, open_all)
     assert '2 natural(is)' in note
-    assert 'o próximo que exige ação é Piedade (caçada)' in note
+    assert 'o primeiro que exige ação é Piedade (caçada)' in note
     assert nexo.next_on_route(guide, open_all[2:]) == (
-        'Próximos troféus na rota: o próximo que exige ação é Piedade (caçada).'
+        'Ordem do guia: o primeiro que exige ação é Piedade (caçada).'
     )
     assert 'nenhum outro exige ação' in nexo.next_on_route(guide, open_all[:1])
     assert nexo.next_on_route({'roadmap': guide['roadmap']}, open_all) == ''
@@ -930,7 +930,7 @@ def test_a_hidden_trophy_counts_in_the_route_note_like_any_other() -> None:
     }
     secret = Trophy.model_validate(trophy(id=1, name='Segredo', hidden=True))
     assert nexo.next_on_route(guide, [secret]) == (
-        'Próximos troféus na rota: o próximo que exige ação é Segredo (caçada).'
+        'Ordem do guia: o primeiro que exige ação é Segredo (caçada).'
     )
 
 
@@ -1254,3 +1254,80 @@ async def test_an_answer_that_names_a_trophy_on_the_map_links_to_it(
     # The question names no trophy, only the activity; the answer does.
     answer = await nexo.reply('quantas acrobacias?', context(), [], game_map=game_map)
     assert answer.endswith('[Abrir o mapa](/title/game/1?view=map)')
+
+
+async def test_a_trophy_the_answer_mentions_in_passing_does_not_bring_the_map(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def no_passages(*_: Any, **__: Any) -> list[Any]:
+        return []
+
+    async def answer_reply(*_: Any, **__: Any) -> llm.Reply:
+        return llm.Reply('Não, só PlayStation. Enquanto isso, **Colecionador** está em 7/250.')
+
+    async def record(*_: Any, **__: Any) -> None:
+        return None
+
+    monkeypatch.setattr(nexo.deepguide, 'retrieve', no_passages)
+    monkeypatch.setattr(nexo, 'record_gap', record)
+    monkeypatch.setattr(nexo, 'ask_reply', answer_reply)
+    game_map = nexo.MapSummary(
+        path='/title/game/1?view=map',
+        categories=[nexo.MapCategory(name='Acrobacias', count=397, trophy='Collector')],
+    )
+    answer = await nexo.reply('dá pra ver conquistas da steam?', context(), [], game_map=game_map)
+    assert '[Abrir o mapa]' not in answer
+    # Asking where, the same answer brings it.
+    answer = await nexo.reply('onde ficam?', context(), [], game_map=game_map)
+    assert answer.endswith('[Abrir o mapa](/title/game/1?view=map)')
+
+
+def test_asked_if_there_is_a_map_the_answer_says_the_app_has_it() -> None:
+    game_map = nexo.MapSummary(
+        path='/title/game/1?view=map',
+        categories=[nexo.MapCategory(name='Acrobacias', count=397, trophy='Collector')],
+    )
+    assert 'o mapa do PlatJourney tem todos' in nexo.map_note(game_map)
+
+
+def test_nexo_knows_the_app_screens_by_the_names_the_player_sees() -> None:
+    for name in ('**Jornada**', '**Planejar sessão**', '**Contadores**', '**Troféus**', '**Mapa**'):
+        assert name in nexo.SYSTEM
+    assert 'não está na ordem recomendada' in nexo.SYSTEM
+    assert 'quem quer juntar 3 ou 4 troféus num rolê vai para **Planejar sessão**' in nexo.SYSTEM
+    assert 'Nunca cite tela, aba, botão ou seção que não esteja nesta lista' in nexo.SYSTEM
+
+
+def test_the_next_trophy_is_the_journey_one_and_the_guide_order_note_steps_aside() -> None:
+    guide: dict[str, Any] = {
+        'difficulty': 3,
+        'hours': 10,
+        'roadmap': [{'phase': 'Fase 1', 'trophies': ['Colecionador', 'Sobrevivente']}],
+        'trophyKinds': [
+            {'trophy': 'Colecionador', 'kind': 'hunt'},
+            {'trophy': 'Sobrevivente', 'kind': 'grind'},
+        ],
+    }
+    with_next = nexo.lean_context(context(guide=guide, journeyFocus='Sobrevivente'))
+    assert 'Próximo na Jornada (o troféu que o app marca como Próximo): Sobrevivente' in with_next
+    assert 'Ordem do guia' not in with_next
+    without = nexo.lean_context(context(guide=guide))
+    assert 'Ordem do guia: o primeiro que exige ação é Colecionador (caçada).' in without
+    assert 'o próximo é um só' in nexo.SYSTEM
+    assert 'Próximos troféus na rota' not in nexo.SYSTEM + with_next + without
+
+
+def test_a_site_named_in_passing_leaves_the_answer() -> None:
+    text = 'No menu **Coleções**, veja o conjunto. (gtaguide.cc)\nFonte: VICEWIRE'
+    assert nexo.bare_domains(text) == 'No menu **Coleções**, veja o conjunto.\nFonte: VICEWIRE'
+    assert nexo.bare_domains('Faça 3 (ou 4) voltas.') == 'Faça 3 (ou 4) voltas.'
+
+
+def test_a_percentage_counter_reads_as_a_percentage() -> None:
+    hundred = Trophy.model_validate(
+        trophy(detail='Alcance 100% de conclusão', progressValue=71, progressTarget=100)
+    )
+    stunts = Trophy.model_validate(trophy(progressValue=11, progressTarget=250))
+    assert nexo.counter(hundred) == ' — progresso 71%'
+    assert nexo.counter(stunts) == ' — progresso 11/250'
+    assert nexo.counter(Trophy.model_validate(trophy())) == ''
