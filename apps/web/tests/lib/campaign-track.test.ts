@@ -251,5 +251,18 @@ describe('the road', () => {
     expect(stop('Trophy 1')).toMatchObject({ chapter: 0, closes: 1 })
     expect(stop('Trophy 1')?.after).toBeUndefined()
     expect(stop('Bora pro boliche')).toMatchObject({ chapter: 1, after: true, from: 23 })
+    // Once players set its place, the stop says where they usually got it, in that chapter.
+    const played = {
+      ...data,
+      guide: {
+        ...(data.guide as GuideDetail),
+        trophySteps: [{ trophy: 'Bora pro boliche', step: 40, players: 5 }],
+      },
+    }
+    const moved = roadLayout(played, campaignTrack(played)).stops.find(
+      (s) => s.trophy.name === 'Bora pro boliche',
+    )
+    expect(moved).toMatchObject({ around: 40, chapter: 2 })
+    expect(moved?.after).toBeUndefined()
   })
 })
