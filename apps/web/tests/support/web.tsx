@@ -15,6 +15,26 @@ interface Call {
 
 type Answer = ((call: Call) => unknown) | object
 
+/** Give responsive screen tests an explicit viewport instead of Happy DOM's default 1024px. */
+export function mockViewport(width: number) {
+  const original = window.matchMedia.bind(window)
+  return spyOn(window, 'matchMedia').mockImplementation((query) => {
+    const min = query.match(/min-width:\s*(\d+)px/)
+    const max = query.match(/max-width:\s*(\d+)px/)
+    if (!min && !max) return original(query)
+    return {
+      matches: (!min || width >= Number(min[1])) && (!max || width <= Number(max[1])),
+      media: query,
+      onchange: null,
+      addListener() {},
+      removeListener() {},
+      addEventListener() {},
+      removeEventListener() {},
+      dispatchEvent: () => true,
+    }
+  })
+}
+
 /** A reply with a status other than 200; `body` is what the server would send. */
 export const reply = (status: number, body: unknown = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })

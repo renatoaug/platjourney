@@ -1,37 +1,15 @@
-import {
-  type CSSProperties,
-  memo,
-  type ReactNode,
-  useCallback,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { type CSSProperties, useState } from 'react'
 import { trophyNeeds } from '../../../../shared/journey/graph'
-import { achievementHistory, earnedTimestamp } from '../../../../shared/journey/history'
 import { trophyMatches } from '../../../../shared/journey/ongoing'
 import { type StoryUnit, trophyWhen, usualStep } from '../../../../shared/journey/places'
 import { defineMessages, getLocale, Language, useMessages } from '../i18n/i18n'
-import { type RoadStopGeometry, roadPoint, roadSegment, roadStop } from '../lib/roadmap-motion'
-import {
-  ongoingObjectives,
-  personalRoadmap,
-  phasePlan,
-  stretchTips,
-  trophyAdvice,
-  trophyKind,
-  trophyMentions,
-  trophyRoadmap,
-} from '../lib/trophy-roadmap'
+import { stretchTips, trophyAdvice, trophyKind, trophyMentions } from '../lib/trophy-roadmap'
 import { trophyDetail, trophyName } from '../lib/trophy-text'
-import type { CurrentGame, RouteTip, Trophy, TrophyKind } from '../lib/types'
-import { useSeen, useSwipe, useSwipeHint } from '../lib/use-swipe'
+import type { CurrentGame, RouteTip, Trophy } from '../lib/types'
+import { useSwipe } from '../lib/use-swipe'
 import { Icon } from '../ui/icon'
 import { GuideText } from '../ui/markdown'
-import { Sk } from '../ui/skeleton'
 import { TrophyArt } from '../ui/trophy-art'
-import { image } from './game-showcase'
 import { JourneyLink } from './journey-link'
 import { TrophyAsks } from './nexo-asks'
 import { nexoHref } from './tip'
@@ -43,14 +21,6 @@ type RoadmapGame = Pick<CurrentGame, 'game' | 'name' | 'np' | 'trophies' | 'guid
 
 const messages = defineMessages({
   [Language.PtBR]: {
-    campaign: 'Caminho até a platina',
-    origin: 'Início da rota',
-    confirmedCount: '{count} conquistados',
-    destination: 'Destino',
-    mapNote: 'Rota sugerida, não sua localização no jogo.',
-    historyMapNote: 'Conquistas confirmadas · próximos objetivos recalculados.',
-    undated: 'Data indisponível',
-    phasePlan: 'Plano da fase',
     tipsCount: { one: 'Ver {count} ponto do roteiro', other: 'Ver os {count} pontos do roteiro' },
     chapters: 'Por capítulo',
     chapterStart: 'Começo do jogo',
@@ -59,61 +29,12 @@ const messages = defineMessages({
     where: 'Onde estão',
     stretch: 'Pra aproveitar depois deste troféu',
     titledCount: '{title} ({count})',
-    track: 'Trilha da rota',
-    baseTrack: 'Base',
-    dlcTrack: 'DLC {count}',
-    routeComplete: 'Rota completa',
-    routeEarned: 'Conquistado',
-    readAdvice: 'Ler dica deste objetivo',
-    title: 'Sua jornada da platina',
-    ongoing: 'Ao longo da jornada',
-    ongoingNote:
-      'Cuide destes objetivos enquanto avança. A seleção da trilha não indica sua posição real no jogo.',
-    repeated: 'Citado em vários pontos do roteiro',
-    counter: 'Objetivo com contador da PSN',
-    duration: 'Acompanhamento durante a campanha',
-    long: 'Contagem longa, segundo o guia',
-    early: 'Orientação para o início',
-    counterProgress: 'PSN: {value} / {target}',
-    catalogCount: '{total} troféus',
-    ahead: 'Caminho à frente',
-    past: 'Conquistas anteriores ({count})',
-    stageDone: 'Caminho concluído',
-    previous: 'Marco anterior',
-    next: 'Próximo marco',
-    resume: 'Voltar à sugestão',
     selected: 'Desafio em foco',
     guidance: 'Objetivo',
-    map: 'MAPA DA JORNADA',
-    lead: 'Montada a partir do seu progresso na PSN: uma rota só sua, com o próximo troféu sugerido pelo momento do jogo em que você está.',
-    leadPreview:
-      'A ordem do guia até a platina. Com o jogo na sua biblioteca, a rota segue o seu progresso na PSN.',
-    route: {
-      label: 'A rota até a platina',
-      dlc: 'Conteúdo adicional',
-      next: 'Próximo',
-      earnedFold: { one: '{count} conquistado', other: '{count} conquistados' },
-      tier: { platinum: 'Platina', gold: 'Ouro', silver: 'Prata', bronze: 'Bronze' },
-      legend: 'O que cada tipo quer dizer',
-      swipeHint: 'Arraste para os lados para ir ao próximo troféu, aqui e na estrada.',
-      kindHint: {
-        natural: 'vem jogando a história',
-        hunt: 'precisa ir atrás: um item, um lugar, uma condição',
-        grind: 'repetir até o contador fechar',
-      },
-    },
     missable: 'Perdível',
     finale: 'Platina',
     kind: { natural: 'Natural', hunt: 'Caçada', grind: 'Grind' },
-    kindCount: {
-      platinum: { one: '{count} platina', other: '{count} platinas' },
-      natural: { one: '{count} natural', other: '{count} naturais' },
-      hunt: { one: '{count} caçada', other: '{count} caçadas' },
-      grind: { one: '{count} grind', other: '{count} grinds' },
-    },
-    count: '{earned} de {total} conquistados',
     platinum: 'A conquista final',
-    dlc: 'Além do jogo base',
     earned: 'Conquistado',
     suggestion: 'Sugestão para agora',
     note: 'Como fazer',
@@ -130,7 +51,6 @@ const messages = defineMessages({
     },
     whyNote: 'Conte o que faltou',
     whySend: 'Enviar',
-    talk: 'Conversar com Nexo',
     ask: 'Perguntar ao Nexo',
     natural: 'Esse troféu cai naturalmente durante a história.',
     warning: 'Atenção antes de avançar',
@@ -178,22 +98,12 @@ const messages = defineMessages({
       act: { one: 'ato', other: 'atos' },
       level: { one: 'fase', other: 'fases' },
     },
-    empty:
-      'Os troféus ainda não estão disponíveis. O roteiro aparece quando a sincronização os trouxer.',
     bronze: 'Bronze',
     silver: 'Prata',
     gold: 'Ouro',
     platinumType: 'Platina',
   },
   [Language.En]: {
-    campaign: 'Path to platinum',
-    origin: 'Route beginning',
-    confirmedCount: '{count} earned',
-    destination: 'Destination',
-    mapNote: 'Suggested route, not your location in the game.',
-    historyMapNote: 'Confirmed achievements · next objectives recalculated.',
-    undated: 'Date unavailable',
-    phasePlan: 'Phase plan',
     tipsCount: { one: 'See {count} route point', other: 'See all {count} route points' },
     chapters: 'By chapter',
     chapterStart: 'Start of the game',
@@ -202,61 +112,12 @@ const messages = defineMessages({
     where: 'Where they are',
     stretch: 'To do after this trophy',
     titledCount: '{title} ({count})',
-    track: 'Route track',
-    baseTrack: 'Base',
-    dlcTrack: 'DLC {count}',
-    routeComplete: 'Full route',
-    routeEarned: 'Earned',
-    readAdvice: 'Read this objective’s advice',
-    title: 'Your platinum journey',
-    ongoing: 'Throughout the journey',
-    ongoingNote:
-      'Keep these objectives in mind as you play. Selecting a milestone does not indicate your actual location in the game.',
-    repeated: 'Mentioned at several points in the roadmap',
-    counter: 'Objective with a PSN counter',
-    duration: 'Follow throughout the campaign',
-    long: 'A long count, per the guide',
-    early: 'Guidance for the start',
-    counterProgress: 'PSN: {value} / {target}',
-    catalogCount: '{total} trophies',
-    ahead: 'The road ahead',
-    past: 'Previous achievements ({count})',
-    stageDone: 'Path complete',
-    previous: 'Previous milestone',
-    next: 'Next milestone',
-    resume: 'Return to suggestion',
     selected: 'Challenge in focus',
     guidance: 'Objective',
-    map: 'JOURNEY MAP',
-    lead: 'Built from your PSN progress: a route of your own, with the next trophy suggested for where you are in the game.',
-    leadPreview:
-      'The guide’s order to the platinum. With the game in your library, the route follows your PSN progress.',
-    route: {
-      label: 'The route to the platinum',
-      dlc: 'Additional content',
-      next: 'Next',
-      earnedFold: { one: '{count} earned', other: '{count} earned' },
-      tier: { platinum: 'Platinum', gold: 'Gold', silver: 'Silver', bronze: 'Bronze' },
-      legend: 'What each kind means',
-      swipeHint: 'Swipe sideways to go to the next trophy, here and on the road.',
-      kindHint: {
-        natural: 'comes as you play the story',
-        hunt: 'you go after it: an item, a place, a condition',
-        grind: 'repeat until the counter is full',
-      },
-    },
     missable: 'Missable',
     finale: 'Platinum',
     kind: { natural: 'Natural', hunt: 'Hunt', grind: 'Grind' },
-    kindCount: {
-      platinum: { one: '{count} platinum', other: '{count} platinums' },
-      natural: { one: '{count} natural', other: '{count} natural' },
-      hunt: { one: '{count} hunt', other: '{count} hunts' },
-      grind: { one: '{count} grind', other: '{count} grinds' },
-    },
-    count: '{earned} of {total} earned',
     platinum: 'The final achievement',
-    dlc: 'Beyond the base game',
     earned: 'Earned',
     suggestion: 'Suggested for now',
     note: 'How to do it',
@@ -273,7 +134,6 @@ const messages = defineMessages({
     },
     whyNote: 'Tell us what was missing',
     whySend: 'Send',
-    talk: 'Talk to Nexo',
     ask: 'Ask Nexo',
     natural: 'This trophy comes naturally as you play the story.',
     warning: 'Before moving on',
@@ -322,7 +182,6 @@ const messages = defineMessages({
       act: { one: 'act', other: 'acts' },
       level: { one: 'level', other: 'levels' },
     },
-    empty: 'Trophies are not available yet. The roadmap appears once they have been synced.',
     bronze: 'Bronze',
     silver: 'Silver',
     gold: 'Gold',
@@ -563,7 +422,7 @@ const NOTE_LIMIT = 80
 /**
  * Whether the tip helped. Nothing here talks to the server: the usage plugin reads each click from
  * `data-rate`, `data-reason` and the note form, with the trophy in `data-trophy` and the game in the
- * roadmap's `data-game`. A dislike counts on its own; the reason after it is optional.
+ * journey's `data-game`. A dislike counts on its own; the reason after it is optional.
  */
 function TipRating({ trophy }: { trophy: Trophy }) {
   const t = useMessages(messages)
@@ -572,7 +431,17 @@ function TipRating({ trophy }: { trophy: Trophy }) {
   const label = `roadmap-rate-${trophy.id}`
   return (
     <div className="roadmap-rate" data-trophy={`${trophy.groupId}:${trophy.id}`}>
-      {step === 'done' && <p role="status">{t('helpfulThanks')}</p>}
+      {step === 'done' && (
+        <p role="status" className="roadmap-rate-thanks">
+          <span className="roadmap-rate-burst" aria-hidden="true">
+            <Icon name="check" />
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <i key={i} style={{ '--spark': i } as CSSProperties} />
+            ))}
+          </span>
+          {t('helpfulThanks')}
+        </p>
+      )}
       {step === 'ask' && (
         <>
           <span id={label}>{t('helpful')}</span>
@@ -833,7 +702,7 @@ function StretchIndex({
 
 /** Every stretch of the game in order, with what to collect and watch for in it: the same tips the
  * player is sent as they reach each one. The stretch the player is in opens first. */
-function RoadmapChapters({ game }: { game: RoadmapGame }) {
+export function RoadmapChapters({ game }: { game: RoadmapGame }) {
   const t = useMessages(messages)
   const milestones = game.guide?.milestones ?? []
   if (!milestones.length) return null
@@ -868,25 +737,6 @@ function RoadmapChapters({ game }: { game: RoadmapGame }) {
           </details>
         )
       })}
-    </details>
-  )
-}
-
-/** What the whole phase is about, apart from any trophy; it changes only with the phase. */
-function RoadmapPhase({ game, trophy }: { game: RoadmapGame; trophy: Trophy }) {
-  const t = useMessages(messages)
-  const phase = trophyAdvice(trophy, game.guide).phase
-  const plan = phase ? phasePlan(phase.goal, game.trophies) : ''
-  if (!phase || !plan) return null
-  return (
-    <details className="roadmap-phase" key={phase.phase}>
-      <summary>
-        <span className="roadmap-phase-title">
-          <b>{t('phasePlan')}</b> {phase.phase}
-        </span>
-        <Icon name="chevron-down" />
-      </summary>
-      <GuideText text={plan} />
     </details>
   )
 }
@@ -1037,23 +887,6 @@ function TrophyStep({
   )
 }
 
-function RoadmapBackdrop({ game }: { game: RoadmapGame }) {
-  const art =
-    game.game.art_url ??
-    (game.game.screenshot_ids?.[0]
-      ? image(game.game.screenshot_ids[0], 't_1080p')
-      : game.game.cover_url)
-  const [failedArt, setFailedArt] = useState<string | null>(null)
-  return (
-    <>
-      {art && failedArt !== art && (
-        <img className="roadmap-scene" src={art} alt="" onError={() => setFailedArt(art)} />
-      )}
-      <div className="roadmap-horizon" aria-hidden="true" />
-    </>
-  )
-}
-
 function RoadmapLandscape({
   game,
   selected,
@@ -1096,14 +929,12 @@ function RoadmapLandscape({
   )
 }
 
-function RoadmapFocus({
+export function RoadmapFocus({
   game,
   selected,
   target,
   route,
   choose,
-  hint = false,
-  onSwiped,
 }: {
   game: RoadmapGame
   selected: Trophy
@@ -1111,32 +942,14 @@ function RoadmapFocus({
   /** The track the selected trophy is on, in order: a swipe on the card goes to the one beside. */
   route?: Trophy[]
   choose?: (trophy: Trophy) => void
-  /** Show, once, that the card and the road swipe; `onSwiped` says a swipe happened. */
-  hint?: boolean
-  onSwiped?: () => void
 }) {
-  const t = useMessages(messages)
-  // The card slides to show it swipes only once the player scrolls to it: the hint line on top of
-  // it has to be in view, not just a corner of a tall card.
-  const { ref: line, seen: inView } = useSeen<HTMLParagraphElement>(hint, 1)
   const swipe = useSwipe((direction) => {
-    onSwiped?.()
     const at = route?.indexOf(selected) ?? -1
     const next = at < 0 ? undefined : route?.[at + direction]
     if (next) choose?.(next)
   })
   return (
-    <div
-      id="roadmap-focus"
-      className={`roadmap-focus${hint && inView ? ' is-hinting' : ''}`}
-      {...(route && choose ? swipe : {})}
-    >
-      {hint && (
-        <p className="roadmap-swipe-hint" ref={line}>
-          <Icon name="swap" />
-          {t('route.swipeHint')}
-        </p>
-      )}
+    <div id="roadmap-focus" className="roadmap-focus" {...(route && choose ? swipe : {})}>
       <div className="roadmap-focus-side">
         <RoadmapLandscape game={game} selected={selected} suggested={target === selected} />
         <TrophyFacts key={anchor(selected)} trophy={selected} game={game} />
@@ -1168,961 +981,4 @@ function RoadmapSignal({ missable, final }: { missable: boolean; final: boolean 
       </span>
     )
   return null
-}
-
-function RoadmapNavigation({
-  game,
-  ordered,
-  selected,
-  target,
-  choose,
-  hint = false,
-  onSwiped,
-}: {
-  hint?: boolean
-  onSwiped?: () => void
-  game: RoadmapGame
-  ordered: Trophy[]
-  selected: Trophy
-  target?: Trophy
-  choose: (trophy: Trophy) => void
-}) {
-  const t = useMessages(messages)
-  const platinum = ordered.find((x) => x.groupId === 'default' && x.type === 'platinum')
-  const first = ordered[0]
-  const extra = selected.groupId !== 'default'
-  const route = ordered.filter((x) => (x.groupId !== 'default') === extra)
-  const extras = ordered.filter((x) => x.groupId !== 'default')
-  return (
-    <section className="roadmap-campaign" aria-label={t('campaign')}>
-      <RoadmapBackdrop game={game} />
-      <div className="roadmap-endpoints">
-        <button
-          type="button"
-          className="roadmap-origin"
-          onClick={() => {
-            if (first) choose(first)
-          }}
-        >
-          <Icon name="compass" />
-          <span>
-            {t('origin')}
-            <small>
-              {t('confirmedCount', {
-                count: ordered.filter((x) => x.earned && x.groupId === 'default').length,
-              })}
-            </small>
-          </span>
-        </button>
-        <span className="roadmap-endpoint-line" aria-hidden="true" />
-        {platinum && (
-          <button type="button" className="roadmap-finish" onClick={() => choose(platinum)}>
-            <span>
-              <small>{t('destination')}</small>
-              <strong>{t('finale')}</strong>
-            </span>
-            <TrophyArt
-              url={platinum.hidden && !platinum.earned ? undefined : platinum.iconUrl}
-              eager
-            />
-          </button>
-        )}
-      </div>
-      <RoadmapForward
-        key={String(extra)}
-        game={game}
-        pending={route}
-        order={ordered}
-        complete
-        selected={selected}
-        target={target}
-        choose={choose}
-        hint={hint}
-        onSwiped={onSwiped}
-        tracks={
-          !!extras.length && (
-            <RouteTracks
-              extra={extra}
-              count={extras.length}
-              base={() => choose(target?.groupId === 'default' ? target : first)}
-              dlc={() => choose(extras[0])}
-            />
-          )
-        }
-      />
-      <div className="roadmap-map-note">
-        <p>{t(route.some((x) => x.earned) ? 'historyMapNote' : 'mapNote')}</p>
-        <a href="#roadmap-focus" className="roadmap-map-advice">
-          <Icon name="chevron-down" />
-          {t('readAdvice')}
-        </a>
-        {target && selected !== target && (
-          <button type="button" className="quiet" onClick={() => choose(target)}>
-            <Icon name="target" />
-            {t('resume')}
-          </button>
-        )}
-      </div>
-    </section>
-  )
-}
-
-/** The base game's route or the additional content's, beside the route's arrows. */
-function RouteTracks({
-  extra,
-  count,
-  base,
-  dlc,
-}: {
-  extra: boolean
-  count: number
-  base: () => void
-  dlc: () => void
-}) {
-  const t = useMessages(messages)
-  return (
-    <fieldset className="segmented roadmap-tracks">
-      <legend className="sr-only">{t('track')}</legend>
-      <button type="button" aria-pressed={!extra} onClick={() => extra && base()}>
-        {t('baseTrack')}
-      </button>
-      <button type="button" aria-pressed={extra} onClick={() => !extra && dlc()}>
-        {t('dlcTrack', { count })}
-      </button>
-    </fieldset>
-  )
-}
-
-/** A missable still open: a warning badge on the ring. */
-function RouteAlert({ on }: { on: boolean }) {
-  if (!on) return null
-  return (
-    <span className="roadmap-route-alert" aria-hidden="true">
-      <Icon name="warning" />
-    </span>
-  )
-}
-
-/** Under a stop's name: earned (and when), the missable word for screen readers, or the finale. */
-function RouteStatus({
-  trophy,
-  missable,
-  final,
-}: {
-  trophy: Trophy
-  missable: boolean
-  final: boolean
-}) {
-  const t = useMessages(messages)
-  if (trophy.earned)
-    return (
-      <>
-        <span className="sr-only">{t('routeEarned')}</span>
-        {earnedTimestamp(trophy) === undefined && <small>{t('undated')}</small>}
-      </>
-    )
-  // The ring carries the warning; the word stays for screen readers.
-  if (missable) return <span className="sr-only">{t('missable')}</span>
-  return <RoadmapSignal missable={false} final={final} />
-}
-
-function RouteNumber({ trophy, index }: { trophy: Trophy; index: number }) {
-  if (trophy.earned) return <Icon name="check" />
-  if (trophy.type === 'platinum') return <TrophyMedal type="platinum" />
-  return String(index + 1).padStart(2, '0')
-}
-
-function EarnedDate({ trophy }: { trophy: Trophy }) {
-  const t = useMessages(messages)
-  const time = earnedTimestamp(trophy)
-  return time === undefined ? (
-    <small>{t('undated')}</small>
-  ) : (
-    <time dateTime={new Date(time).toISOString()}>
-      {new Date(time).toLocaleString(getLocale())}
-    </time>
-  )
-}
-
-function roadmapRisk(game: RoadmapGame, trophy: Trophy) {
-  if (trophy.hidden || trophy.earned) return false
-  return !!trophyAdvice(trophy, game.guide).warning
-}
-
-function measuredRoadGeometry(first: HTMLElement | null) {
-  const pin = first?.querySelector('.roadmap-route-pin')?.getBoundingClientRect()
-  const firstRect = first?.getBoundingClientRect()
-  const second = first?.nextElementSibling
-  const secondPin = second?.querySelector('.roadmap-route-pin')?.getBoundingClientRect()
-  return pin?.width && firstRect
-    ? {
-        x: pin.left - firstRect.left + pin.width / 2,
-        rim: pin.width / 2 + 6,
-        low: pin.top - firstRect.top + pin.height / 2,
-        high:
-          secondPin && second
-            ? secondPin.top - second.getBoundingClientRect().top + secondPin.height / 2
-            : pin.top - firstRect.top + pin.height / 2,
-        stops: measuredStops(first?.parentElement ?? null),
-      }
-    : undefined
-}
-
-/**
- * Every stop's centre and rim inside its own column, since natural trophies are drawn smaller. The
- * road ends at a natural stop's border; the marker (`ring`) always goes round the outer ring line,
- * which a natural stop shows once selected.
- */
-function measuredStops(track: HTMLElement | null, ring = false): RoadStopGeometry[] | undefined {
-  const items = track ? [...track.querySelectorAll<HTMLElement>(':scope > li')] : []
-  const stops = items.map((item) => {
-    const box = item.getBoundingClientRect()
-    const pin = item.querySelector('.roadmap-route-pin')?.getBoundingClientRect()
-    // Big stops wear a 6px halo outside their border; small natural ones end at the border. It goes
-    // by the kind, not the selection, so the road holds still while the selection moves along it.
-    const halo = ring || item.dataset.kind !== 'natural' ? 6 : 0
-    return pin?.width
-      ? {
-          x: pin.left - box.left + pin.width / 2,
-          y: pin.top - box.top + pin.height / 2,
-          rim: pin.width / 2 + halo,
-        }
-      : undefined
-  })
-  return stops.length && stops.every(Boolean) ? (stops as RoadStopGeometry[]) : undefined
-}
-
-/** Under a stop's name: what the trophy asks of the player. */
-function RouteKind({ kind }: { kind?: TrophyKind }) {
-  const t = useMessages(messages)
-  if (!kind) return null
-  return <small className="roadmap-route-kind">{t(`kind.${kind}`)}</small>
-}
-
-function RoadmapForward({
-  pending,
-  selected,
-  choose,
-  game,
-  complete = false,
-  order,
-  target,
-  tracks,
-  hint = false,
-  onSwiped,
-}: {
-  /** Nudge the road once, to show it swipes; `onSwiped` says a swipe happened. */
-  hint?: boolean
-  onSwiped?: () => void
-  target?: Trophy
-  /** Beside the arrows: the switch between the base game's route and the additional content's. */
-  tracks?: ReactNode
-  game: RoadmapGame
-  pending: Trophy[]
-  selected: Trophy
-  choose: (trophy: Trophy) => void
-  complete?: boolean
-  order: Trophy[]
-}) {
-  const t = useMessages(messages)
-  const rail = useRef<HTMLOListElement>(null)
-  const position = useRef<number | null>(null)
-  // How many stops one page of the road shows, as last measured: a swipe turns a whole page.
-  const perPage = useRef(1)
-  // The road slides to show it swipes once the player scrolls to it, not while it is off screen.
-  const { ref: roadView, seen: roadSeen } = useSeen<HTMLDivElement>(hint)
-  const at = pending.indexOf(selected)
-  // Swiping the road turns the page: forward to the first stop of the next one, back to the first
-  // of the one before.
-  const swipe = useSwipe((direction) => {
-    onSwiped?.()
-    const columns = perPage.current
-    const page = Math.floor(Math.max(0, at) / columns) + direction
-    const next = pending[Math.min(pending.length - 1, Math.max(0, page * columns))]
-    if (next && next !== selected) choose(next)
-  })
-  const signature = pending.map(anchor).join('|')
-  const previousRoute = useRef(signature)
-  useLayoutEffect(() => {
-    const track = rail.current
-    if (!track) return
-    let frame = 0
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const place = (resizing = false) => {
-      cancelAnimationFrame(frame)
-      const first = track.querySelector<HTMLElement>('li')
-      const width = first?.getBoundingClientRect().width || first?.offsetWidth || 0
-      if (!width || !track.clientWidth) return
-      const geometry = measuredRoadGeometry(first)
-      const columns = Math.max(1, Math.round(track.clientWidth / width))
-      perPage.current = columns
-      const page = Math.floor(Math.max(0, at) / columns)
-      const tail = (columns - (pending.length % columns)) % columns
-      track.style.setProperty('--roadmap-tail', `${tail * width}px`)
-      track.querySelectorAll<SVGSVGElement>('.roadmap-route-line').forEach((svg, index) => {
-        svg.setAttribute('viewBox', `0 0 ${width} 150`)
-        svg.querySelectorAll('path').forEach((path) => {
-          path.setAttribute('d', roadSegment(index, width, geometry))
-        })
-      })
-      const marker = geometry && { ...geometry, stops: measuredStops(track, true) }
-      const paint = (value: number, scroll: number) => {
-        position.current = value
-        const point = roadPoint(value, width, marker)
-        track.style.setProperty('--roadmap-cursor-x', `${point.x - 6}px`)
-        track.style.setProperty('--roadmap-cursor-y', `${point.y - 6}px`)
-        track.scrollTo?.({ left: scroll, behavior: 'auto' })
-        track.dataset.positioned = 'true'
-      }
-      const destination = roadStop(Math.max(0, at), columns)
-      const targetScroll = page * columns * width
-      if (position.current === null || resizing || motion.matches) {
-        paint(destination, targetScroll)
-        return
-      }
-      const from = position.current
-      const scrollFrom = track.scrollLeft
-      const start = performance.now()
-      const tick = (now: number) => {
-        const fraction = Math.min(1, Math.max(0, (now - start) / 240))
-        paint(
-          from + (destination - from) * fraction,
-          scrollFrom + (targetScroll - scrollFrom) * fraction,
-        )
-        if (fraction < 1) frame = requestAnimationFrame(tick)
-      }
-      paint(from, scrollFrom)
-      frame = requestAnimationFrame(tick)
-    }
-    place(previousRoute.current !== signature)
-    previousRoute.current = signature
-    let measured = `${track.clientWidth}:${track.querySelector<HTMLElement>('li')?.offsetWidth}`
-    const observer =
-      typeof ResizeObserver === 'undefined'
-        ? null
-        : new ResizeObserver(() => {
-            const size = `${track.clientWidth}:${track.querySelector<HTMLElement>('li')?.offsetWidth}`
-            if (size === measured) return
-            measured = size
-            place(true)
-          })
-    const reduce = () => {
-      if (motion.matches) place(true)
-    }
-    motion.addEventListener('change', reduce)
-    observer?.observe(track)
-    if (track.firstElementChild) observer?.observe(track.firstElementChild)
-    return () => {
-      cancelAnimationFrame(frame)
-      observer?.disconnect()
-      motion.removeEventListener('change', reduce)
-    }
-  }, [at, pending.length, signature])
-  return (
-    <div className="roadmap-forward" ref={roadView}>
-      <div className="roadmap-forward-heading">
-        <div>
-          <h4>
-            {pending[0]?.groupId !== 'default' && pending.length
-              ? t('dlc')
-              : complete
-                ? t('routeComplete')
-                : pending.length
-                  ? t('ahead')
-                  : t('stageDone')}
-          </h4>
-        </div>
-        <div className="roadmap-route-controls">
-          {tracks}
-          <button
-            className="quiet"
-            type="button"
-            aria-label={t('previous')}
-            disabled={at <= 0}
-            onClick={() => choose(pending[at - 1])}
-          >
-            <Icon name="chevron-left" />
-          </button>
-          <button
-            className="quiet"
-            type="button"
-            aria-label={t('next')}
-            disabled={at >= pending.length - 1}
-            onClick={() => choose(pending[Math.max(0, at + 1)])}
-          >
-            <Icon name="chevron-right" />
-          </button>
-        </div>
-      </div>
-      {!!pending.length && (
-        <ol
-          className={`roadmap-route${hint && roadSeen ? ' is-hinting' : ''}`}
-          style={{ '--roadmap-stops': Math.min(5, pending.length) } as CSSProperties}
-          ref={rail}
-          {...swipe}
-          aria-label={t(complete ? 'routeComplete' : 'ahead')}
-        >
-          {pending.map((trophy, i) => {
-            const hidden = trophy.hidden && !trophy.earned
-            const current = selected === trophy
-            const missable = roadmapRisk(game, trophy)
-            const final = trophy.type === 'platinum'
-            const kind = hidden ? undefined : trophyKind(trophy, game.guide)
-            const path = roadSegment(i, 180)
-            return (
-              <li
-                key={anchor(trophy)}
-                data-trophy={anchor(trophy)}
-                className={current ? 'is-current' : ''}
-                data-missable={missable}
-                data-final={final}
-                data-earned={trophy.earned}
-                data-suggested={target === trophy}
-                data-kind={kind}
-              >
-                <svg
-                  className="roadmap-route-line"
-                  viewBox="0 0 180 150"
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                >
-                  <path className="roadmap-road-bed" d={path} />
-                  <path className="roadmap-road-edge" d={path} />
-                  <path className="roadmap-road-trail" d={path} />
-                </svg>
-                <button
-                  type="button"
-                  aria-pressed={current}
-                  tabIndex={current ? 0 : -1}
-                  onClick={() => choose(trophy)}
-                >
-                  <span className="roadmap-route-pin">
-                    <span className="roadmap-route-art">
-                      <TrophyArt url={hidden ? undefined : trophy.iconUrl} eager />
-                    </span>
-                    <span className="roadmap-route-number" aria-hidden="true">
-                      <RouteNumber trophy={trophy} index={order.indexOf(trophy)} />
-                    </span>
-                    <RouteAlert on={missable && !trophy.earned} />
-                  </span>
-                  <span className="roadmap-route-caption">
-                    <span className="roadmap-route-name">
-                      {hidden ? t('secret') : trophyName(trophy)}
-                    </span>
-                    <RouteKind kind={kind} />
-                    {target === trophy && !trophy.earned && (
-                      <small className="roadmap-suggested-label">{t('suggestion')}</small>
-                    )}
-                    <RouteStatus trophy={trophy} missable={missable} final={final} />
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ol>
-      )}
-    </div>
-  )
-}
-
-const RoadmapOngoing = memo(function RoadmapOngoing({
-  game,
-  choose,
-}: {
-  game: RoadmapGame
-  choose: (trophy: Trophy) => void
-}) {
-  const t = useMessages(messages)
-  const objectives = useMemo(
-    () => ongoingObjectives(game.trophies, game.guide),
-    [game.trophies, game.guide],
-  )
-  if (!objectives.length) return null
-  return (
-    <aside className="roadmap-ongoing" aria-label={t('ongoing')}>
-      <header>
-        <Icon name="target" />
-        <h4>{t('ongoing')}</h4>
-      </header>
-      <p>{t('ongoingNote')}</p>
-      <ul>
-        {objectives.map(({ trophy, basis, warning, early }) => (
-          <li key={anchor(trophy)} data-missable={!!warning}>
-            <button
-              type="button"
-              className="roadmap-ongoing-select"
-              onClick={() => choose(trophy)}
-              aria-label={trophyName(trophy)}
-            >
-              <span className="roadmap-ongoing-art">
-                <TrophyArt url={trophy.iconUrl} />
-              </span>
-              <span>
-                <strong>{trophyName(trophy)}</strong>
-                <small>{t(basis)}</small>
-              </span>
-              <Icon name="chevron-right" />
-            </button>
-            {early && (
-              <p>
-                <GuideText text={early} />
-              </p>
-            )}
-            {warning && (
-              <p className="roadmap-ongoing-warning">
-                <Icon name="warning" />
-                <GuideText text={warning.when} />
-              </p>
-            )}
-            {trophy.progressValue != null &&
-              trophy.progressTarget != null &&
-              trophy.progressValue >= 0 &&
-              trophy.progressValue <= trophy.progressTarget && (
-                <p className="roadmap-ongoing-progress">
-                  {t('counterProgress', {
-                    value: trophy.progressValue,
-                    target: trophy.progressTarget,
-                  })}
-                </p>
-              )}
-          </li>
-        ))}
-      </ul>
-    </aside>
-  )
-})
-
-// Hidden trophies show in full, as in the trophy list: hiding spoilers is for a profile setting that
-// covers every screen, not for this map alone.
-function roadmapView(source: RoadmapGame, inspecting: boolean): RoadmapGame {
-  const trophies = source.trophies.map((trophy) => ({
-    ...trophy,
-    hidden: false,
-    ...(inspecting
-      ? { earned: false, earnedAt: undefined, progressValue: undefined, progressRate: undefined }
-      : {}),
-  }))
-  return { ...source, ...(inspecting ? { focus: null } : {}), trophies }
-}
-
-function roadmapFocus(game: RoadmapGame, done: boolean) {
-  if (done || game.guide?.unobtainable) return undefined
-  return game.focus?.trophy
-}
-
-/** One trophy on the route: its mark (earned, next, to do, missable), its art and name. */
-function RouteStop({
-  trophy,
-  game,
-  selected,
-  next,
-  onPick,
-}: {
-  trophy: Trophy
-  game: RoadmapGame
-  selected: boolean
-  next: boolean
-  onPick: (trophy: Trophy) => void
-}) {
-  const t = useMessages(messages)
-  const advice = trophyAdvice(trophy, game.guide)
-  const kind = trophyKind(trophy, game.guide)
-  const state = trophy.earned ? 'is-earned' : next ? 'is-next' : advice.warning ? 'is-risk' : ''
-  return (
-    <li className={`jroute-stop ${state}`.trim()}>
-      <button
-        type="button"
-        aria-pressed={selected}
-        aria-current={next ? 'step' : undefined}
-        onClick={() => onPick(trophy)}
-      >
-        <span className="jroute-node" aria-hidden="true">
-          {trophy.earned ? <Icon name="check" /> : advice.warning ? <Icon name="warning" /> : null}
-        </span>
-        <span className="jroute-art">
-          <TrophyArt url={trophy.iconUrl} />
-        </span>
-        <span className="jroute-copy">
-          {next && <small className="jroute-tag is-next">{t('route.next')}</small>}
-          <b>{trophyName(trophy)}</b>
-          <span className="jroute-meta">
-            <span className={`jroute-tier is-${trophy.type}`}>
-              {t(`route.tier.${trophy.type}`)}
-            </span>
-            {kind && <span className={`jroute-kind is-${kind}`}>{t(`kind.${kind}`)}</span>}
-            {advice.warning && !trophy.earned && (
-              <span className="jroute-risk">{t('missable')}</span>
-            )}
-          </span>
-        </span>
-        <Icon name="chevron-right" />
-      </button>
-    </li>
-  )
-}
-
-/** What natural, hunt and grind mean, over the route that tags each trophy with one: behind an ⓘ,
- * so the route starts right away; one tap unfolds it. */
-function RouteLegend() {
-  const t = useMessages(messages)
-  const [open, setOpen] = useState(false)
-  return (
-    <div className="jroute-legend-wrap">
-      <button
-        type="button"
-        className="jroute-legend-toggle"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <Icon name="info" /> {t('route.legend')}
-      </button>
-      {open && (
-        <dl className="jroute-legend" aria-label={t('route.legend')}>
-          {(['natural', 'hunt', 'grind'] as const).map((kind) => (
-            <div key={kind}>
-              <dt className={`jroute-kind is-${kind}`}>{t(`kind.${kind}`)}</dt>
-              <dd>{t(`route.kindHint.${kind}`)}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-    </div>
-  )
-}
-
-/** A large screen's journey: the whole route as one list in the guide's order (the earned
- * trophies folded at its top) beside the chosen trophy. */
-function RouteBoard({
-  game,
-  ordered,
-  selected,
-  next,
-  choose,
-}: {
-  game: RoadmapGame
-  ordered: Trophy[]
-  selected: Trophy
-  next?: Trophy
-  choose: (trophy: Trophy) => void
-}) {
-  const t = useMessages(messages)
-  // The base game ends at its platinum, always last; additional content is its own list after it.
-  const base = ordered.filter((x) => x.groupId === 'default')
-  const route = [
-    ...base.filter((x) => x.type !== 'platinum'),
-    ...base.filter((x) => x.type === 'platinum'),
-  ]
-  const extra = ordered.filter((x) => x.groupId !== 'default')
-  const earned = route.filter((x) => x.earned)
-  const left = route.filter((x) => !x.earned)
-  const [open, setOpen] = useState(false)
-  const showEarned = open || earned.includes(selected)
-  return (
-    <div className="jroute-board">
-      <div className="jroute-columns">
-        <nav className="jroute-list" aria-label={t('route.label')}>
-          {game.guide?.trophyKinds?.length ? <RouteLegend /> : null}
-          <section className="jroute-phase">
-            {earned.length > 0 && (
-              <button
-                type="button"
-                className="jroute-fold"
-                aria-expanded={showEarned}
-                onClick={() => setOpen((o) => !o)}
-              >
-                <Icon name="check" />
-                {t('route.earnedFold', { count: earned.length })}
-                <Icon name="chevron-down" />
-              </button>
-            )}
-            <ul>
-              {[...(showEarned ? earned : []), ...left].map((trophy) => (
-                <RouteStop
-                  key={anchor(trophy)}
-                  trophy={trophy}
-                  game={game}
-                  selected={selected === trophy}
-                  next={next === trophy}
-                  onPick={choose}
-                />
-              ))}
-            </ul>
-          </section>
-          {extra.length > 0 && (
-            <section className="jroute-phase jroute-extra">
-              <h3 className="jroute-extra-title">
-                <Icon name="layers" /> {t('route.dlc')}
-              </h3>
-              <ul>
-                {extra.map((trophy) => (
-                  <RouteStop
-                    key={anchor(trophy)}
-                    trophy={trophy}
-                    game={game}
-                    selected={selected === trophy}
-                    next={false}
-                    onPick={choose}
-                  />
-                ))}
-              </ul>
-            </section>
-          )}
-        </nav>
-        <div className="jroute-detail">
-          <RoadmapFocus game={game} selected={selected} target={next} />
-        </div>
-      </div>
-    </div>
-  )
-}
-
-export function TrophyRoadmap({
-  game: source,
-  preview = false,
-  layout = 'path',
-}: {
-  game: RoadmapGame
-  preview?: boolean
-  /** `route`: a large screen's board, the phases as a list beside the chosen trophy. */
-  layout?: 'path' | 'route'
-}) {
-  const t = useMessages(messages)
-  const inspecting = preview
-  const game = useMemo(() => roadmapView(source, inspecting), [source, inspecting])
-  const stages = useMemo(
-    () => trophyRoadmap(game.trophies, game.guide),
-    [game.trophies, game.guide],
-  )
-  const base = game.trophies.filter((x) => x.groupId === 'default')
-  // The platinum counts too, so the numbers add up to the total just above them.
-  const parts = (['hunt', 'grind', 'natural', 'platinum'] as const).flatMap((kind) => {
-    const count = base.filter((x) =>
-      kind === 'platinum' ? x.type === 'platinum' : trophyKind(x, game.guide) === kind,
-    ).length
-    return count ? [t(`kindCount.${kind}`, { count })] : []
-  })
-  const classified = base.some((x) => trophyKind(x, game.guide))
-  const kindCounts = classified ? parts.join(' · ') : ''
-  const done = base.some((x) => x.type === 'platinum' && x.earned)
-  const focus = roadmapFocus(game, done)
-  const reference = stages.flatMap((s) => s.trophies)
-  const ordered = personalRoadmap(reference, game.guide)
-  const suggested = ordered.find(
-    (x) => !x.earned && x.id === focus?.id && x.groupId === focus.groupId,
-  )
-  // Inspection still opens a milestone when the engine withholds a recommendation.
-  // Only `suggested` may supply recommendation badges and the resume action.
-  const defaultSelection =
-    suggested ??
-    ordered.find((x) => !x.earned && x.type !== 'platinum') ??
-    ordered.find((x) => !x.earned) ??
-    ordered.find((x) => x.type === 'platinum' && x.groupId === 'default') ??
-    ordered.at(-1)
-  const [selection, setSelection] = useState<string | null>(null)
-  const selected = ordered.find((x) => anchor(x) === selection) ?? defaultSelection
-  const stageIndex = stages.findIndex((s) => selected && s.trophies.includes(selected))
-  const stage = stages[stageIndex]
-  const history = achievementHistory(ordered)
-  const past = [...history.dated, ...history.undated]
-  // Once per device, on a touch screen: the road and the trophy card swipe sideways.
-  const swipeHint = useSwipeHint()
-  const choose = useCallback((trophy: Trophy) => {
-    setSelection(anchor(trophy))
-  }, [])
-  const inspect = useCallback(
-    (trophy: Trophy) => {
-      choose(trophy)
-      document.getElementById('roadmap-focus')?.scrollIntoView({ block: 'start' })
-    },
-    [choose],
-  )
-  return (
-    // data-game lets the usage plugin tell which game a tip rating is about, on any screen.
-    <section
-      className="trophy-roadmap"
-      id="journey-roadmap"
-      aria-labelledby="roadmap-heading"
-      data-game={source.game.id}
-    >
-      <header className="roadmap-intro">
-        <div>
-          <span className="eyebrow">{t('map')}</span>
-          <h2 id="roadmap-heading">{t('title')}</h2>
-          <p className="roadmap-lead">{inspecting ? t('leadPreview') : t('lead')}</p>
-        </div>
-        <div className="roadmap-intro-actions">
-          <span className="roadmap-total">
-            <TrophyMedal type="gold" />
-            {inspecting
-              ? t('catalogCount', { total: base.length })
-              : t('count', { earned: base.filter((x) => x.earned).length, total: base.length })}
-          </span>
-          {!!kindCounts && <p className="roadmap-kinds">{kindCounts}</p>}
-        </div>
-      </header>
-      {!selected || !stage ? (
-        <p>{t('empty')}</p>
-      ) : (
-        <>
-          {layout === 'route' && (
-            <RouteBoard
-              game={game}
-              ordered={ordered}
-              selected={selected}
-              next={suggested}
-              choose={choose}
-            />
-          )}
-          <div className="roadmap-expedition">
-            {layout === 'path' && (
-              <>
-                <RoadmapNavigation
-                  game={game}
-                  ordered={ordered}
-                  selected={selected}
-                  target={suggested}
-                  choose={choose}
-                  hint={swipeHint.show}
-                  onSwiped={swipeHint.done}
-                />
-                <RoadmapFocus
-                  game={game}
-                  selected={selected}
-                  target={suggested}
-                  route={ordered.filter(
-                    (x) => (x.groupId !== 'default') === (selected.groupId !== 'default'),
-                  )}
-                  choose={choose}
-                  hint={swipeHint.show}
-                  onSwiped={swipeHint.done}
-                />
-                <RoadmapPhase game={game} trophy={selected} />
-              </>
-            )}
-            <RoadmapOngoing game={game} choose={inspect} />
-            <RoadmapChapters game={game} />
-            {!!past.length && (
-              <details className="roadmap-past">
-                <summary>
-                  <Icon name="check" />
-                  {t('past', { count: past.length })}
-                  <Icon name="chevron-down" />
-                </summary>
-                <ul>
-                  {past.map((trophy) => (
-                    <li key={anchor(trophy)}>
-                      <button
-                        type="button"
-                        aria-pressed={selected === trophy}
-                        aria-label={trophyName(trophy)}
-                        aria-describedby={
-                          trophyDetail(trophy) ? `${anchor(trophy)}-earned-detail` : undefined
-                        }
-                        onClick={() => choose(trophy)}
-                      >
-                        <span className="roadmap-earned-art">
-                          <TrophyArt url={trophy.iconUrl} />
-                          <span className="roadmap-earned-check">
-                            <Icon name="check" />
-                          </span>
-                        </span>
-                        <span className="roadmap-earned-copy">
-                          <strong>{trophyName(trophy)}</strong>
-                          <EarnedDate trophy={trophy} />
-                          {trophyDetail(trophy) && (
-                            <span id={`${anchor(trophy)}-earned-detail`}>
-                              {trophyDetail(trophy)}
-                            </span>
-                          )}
-                        </span>
-                        <Icon name="chevron-right" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </div>
-        </>
-      )}
-    </section>
-  )
-}
-
-export function TrophyRoadmapSkeleton() {
-  return (
-    <section className="trophy-roadmap" aria-hidden="true">
-      <header className="roadmap-intro">
-        <div>
-          <Sk w="110px" h={12} />
-          <Sk w="200px" h={28} />
-        </div>
-        <div className="roadmap-intro-actions">
-          <Sk w="150px" h={14} />
-          <Sk w="120px" h={44} />
-        </div>
-      </header>
-      <div className="roadmap-expedition">
-        <div className="roadmap-campaign roadmap-campaign-loading">
-          <div className="roadmap-endpoints">
-            <Sk w="95px" h={44} />
-            <Sk w="95px" h={44} />
-          </div>
-          <div className="roadmap-forward-heading">
-            <Sk w="130px" h={20} />
-            <Sk w="92px" h={44} />
-          </div>
-          <div className="roadmap-loading-path">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="roadmap-loading-stop">
-                <span className="roadmap-loading-pin">
-                  <Sk w="100%" style={{ height: '100%' }} />
-                </span>
-                <Sk w="85%" h={18} />
-              </div>
-            ))}
-          </div>
-          <Sk w="75%" h={14} />
-        </div>
-        <div className="roadmap-focus">
-          <div className="roadmap-landscape">
-            <div className="roadmap-destination">
-              <Sk w="64px" h={64} />
-              <span className="roadmap-destination-copy">
-                <Sk w="60%" h={12} />
-                <Sk w="90%" h={32} />
-                <Sk w="30%" h={12} />
-              </span>
-            </div>
-          </div>
-          <div className="roadmap-content">
-            <Sk w="65%" h={24} />
-            <Sk w="100%" h={16} />
-            <Sk w="90%" h={16} />
-            <Sk w="75%" h={16} />
-            <Sk w="180px" h={44} />
-          </div>
-        </div>
-        <div className="roadmap-parallel roadmap-parallel-loading">
-          <h3>
-            <Sk w="160px" h={20} />
-          </h3>
-          <p>
-            <Sk w="75%" h={14} />
-          </p>
-          <div>
-            {[0, 1, 2].map((i) => (
-              <div className="roadmap-parallel-placeholder" key={i}>
-                <Sk w="40px" h={40} />
-                <Sk w="65%" h={18} />
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="roadmap-loading-disclosures">
-          <Sk w="100%" h={64} />
-        </div>
-      </div>
-    </section>
-  )
 }

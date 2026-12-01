@@ -1,12 +1,14 @@
 @layer screens {
   /* The plan card while Nexo builds the route: a small console screen in the card's place. */
+  /* Room on the sides (taken back by the margin) so the glows are not clipped at the edge. */
   .plan-building {
     position: relative;
     overflow: hidden;
     display: flex;
     flex-direction: column;
     gap: 16px;
-    padding: 4px 0 2px;
+    margin-inline: -16px;
+    padding: 4px 16px 2px;
   }
 
   /* A faint grid behind everything, like a radar screen. */
@@ -336,14 +338,15 @@
     }
   }
 
+  /* The rings grow only to the radar's own edge: the card clips anything past it. */
   @keyframes building-ping {
     from {
-      transform: scale(0.7);
+      transform: scale(0.45);
       opacity: 1;
     }
 
     to {
-      transform: scale(1.5);
+      transform: scale(1);
       opacity: 0;
     }
   }

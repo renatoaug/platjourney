@@ -6,7 +6,7 @@ import { useSignInHref } from '../app/visitor'
 import { defineMessages, Language, useMessages } from '../i18n/i18n'
 import type { CurrentGame, Trophy } from '../lib/types'
 import { Icon } from '../ui/icon'
-import { TrophyRoadmap } from './trophy-roadmap'
+import { JourneyCampaign } from './journey-campaign'
 import './visitor-journey.css'
 
 const messages = defineMessages({
@@ -99,7 +99,10 @@ export function VisitorJourney({ game }: { game: Game }) {
     <div className="visitor-journey">
       {/* What the journey looks like, from placeholders: blurred, unreadable and unreachable. */}
       <div className="visitor-journey-preview" aria-hidden="true" inert>
-        <TrophyRoadmap game={locked} preview />
+        <JourneyCampaign
+          game={{ ...locked, platform: '', progress: 0, earned: 0, total: locked.trophies.length }}
+          preview
+        />
       </div>
       <section className="card visitor-journey-card" aria-labelledby="visitor-journey-title">
         <header className="visitor-journey-head">

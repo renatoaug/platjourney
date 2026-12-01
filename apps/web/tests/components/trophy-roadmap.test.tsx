@@ -1,119 +1,19 @@
-import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, mock, test } from 'bun:test'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { Journey } from '../../src/components/journey'
-import { TrophyRoadmap } from '../../src/components/trophy-roadmap'
+import { JourneyCampaign } from '../../src/components/journey-campaign'
+import { RoadmapChapters, RoadmapFocus } from '../../src/components/trophy-roadmap'
 import { current } from '../../src/fixtures'
 import { routeFocus, routeGame } from '../../src/fixtures/route'
-import { roadPoint, roadStop } from '../../src/lib/roadmap-motion'
-import * as roadmapData from '../../src/lib/trophy-roadmap'
-import type { CurrentGame, GuideDetail } from '../../src/lib/types'
-import { mockApi, renderApp } from '../support/web'
+import type { CurrentGame, GuideDetail, Trophy } from '../../src/lib/types'
+import { mockApi, mockViewport, renderApp } from '../support/web'
 
 afterEach(() => mock.restore())
 
-test('one continuous route includes confirmed past and opens on the next suggestion without changing progress', () => {
-  const data = routeGame(['Primeiro Passo', 'Mira Certeira'])
-  const before = structuredClone(data.trophies)
-  const { container } = renderApp(<TrophyRoadmap game={data} />)
-  const route = screen.getByRole('list', { name: 'Rota completa' })
-  expect(within(route).getByRole('button', { name: /Primeiro Passo Conquistado/ })).toBeTruthy()
-  expect(container.querySelectorAll('.roadmap-route [data-earned="true"]')).toHaveLength(2)
-  expect(container.querySelector('.roadmap-route .is-current')?.getAttribute('data-earned')).toBe(
-    'false',
-  )
-  expect(screen.queryByRole('combobox', { name: 'Explorar objetivo' })).toBeNull()
-  expect(container.querySelector('.roadmap-map-tools')).toBeNull()
-  expect(data.trophies).toEqual(before)
-})
-
-test('origin and arrows navigate past milestones on the same route and resume the suggestion', () => {
-  const data = routeGame(['Primeiro Passo', 'Mira Certeira'])
-  data.trophies = data.trophies.map((t) => ({
-    ...t,
-    earnedAt: t.earned
-      ? t.name === 'Mira Certeira'
-        ? '2024-01-01T10:00:00Z'
-        : '2024-01-01T11:00:00Z'
-      : undefined,
-  }))
-  const before = structuredClone(data.trophies)
-  const { container } = renderApp(<TrophyRoadmap game={data} />)
-  const current = container.querySelector('.roadmap-destination h3')?.textContent
-  const order = [...container.querySelectorAll('.roadmap-route li')].map((x) =>
-    x.getAttribute('data-trophy'),
-  )
-  fireEvent.click(screen.getByRole('button', { name: /Início da rota/ }))
-  expect(container.querySelector('.roadmap-destination h3')?.textContent).toBe('Mira Certeira')
-  expect(screen.getByRole('button', { name: 'Marco anterior' }).hasAttribute('disabled')).toBe(true)
-  fireEvent.click(screen.getByRole('button', { name: 'Próximo marco' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Marco anterior' }))
-  expect(container.querySelector('.roadmap-destination h3')?.textContent).toBe('Mira Certeira')
-  fireEvent.click(screen.getByRole('button', { name: 'Voltar à sugestão' }))
-  expect(container.querySelector('.roadmap-destination h3')?.textContent).toBe(current)
-  expect(
-    [...container.querySelectorAll('.roadmap-route li')].map((x) => x.getAttribute('data-trophy')),
-  ).toEqual(order)
-  expect(data.trophies).toEqual(before)
-})
-
-test('selection reuses guide analysis while changed progress invalidates it', () => {
-  const ongoing = spyOn(roadmapData, 'ongoingObjectives')
-  const stages = spyOn(roadmapData, 'trophyRoadmap')
-  function LiveProgress() {
-    const [data, setData] = useState({
-      ...game,
-      trophies: [
-        { ...game.trophies[1], earned: false, progressValue: 0, progressTarget: 10 },
-        game.trophies[0],
-      ],
-    })
-    return (
-      <>
-        <button
-          type="button"
-          onClick={() =>
-            setData({
-              ...data,
-              trophies: data.trophies.map((trophy) => ({ ...trophy, earned: true })),
-            })
-          }
-        >
-          Receive confirmed progress
-        </button>
-        <TrophyRoadmap game={data} />
-      </>
-    )
-  }
-  renderApp(<LiveProgress />)
-  const ongoingCalls = ongoing.mock.calls.length
-  const stageCalls = stages.mock.calls.length
-  expect(ongoingCalls).toBeGreaterThan(0)
-  expect(screen.getByRole('complementary', { name: 'Ao longo da jornada' })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Próximo marco' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Marco anterior' }))
-  expect(ongoing.mock.calls.length).toBe(ongoingCalls)
-  expect(stages.mock.calls.length).toBe(stageCalls)
-  fireEvent.click(screen.getByRole('button', { name: 'Receive confirmed progress' }))
-  expect(ongoing.mock.calls.length).toBeGreaterThan(ongoingCalls)
-  expect(stages.mock.calls.length).toBeGreaterThan(stageCalls)
-  expect(screen.queryByRole('complementary', { name: 'Ao longo da jornada' })).toBeNull()
-})
-
-const savedVisibility = new Map<string, string[]>()
 beforeEach(() => {
-  savedVisibility.clear()
-  mockApi({
-    '/api/account/trophy-visibility': ({ body }) => {
-      const { owner, game, revealed } = body as { owner: string; game: string; revealed: boolean }
-      const saved = new Set(savedVisibility.get(owner) ?? [])
-      if (revealed) saved.add(game)
-      else saved.delete(game)
-      const values = [...saved]
-      savedVisibility.set(owner, values)
-      return { revealedTrophyGames: values }
-    },
-  })
+  // The road asks for the session plan; the advice for the trophy's comments. Neither is needed.
+  mockApi({ '/api/plan': { plan: null } })
 })
 
 const game: CurrentGame = {
@@ -157,127 +57,146 @@ const game: CurrentGame = {
   },
 }
 
-test('mounted journey starts at a pending challenge and keeps completed trophies out of the foreground', async () => {
+/** The advice card for one trophy of the game, as the road shows it under the chosen stop. */
+function focus(data: CurrentGame, name: string, suggested = false) {
+  const selected = data.trophies.find((x) => x.name === name) as Trophy
+  return renderApp(
+    <RoadmapFocus game={data} selected={selected} target={suggested ? selected : undefined} />,
+  )
+}
+
+/** A route trophy still to get, with the rest of the route as it was. */
+function pendingFirst(data: CurrentGame, guide: GuideDetail): CurrentGame {
+  const [first, ...rest] = data.trophies
+  return { ...data, guide, trophies: [{ ...first, earned: false, earnedAt: undefined }, ...rest] }
+}
+
+const heading = () => document.querySelector('.roadmap-destination h3')?.textContent
+const advice = () => document.querySelector('.roadmap-advice')?.textContent ?? ''
+const stops = () => [...document.querySelectorAll<HTMLButtonElement>('.road-stop')]
+const stop = (name: string) => screen.getByRole('button', { name })
+const chosen = () => document.querySelector('.road-stop[aria-current="step"]')
+
+// The road
+
+test('one road holds what was earned behind the player and opens on the suggestion without changing progress', () => {
+  const data = routeGame(['Primeiro Passo', 'Mira Certeira'])
+  const before = structuredClone(data.trophies)
+  renderApp(<JourneyCampaign game={data} />)
+  expect(document.querySelectorAll('.road-stop.is-behind')).toHaveLength(2)
+  expect(stop('Primeiro Passo').classList.contains('is-behind')).toBe(true)
+  const next = document.querySelector('.road-stop.is-next')
+  expect(next?.getAttribute('aria-label')).toBe(data.focus?.trophy?.name)
+  expect(chosen()).toBe(next)
+  expect(heading()).toBe(data.focus?.trophy?.name)
+  expect(data.trophies).toEqual(before)
+})
+
+test('the arrows walk back over earned trophies on the same road and the target returns to the suggestion', () => {
+  const data = routeGame(['Primeiro Passo', 'Mira Certeira'])
+  data.trophies = data.trophies.map((t) => ({
+    ...t,
+    earnedAt: t.earned
+      ? t.name === 'Mira Certeira'
+        ? '2024-01-01T10:00:00Z'
+        : '2024-01-01T11:00:00Z'
+      : undefined,
+  }))
+  const before = structuredClone(data.trophies)
+  renderApp(<JourneyCampaign game={data} />)
+  const first = heading()
+  const order = stops().map((x) => x.getAttribute('aria-label'))
+  // Earned by date: the oldest first, right before the player.
+  expect(order.slice(0, 2)).toEqual(['Mira Certeira', 'Primeiro Passo'])
+  fireEvent.click(screen.getByRole('button', { name: 'Troféu anterior' }))
+  expect(heading()).toBe('Primeiro Passo')
+  fireEvent.click(screen.getByRole('button', { name: 'Troféu anterior' }))
+  expect(heading()).toBe('Mira Certeira')
+  fireEvent.click(screen.getByRole('button', { name: 'Voltar ao próximo troféu' }))
+  expect(heading()).toBe(first)
+  expect(stops().map((x) => x.getAttribute('aria-label'))).toEqual(order)
+  expect(data.trophies).toEqual(before)
+})
+
+test('the phone journey page opens at a pending trophy; the list and the guide stay on their own pages', async () => {
+  mockViewport(375)
   const { container } = renderApp(<Journey game={game} plan={null} />, {
     path: '/game?view=journey',
   })
   await screen.findByRole('heading', { level: 1, name: 'Jornada da platina' })
-  expect(container.querySelector('.roadmap-destination h3')?.textContent).toBe('Secret scene')
-  expect(container.querySelector('.roadmap-past')?.hasAttribute('open')).toBe(false)
-  expect(container.querySelectorAll('.roadmap-route li').length).toBe(3)
-  expect(screen.getByText('1 de 3 conquistados')).toBeTruthy()
-  // The trophies stay on the game's overview and the guide on its own page.
+  expect(heading()).toBe('Secret scene')
+  expect(container.querySelectorAll('.road-stop')).toHaveLength(2)
+  expect(container.querySelector('.road-count')?.textContent).toContain('1 conquistado')
+  // The trophies stay on the game screen and the guide on its own page.
   expect(container.querySelector('.journey-trophies')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Voltar para o jogo' }))
   expect(container.querySelector('.journey-trophies')).toBeTruthy()
-  expect(container.querySelector('.trophy-roadmap')).toBeNull()
+  expect(container.querySelector('.journey-campaign')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: /^Guia da platina/ }))
   expect(container.querySelector('.journey-guide')).toBeTruthy()
 })
 
-test('hidden trophies show in full, guide markup is sanitized and links retain exact trophy context', async () => {
-  const { container } = renderApp(<TrophyRoadmap game={game} />, { path: '/game' })
+test('hidden trophies show in full on the road, guide markup is sanitized and links keep the trophy', () => {
+  const { container } = renderApp(<JourneyCampaign game={game} />, { path: '/game' })
   // As in the trophy list: hiding spoilers waits for a profile setting that covers every screen.
   expect(screen.queryByRole('button', { name: 'Revelar ocultos' })).toBeNull()
   expect(screen.getByText('Secret advice')).toBeTruthy()
-  expect(screen.getByRole('heading', { name: 'Secret scene' })).toBeTruthy()
-  const link = [...container.querySelectorAll<HTMLAnchorElement>('.roadmap-ask')].find((a) =>
-    a.href.includes('Secret'),
-  )
+  expect(heading()).toBe('Secret scene')
+  const link = container.querySelector<HTMLAnchorElement>('.roadmap-ask')
   expect(new URL(link?.href ?? 'http://localhost/').searchParams.get('trophy')).toBe('Secret scene')
-  const past = container.querySelector<HTMLDetailsElement>('.roadmap-past')
-  if (!past) throw new Error('earned history missing')
-  past.open = true
-  fireEvent.click(screen.getByRole('button', { name: 'First step' }))
+  fireEvent.click(stop('First step'))
   expect(container.querySelector('.roadmap-advice strong')?.textContent).toBe('the path')
   expect(container.querySelector('script')).toBeNull()
-  expect(container.querySelector('.roadmap-destination h3')?.textContent).toBe('First step')
-  expect(screen.queryByRole('button', { name: 'Voltar à sugestão' })).toBeNull()
+  expect(heading()).toBe('First step')
 })
 
-test('zero counter remains visible, unavailable counters are not invented and empty data is explicit', () => {
-  const { container, unmount } = renderApp(
-    <TrophyRoadmap
-      game={{
-        ...game,
-        guide: null,
-        trophies: [{ ...game.trophies[1], earned: false, progressValue: 0, progressTarget: 10 }],
-      }}
-    />,
-  )
-  expect(
-    screen.getByRole('progressbar', { name: 'Progresso do troféu na PSN: 0 / 10' }),
-  ).toBeTruthy()
-  expect(container.textContent).not.toContain('não têm uma correspondência única')
-  unmount()
-  renderApp(<TrophyRoadmap game={{ ...game, trophies: [] }} />)
-  expect(screen.getByText(/Os troféus ainda não estão disponíveis/)).toBeTruthy()
+test('the card alone keeps a hidden trophy still to get a secret', () => {
+  const { container } = focus(game, 'Secret scene')
+  expect(heading()).toBe('Troféu oculto')
+  expect(container.querySelector('.roadmap-objective')?.textContent).toContain('protegidos')
+  expect(container.textContent).not.toContain('Secret advice')
 })
 
-test('the journey is continuous and every previous achievement stays accessible', () => {
+test('earned stops stay reachable, and the destination opens the platinum without earning it', () => {
   const completed = { ...game.trophies[2], hidden: false, earned: true }
-  const { container } = renderApp(
-    <TrophyRoadmap game={{ ...game, trophies: [game.trophies[0], game.trophies[1], completed] }} />,
-  )
-  expect(container.querySelector('.roadmap-chapters')).toBeNull()
-  expect(container.querySelector('.roadmap-chapter-caption')).toBeNull()
-  expect(screen.queryByText(/ETAPA/)).toBeNull()
-  const history = container.querySelector<HTMLDetailsElement>('.roadmap-past')
-  if (!history) throw new Error('earned history missing')
-  expect(history.textContent).toContain('Conquistas anteriores (2)')
-  history.open = true
-  fireEvent.click(screen.getByRole('button', { name: 'First step' }))
-  expect(container.querySelector('.roadmap-destination h3')?.textContent).toBe('First step')
-  fireEvent.click(screen.getByRole('button', { name: 'Secret scene' }))
-  expect(container.querySelector('.roadmap-destination h3')?.textContent).toBe('Secret scene')
-  expect(screen.queryByRole('button', { name: 'Voltar à sugestão' })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Próximo marco' }))
-  expect(container.querySelector('.roadmap-destination h3')?.textContent).toBe('Complete')
+  const data = { ...game, trophies: [game.trophies[0], game.trophies[1], completed] }
+  renderApp(<JourneyCampaign game={data} />)
+  expect(document.querySelector('.roadmap-chapters')).toBeNull()
+  expect(document.querySelectorAll('.road-stop.is-behind')).toHaveLength(2)
+  fireEvent.click(stop('First step'))
+  expect(heading()).toBe('First step')
+  fireEvent.click(stop('Secret scene'))
+  expect(heading()).toBe('Secret scene')
+  fireEvent.click(screen.getByRole('button', { name: 'Destino: Complete' }))
+  expect(heading()).toBe('Complete')
   expect(game.trophies[0].earned).toBe(false)
 })
 
-test('next and previous select pending milestones while completion opens the earned final milestone', () => {
+test('next and previous step through pending trophies; with everything earned the destination is earned', () => {
   const items = game.trophies.map((x) => ({ ...x, earned: false, hidden: false }))
-  const { container, unmount } = renderApp(<TrophyRoadmap game={{ ...game, trophies: items }} />)
-  expect(container.querySelector('.roadmap-destination h3')?.textContent).toBe('First step')
-  fireEvent.click(screen.getByRole('button', { name: 'Próximo marco' }))
-  expect(container.querySelector('.roadmap-destination h3')?.textContent).toBe('Secret scene')
-  fireEvent.click(screen.getByRole('button', { name: 'Marco anterior' }))
-  expect(container.querySelector('.roadmap-destination h3')?.textContent).toBe('First step')
+  const { unmount } = renderApp(<JourneyCampaign game={{ ...game, trophies: items }} />)
+  expect(heading()).toBe('First step')
+  fireEvent.click(screen.getByRole('button', { name: 'Próximo troféu' }))
+  expect(heading()).toBe('Secret scene')
+  fireEvent.click(screen.getByRole('button', { name: 'Troféu anterior' }))
+  expect(heading()).toBe('First step')
   expect(items.every((x) => !x.earned)).toBe(true)
   unmount()
   renderApp(
-    <TrophyRoadmap game={{ ...game, trophies: items.map((x) => ({ ...x, earned: true })) }} />,
+    <JourneyCampaign game={{ ...game, trophies: items.map((x) => ({ ...x, earned: true })) }} />,
   )
-  expect(screen.getByRole('heading', { name: 'Complete' })).toBeTruthy()
-  expect(screen.getByRole('list', { name: 'Rota completa' })).toBeTruthy()
-  expect(document.querySelectorAll('.roadmap-route li[data-earned="true"]')).toHaveLength(3)
+  expect(document.querySelectorAll('.road-stop.is-behind')).toHaveLength(2)
+  expect(document.querySelector('.road-stop.is-next')).toBeNull()
+  expect(document.querySelector('.road-goal.is-earned')).toBeTruthy()
+  // The journey is over: it opens on the platinum, says so, and nobody stands on the road.
+  expect(heading()).toBe('Complete')
+  expect(document.querySelector('.road-you')).toBeNull()
+  expect(screen.getByText('Platina conquistada')).toBeTruthy()
+  expect(screen.getByText(/^Jornada completa/)).toBeTruthy()
+  expect(screen.getByText(/^Platina conquistada: este é o caminho/)).toBeTruthy()
 })
 
-test('an unavailable landscape falls back without broken artwork or losing the objective', () => {
-  const { container } = renderApp(
-    <TrophyRoadmap
-      game={{ ...game, game: { ...game.game, art_url: '/synthetic-landscape.jpg' } }}
-    />,
-  )
-  const art = container.querySelector('.roadmap-scene')
-  if (!art) throw new Error('landscape missing')
-  fireEvent.error(art)
-  expect(container.querySelector('.roadmap-scene')).toBeNull()
-  expect(container.querySelector('.roadmap-destination h3')?.textContent).toBe('Secret scene')
-})
-
-test('the route crosses guide stages while the history disclosure stays closed', () => {
-  const { container } = renderApp(<TrophyRoadmap game={game} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Próximo marco' }))
-  expect(container.querySelector('.roadmap-destination h3')?.textContent).toBe('Complete')
-  expect(container.querySelector('.roadmap-chapter-caption')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Marco anterior' }))
-  expect(container.querySelector('.roadmap-destination h3')?.textContent).toBe('Secret scene')
-  expect(container.querySelector('.roadmap-past')?.hasAttribute('open')).toBe(false)
-})
-
-test('route artwork and missable signals use exact guide facts', () => {
+test('road artwork and missable signals use exact guide facts', () => {
   const items = game.trophies.map((t, i) => ({
     ...t,
     earned: false,
@@ -292,650 +211,155 @@ test('route artwork and missable signals use exact guide facts', () => {
       { trophy: 'Unmatched trophy', when: 'Unmatched', how: '' },
     ],
   }
-  const { container, unmount } = renderApp(
-    <TrophyRoadmap game={{ ...game, trophies: items, guide }} />,
-  )
-  const stops = container.querySelectorAll('.roadmap-route li')
-  expect(stops).toHaveLength(3)
-  expect(container.querySelectorAll('.roadmap-route .roadmap-route-alert')).toHaveLength(2)
-  expect(container.querySelector('.roadmap-destination .roadmap-route-risk')).toBeTruthy()
-  expect(stops[0]?.getAttribute('data-missable')).toBe('true')
-  expect(stops[0]?.querySelector('img')?.getAttribute('src')).toBe('/synthetic-trophy-1.png')
+  const { unmount } = renderApp(<JourneyCampaign game={{ ...game, trophies: items, guide }} />)
+  const [first, second] = stops()
+  expect(stops()).toHaveLength(2)
+  expect(document.querySelectorAll('.road-stop.is-missable')).toHaveLength(2)
+  expect(first.querySelector('img')?.getAttribute('src')).toBe('/synthetic-trophy-1.png')
   // A hidden trophy shows its art, name and risk, as in the trophy list.
-  expect(stops[1]?.querySelector('img')?.getAttribute('src')).toBe('/synthetic-trophy-2.png')
-  expect(stops[1]?.getAttribute('data-missable')).toBe('true')
-  expect(stops[1]?.textContent).toContain('Secret scene')
-  expect(stops[2]?.getAttribute('data-final')).toBe('true')
-  fireEvent.click(screen.getByRole('button', { name: /First step.*Perdível/ }))
+  expect(second.querySelector('img')?.getAttribute('src')).toBe('/synthetic-trophy-2.png')
+  expect(second.textContent).toContain('Secret scene')
+  // The platinum closes the road, apart from the stops.
+  expect(screen.getByRole('button', { name: 'Destino: Complete' })).toBeTruthy()
+  expect(document.querySelector('.roadmap-destination .roadmap-route-risk')).toBeTruthy()
   expect(screen.getByText('Before moving on')).toBeTruthy()
   // The trophy's own trick already says how.
   expect(screen.queryByText('Check the objective')).toBeNull()
-  const art = stops[0]?.querySelector('img')
+  const art = first.querySelector('img')
   if (!art) throw new Error('missing trophy artwork')
   fireEvent.error(art)
-  expect(stops[0]?.querySelector('img')).toBeNull()
-  expect(stops[0]?.textContent).toContain('First step')
+  // A file PSN no longer serves falls back to the tier's medal, the name still beside it.
+  expect(first.querySelector('img[src="/synthetic-trophy-1.png"]')).toBeNull()
+  expect(first.textContent).toContain('First step')
   unmount()
   renderApp(
-    <TrophyRoadmap game={{ ...game, trophies: items, guide: { ...guide, missables: [] } }} />,
+    <JourneyCampaign game={{ ...game, trophies: items, guide: { ...guide, missables: [] } }} />,
   )
-  expect(document.querySelectorAll('.roadmap-route-risk')).toHaveLength(0)
+  expect(document.querySelectorAll('.road-stop.is-missable, .roadmap-route-risk')).toHaveLength(0)
 })
 
-test('arrow navigation keeps only the selected milestone tabbable and clamps the rail after resize', () => {
-  const previous = globalThis.ResizeObserver
-  const callbacks: Array<() => void> = []
-  const disconnect = mock(() => {})
-  globalThis.ResizeObserver = class {
-    constructor(callback: () => void) {
-      callbacks.push(callback)
-    }
-    observe() {}
-    unobserve() {}
-    disconnect = disconnect
-  } as unknown as typeof ResizeObserver
-  try {
-    const { container, unmount } = renderApp(
-      <TrophyRoadmap
-        game={{ ...game, trophies: game.trophies.map((x) => ({ ...x, earned: false })) }}
-      />,
-    )
-    const track = container.querySelector<HTMLOListElement>('.roadmap-route')
-    if (!track) throw new Error('route missing')
-    const stops = track.querySelectorAll<HTMLLIElement>('li')
-    const scroll = mock(() => {})
-    track.scrollTo = scroll
-    Object.defineProperties(track, {
-      clientWidth: { value: 320, configurable: true },
-      scrollWidth: { value: 640 },
-    })
-    Object.defineProperty(stops[0], 'offsetWidth', { value: 320 })
-    Object.defineProperty(stops[1], 'offsetLeft', { value: 320 })
-    fireEvent.click(screen.getByRole('button', { name: 'Próximo marco' }))
-    expect(scroll).toHaveBeenLastCalledWith({ left: 320, behavior: 'auto' })
-    expect(stops[0]?.querySelector('button')?.tabIndex).toBe(-1)
-    expect(stops[1]?.querySelector('button')?.tabIndex).toBe(0)
-    Object.defineProperty(track, 'clientWidth', { value: 640 })
-    callbacks.at(-1)?.()
-    expect(scroll).toHaveBeenLastCalledWith({ left: 0, behavior: 'auto' })
-    unmount()
-    expect(disconnect).toHaveBeenCalledTimes(2)
-  } finally {
-    globalThis.ResizeObserver = previous
-  }
-})
-
-test('objective and stored guidance have distinct icons, while missing advice adds no filler', () => {
-  const { container, unmount } = renderApp(
-    <TrophyRoadmap game={{ ...game, trophies: [{ ...game.trophies[1], earned: false }] }} />,
-  )
-  expect(container.querySelector('.roadmap-objective use')?.getAttribute('href')).toBe(
-    '#icon-target',
-  )
-  expect(screen.getByText('Como fazer')).toBeTruthy()
-  expect(container.querySelector('.roadmap-advice-label use')?.getAttribute('href')).toBe(
-    '#icon-nexo',
-  )
-  expect(container.querySelector('.roadmap-advice strong')?.textContent).toBe('the path')
-  unmount()
+test('only the chosen stop is tabbable, and the keyboard moves it', () => {
   renderApp(
-    <TrophyRoadmap
-      game={{ ...game, guide: null, trophies: [{ ...game.trophies[1], earned: false }] }}
+    <JourneyCampaign
+      game={{ ...game, trophies: game.trophies.map((x) => ({ ...x, earned: false })) }}
     />,
   )
-  expect(screen.queryByText('Como fazer')).toBeNull()
-  expect(screen.queryByRole('group', { name: 'Essa dica ajudou?' })).toBeNull()
-  expect(screen.queryByText('Sem dica específica no guia.')).toBeNull()
-  // A trophy still to get with no advice: the ready questions, each sending itself to the Nexo.
-  expect(screen.queryByRole('link', { name: 'Perguntar ao Nexo' })).toBeNull()
-  const how = screen.getByRole('link', { name: 'Como pegar?' })
-  expect(how.getAttribute('href')).toContain('trophy=')
-  expect(how.getAttribute('href')).toContain('ask=how')
-  expect(screen.getByRole('link', { name: 'Quando fazer?' })).toBeTruthy()
+  const [first, second] = stops()
+  expect(first.tabIndex).toBe(0)
+  expect(second.tabIndex).toBe(-1)
+  fireEvent.keyDown(screen.getByRole('toolbar'), { key: 'ArrowRight' })
+  expect(first.tabIndex).toBe(-1)
+  expect(second.tabIndex).toBe(0)
 })
 
-test('a finger swipe turns the road a page and moves the card to the trophy beside', () => {
-  spyOn(globalThis, 'requestAnimationFrame').mockImplementation((callback) => {
-    callback(performance.now() + 1000)
-    return 1
-  })
-  const previous = globalThis.ResizeObserver
-  let resize = () => {}
-  globalThis.ResizeObserver = class {
-    constructor(callback: () => void) {
-      resize = callback
-    }
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  } as unknown as typeof ResizeObserver
-  try {
-    const trophies = Array.from({ length: 7 }, (_, id) => ({
-      ...game.trophies[1],
-      id,
-      name: `Stop ${id}`,
-      earned: false,
-    }))
-    const { container } = renderApp(
-      <TrophyRoadmap game={{ ...game, focus: null, guide: null, trophies }} />,
-    )
-    const track = container.querySelector<HTMLOListElement>('.roadmap-route')
-    const card = container.querySelector<HTMLElement>('.roadmap-focus')
-    if (!track || !card) throw new Error('route missing')
-    track.scrollTo = mock(() => {})
-    Object.defineProperty(track, 'clientWidth', { value: 300, configurable: true })
-    const stops = [...track.querySelectorAll<HTMLLIElement>('li')]
-    for (const node of stops) Object.defineProperty(node, 'offsetWidth', { value: 100 })
-    resize()
-    const pressed = () =>
-      stops.findIndex((x) => x.querySelector('button')?.getAttribute('aria-pressed') === 'true')
-    const swipe = (target: HTMLElement, from: number, to: number, pointerType = 'touch') => {
-      fireEvent.pointerDown(target, { clientX: from, clientY: 100, pointerType })
-      fireEvent.pointerUp(target, { clientX: to, clientY: 104, pointerType })
-    }
-    expect(pressed()).toBe(0)
-    // Three stops a page: a swipe left on the road opens the next page at its first stop.
-    swipe(track, 250, 120)
-    expect(pressed()).toBe(3)
-    swipe(track, 250, 120)
-    expect(pressed()).toBe(6)
-    swipe(track, 120, 250)
-    expect(pressed()).toBe(3)
-    // On the card a swipe goes one trophy at a time.
-    swipe(card, 250, 120)
-    expect(pressed()).toBe(4)
-    swipe(card, 120, 250)
-    expect(pressed()).toBe(3)
-    // Too short, mostly up or down, or with a mouse: nothing moves.
-    swipe(card, 200, 180)
-    swipe(card, 200, 120, 'mouse')
-    fireEvent.pointerDown(card, { clientX: 200, clientY: 0, pointerType: 'touch' })
-    fireEvent.pointerUp(card, { clientX: 140, clientY: 200, pointerType: 'touch' })
-    expect(pressed()).toBe(3)
-  } finally {
-    globalThis.ResizeObserver = previous
-  }
-})
-
-test('a touch screen is shown once that the card and the road swipe, until the first swipe', () => {
-  localStorage.removeItem('pj-swipe-hint-seen')
-  const media = spyOn(window, 'matchMedia').mockImplementation(
-    (query: string) =>
-      ({
-        matches: query === '(pointer: coarse)',
-        addEventListener() {},
-        removeEventListener() {},
-      }) as unknown as MediaQueryList,
-  )
-  // What the page shows, by element: the slide plays only once its part is scrolled into view.
-  const previous = globalThis.IntersectionObserver
-  const watching: [Element, (entries: { isIntersecting: boolean }[]) => void][] = []
-  globalThis.IntersectionObserver = class {
-    constructor(private callback: (entries: { isIntersecting: boolean }[]) => void) {}
-    observe(el: Element) {
-      watching.push([el, this.callback])
-    }
-    disconnect() {}
-    unobserve() {}
-  } as unknown as typeof IntersectionObserver
-  const show = (selector: string) =>
-    act(() => {
-      for (const [el, callback] of watching)
-        if (el.matches(selector)) callback([{ isIntersecting: true }])
-    })
-  try {
-    const first = renderApp(<TrophyRoadmap game={routeGame()} />)
-    const hint = /Arraste para os lados para ir ao próximo troféu/
-    expect(screen.getByText(hint)).toBeTruthy()
-    // Off screen nothing slides; the road slides once it shows, the card once its hint line does.
-    expect(first.container.querySelector('.is-hinting')).toBeNull()
-    show('.roadmap-forward')
-    expect(first.container.querySelector('.roadmap-route.is-hinting')).toBeTruthy()
-    expect(first.container.querySelector('.roadmap-focus.is-hinting')).toBeNull()
-    show('.roadmap-swipe-hint')
-    expect(first.container.querySelector('.roadmap-focus.is-hinting')).toBeTruthy()
-    const card = first.container.querySelector('.roadmap-focus') as HTMLElement
-    fireEvent.pointerDown(card, { clientX: 250, clientY: 100, pointerType: 'touch' })
-    fireEvent.pointerUp(card, { clientX: 120, clientY: 100, pointerType: 'touch' })
-    expect(screen.queryByText(hint)).toBeNull()
-    expect(localStorage.getItem('pj-swipe-hint-seen')).toBe('1')
-    first.unmount()
-    // Seen on this device: not again.
-    renderApp(<TrophyRoadmap game={routeGame()} />)
-    expect(screen.queryByText(hint)).toBeNull()
-  } finally {
-    globalThis.IntersectionObserver = previous
-    media.mockRestore()
-    localStorage.removeItem('pj-swipe-hint-seen')
-  }
-})
-
-test('selection stays on the visible page, crosses its boundary symmetrically and keeps order', () => {
-  spyOn(globalThis, 'requestAnimationFrame').mockImplementation((callback) => {
-    callback(performance.now() + 1000)
-    return 1
-  })
-  const previous = globalThis.ResizeObserver
-  let resize = () => {}
-  globalThis.ResizeObserver = class {
-    constructor(callback: () => void) {
-      resize = callback
-    }
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  } as unknown as typeof ResizeObserver
-  try {
-    const trophies = Array.from({ length: 7 }, (_, id) => ({
-      ...game.trophies[1],
-      id,
-      name: `Stop ${id}`,
-      earned: false,
-    }))
-    const { container } = renderApp(
-      <TrophyRoadmap game={{ ...game, focus: null, guide: null, trophies }} />,
-    )
-    const track = container.querySelector<HTMLOListElement>('.roadmap-route')
-    if (!track) throw new Error('route missing')
-    const stops = [...track.querySelectorAll<HTMLLIElement>('li')]
-    const scroll = mock(() => {})
-    track.scrollTo = scroll
-    Object.defineProperty(track, 'clientWidth', { value: 300, configurable: true })
-    stops.forEach((node, index) => {
-      Object.defineProperties(node, {
-        offsetWidth: { value: 100 },
-        offsetLeft: { value: index * 100 },
-      })
-    })
-    resize()
-    expect(track.style.getPropertyValue('--roadmap-tail')).toBe('200px')
-    const next = () => fireEvent.click(screen.getByRole('button', { name: 'Próximo marco' }))
-    next()
-    next()
-    expect(scroll).toHaveBeenLastCalledWith({ left: 0, behavior: 'auto' })
-    expect(stops[2].querySelector('button')?.getAttribute('aria-pressed')).toBe('true')
-    next()
-    expect(scroll).toHaveBeenLastCalledWith({ left: 300, behavior: 'auto' })
-    fireEvent.click(screen.getByRole('button', { name: 'Marco anterior' }))
-    expect(scroll).toHaveBeenLastCalledWith({ left: 0, behavior: 'auto' })
-    next()
-    next()
-    next()
-    next()
-    expect(scroll).toHaveBeenLastCalledWith({ left: 600, behavior: 'auto' })
-    expect(
-      (screen.getByRole('button', { name: 'Próximo marco' }) as HTMLButtonElement).disabled,
-    ).toBe(true)
-    expect([...track.querySelectorAll('li')]).toEqual(stops)
-    Object.defineProperty(track, 'clientWidth', { value: 700 })
-    resize()
-    expect(scroll).toHaveBeenLastCalledWith({ left: 0, behavior: 'auto' })
-  } finally {
-    globalThis.ResizeObserver = previous
-  }
-})
-
-test('earned history shows trophy art and full descriptions without changing progress', () => {
+test('an earned trophy shows its art and full description without changing progress', () => {
   const earned = {
     ...game.trophies[1],
     iconUrl: '/synthetic-earned.png',
     detail: 'Complete objective description',
   }
   const { container } = renderApp(
-    <TrophyRoadmap game={{ ...game, trophies: [game.trophies[0], earned] }} />,
+    <JourneyCampaign game={{ ...game, trophies: [game.trophies[0], earned] }} />,
   )
-  const history = container.querySelector<HTMLDetailsElement>('.roadmap-past')
-  if (!history) throw new Error('earned history missing')
-  expect(history.open).toBe(false)
-  history.open = true
-  const button = screen.getByRole('button', { name: earned.name })
-  expect(button.getAttribute('aria-describedby')).toBe('roadmap-default-1-earned-detail')
-  expect(button.querySelector('.roadmap-earned-copy > span')?.textContent).toBe(earned.detail)
+  const button = stop(earned.name)
+  expect(button.classList.contains('is-behind')).toBe(true)
+  expect(button.querySelector('.road-check')).toBeTruthy()
   const art = button.querySelector('img')
-  if (!art) throw new Error('earned artwork missing')
-  expect(art.getAttribute('src')).toBe(earned.iconUrl)
-  fireEvent.error(art)
-  expect(button.querySelector('img')).toBeNull()
-  expect(button.querySelector('.roadmap-earned-art > svg use')?.getAttribute('href')).toBe(
-    '#icon-trophy',
-  )
+  expect(art?.getAttribute('src')).toBe(earned.iconUrl)
   fireEvent.click(button)
-  expect(container.querySelector('.roadmap-destination h3')?.textContent).toBe(earned.name)
+  expect(heading()).toBe(earned.name)
+  expect(container.querySelector('.roadmap-state')?.textContent).toBe('Conquistado')
+  expect(container.querySelector('.roadmap-objective')?.textContent).toContain(earned.detail)
   expect(earned.earned).toBe(true)
 })
 
-test('ongoing objectives stay present while browsing and never complete from a full counter alone', () => {
+test('counters stay present while walking the road and never complete from a full counter alone', () => {
   const items = [
     { ...game.trophies[1], earned: false, hidden: false, progressValue: 10, progressTarget: 10 },
     game.trophies[0],
   ]
-  const { container, unmount } = renderApp(<TrophyRoadmap game={{ ...game, trophies: items }} />)
-  const ongoing = screen.getByRole('complementary', { name: 'Ao longo da jornada' })
-  expect(ongoing.textContent).toContain('PSN: 10 / 10')
-  fireEvent.click(screen.getByRole('button', { name: 'Próximo marco' }))
-  expect(ongoing.textContent).toContain('First step')
-  expect(container.querySelector('.roadmap-destination h3')?.textContent).toBe('Complete')
+  const { unmount } = renderApp(<JourneyCampaign game={{ ...game, trophies: items }} />)
+  const counters = () =>
+    screen.getByRole('heading', { name: 'Contadores' }).closest('section')?.textContent ?? ''
+  expect(counters()).toContain('First step')
+  expect(counters()).toContain('10 / 10')
+  expect(stop('First step').classList.contains('is-ahead')).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: 'Destino: Complete' }))
+  expect(heading()).toBe('Complete')
+  expect(counters()).toContain('First step')
   unmount()
   renderApp(
-    <TrophyRoadmap game={{ ...game, trophies: items.map((t) => ({ ...t, earned: true })) }} />,
+    <JourneyCampaign game={{ ...game, trophies: items.map((t) => ({ ...t, earned: true })) }} />,
   )
-  expect(screen.queryByRole('complementary', { name: 'Ao longo da jornada' })).toBeNull()
+  expect(counters()).toContain('A PSN ainda não informou contadores')
 })
 
-test('catalog start preview preserves account data without an owned-game comparison toggle', () => {
-  const items = [{ ...game.trophies[1], progressValue: 8, progressTarget: 10 }, game.trophies[0]]
-  const owned = renderApp(<TrophyRoadmap game={{ ...game, trophies: items }} />)
-  expect(owned.container.querySelectorAll('.roadmap-route li')).toHaveLength(2)
-  expect(owned.container.querySelector('.roadmap-past')).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Ver desde o início' })).toBeNull()
-  expect(screen.getByRole('button', { name: 'Marco anterior' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Próximo marco' })).toBeTruthy()
-  owned.unmount()
-  const { container } = renderApp(<TrophyRoadmap game={{ ...game, trophies: items }} preview />)
-  expect(container.querySelectorAll('.roadmap-route li')).toHaveLength(2)
-  expect(screen.queryByText('Progresso não informado pela PSN')).toBeNull()
-  expect(screen.queryByText('PSN: 8 / 10')).toBeNull()
-  expect(container.querySelector('.roadmap-past')).toBeNull()
-  expect(items[0].earned).toBe(true)
-  expect(items[0].progressValue).toBe(8)
-})
-
-test('movement starts on the next frame, follows the cubic road both ways and cancels on unmount', () => {
-  const original = globalThis.ResizeObserver
-  let resize = () => {}
-  globalThis.ResizeObserver = class {
-    constructor(cb: () => void) {
-      resize = cb
-    }
-    observe() {}
-    disconnect() {}
-  } as unknown as typeof ResizeObserver
-  let frame: FrameRequestCallback = () => {}
-  const raf = spyOn(globalThis, 'requestAnimationFrame').mockImplementation((cb) => {
-    frame = cb
-    return 41
-  })
-  const cancel = spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(() => {})
-  spyOn(performance, 'now').mockReturnValue(0)
-  try {
-    const trophies = Array.from({ length: 4 }, (_, id) => ({
-      ...game.trophies[1],
-      id,
-      name: `Stop ${id}`,
-      earned: false,
-    }))
-    const view = renderApp(<TrophyRoadmap game={{ ...game, guide: null, focus: null, trophies }} />)
-    const track = view.container.querySelector<HTMLOListElement>('.roadmap-route')
-    if (!track) throw new Error('roadmap track missing')
-    Object.defineProperty(track, 'clientWidth', { value: 300 })
-    Object.defineProperty(track.querySelector('li'), 'offsetWidth', { value: 100 })
-    track.scrollTo = mock(() => {})
-    resize()
-    const start = roadStop(0, 3)
-    const end = roadStop(1, 3)
-    const cursor = () => ({
-      x: Number.parseFloat(track.style.getPropertyValue('--roadmap-cursor-x')) + 6,
-      y: Number.parseFloat(track.style.getPropertyValue('--roadmap-cursor-y')) + 6,
-    })
-    expect(cursor()).toEqual(roadPoint(start, 100))
-    fireEvent.click(screen.getByRole('button', { name: 'Próximo marco' }))
-    expect(raf).toHaveBeenCalled()
-    frame(16)
-    expect(cursor().x).toBeGreaterThan(roadPoint(start, 100).x)
-    frame(120)
-    expect(cursor()).toEqual(roadPoint((start + end) / 2, 100))
-    frame(240)
-    expect(cursor()).toEqual(roadPoint(end, 100))
-    expect(track.querySelector('path')?.getAttribute('d')).toContain('102 56')
-    fireEvent.click(screen.getByRole('button', { name: 'Marco anterior' }))
-    frame(120)
-    expect(cursor()).toEqual(roadPoint((start + end) / 2, 100))
-    frame(240)
-    expect(cursor()).toEqual(roadPoint(start, 100))
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    spyOn(window, 'matchMedia').mockReturnValue({
-      ...media,
-      matches: true,
-      addEventListener: mock(() => {}),
-      removeEventListener: mock(() => {}),
-    })
-    raf.mockClear()
-    fireEvent.click(screen.getByRole('button', { name: 'Próximo marco' }))
-    expect(raf).not.toHaveBeenCalled()
-    expect(cursor()).toEqual(roadPoint(end, 100))
-    view.unmount()
-    expect(cancel).toHaveBeenCalledWith(41)
-  } finally {
-    globalThis.ResizeObserver = original
+test('a zero counter stays visible on the card and no counter is invented', () => {
+  const data = {
+    ...game,
+    guide: null,
+    trophies: [{ ...game.trophies[1], earned: false, progressValue: 0, progressTarget: 10 }],
   }
-})
-
-test('a trophy shows its own tips, and its phase plan stays apart from them', () => {
-  const { container } = renderApp(<TrophyRoadmap game={routeGame(['Primeiro Passo'])} />)
-  expect(screen.getByRole('heading', { name: 'Mira Certeira', level: 3 })).toBeTruthy()
-  const advice = container.querySelector('.roadmap-advice')
-  expect(advice?.textContent).toContain('Carregue cada disparo')
-  expect(advice?.textContent).not.toContain('Avance pela história')
-  const phase = container.querySelector('.roadmap-phase')
-  expect(phase?.querySelector('summary')?.textContent).toContain('Fase 1 — História')
-  expect(phase?.textContent).toContain('Avance pela história')
-  expect(phase?.hasAttribute('open')).toBe(false)
-})
-
-test('two trophies of a phase do not show the same text', () => {
-  const { container } = renderApp(<TrophyRoadmap game={routeGame()} />)
-  const advice = (name: RegExp) => {
-    fireEvent.click(screen.getByRole('button', { name }))
-    return container.querySelector('.roadmap-advice')?.textContent
-  }
-  expect(advice(/Sem Atalho/)).toContain('Treine o bloqueio no modo arena')
-  expect(advice(/Só a Descrição/)).not.toContain('Treine o bloqueio')
-})
-
-test('a tip that repeats the warning or the trick is not shown twice', () => {
-  const { container } = renderApp(<TrophyRoadmap game={routeGame()} />)
-  fireEvent.click(screen.getByRole('button', { name: /Piedade/ }))
-  expect(container.querySelector('.roadmap-caution')?.textContent).toContain('guarda ferido')
-  expect(container.querySelector('.roadmap-advice .roadmap-tips')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: /Perito/ }))
-  expect(container.querySelector('.roadmap-advice')?.textContent).toContain('Use o bloqueio')
-})
-
-test('a trick stands alone: no guide mentions beside it, and no warning once earned', () => {
-  const game = routeGame()
-  const first = game.trophies[0]
-  const guide = {
-    ...(game.guide as GuideDetail),
-    tricks: [{ trophy: first.name, trick: 'O macete completo' }],
-    earlyTips: [`Antes de tudo, pegue **${first.name}** no primeiro capítulo.`],
-    missables: [{ trophy: first.name, when: 'Antes do portão', how: 'Faça assim' }],
-  }
-  const pending = { ...first, earned: false, earnedAt: undefined }
-  const { container, unmount } = renderApp(
-    <TrophyRoadmap game={{ ...game, guide, trophies: [pending, ...game.trophies.slice(1)] }} />,
-  )
-  fireEvent.click(screen.getAllByRole('button', { name: new RegExp(first.name) })[0])
-  const advice = () => container.querySelector('.roadmap-advice')?.textContent ?? ''
-  expect(advice()).toContain('O macete completo')
-  expect(advice()).toContain('Antes do portão')
-  expect(advice()).not.toContain('Faça assim')
-  expect(advice()).not.toContain('primeiro capítulo')
-  unmount()
-  const earned = { ...first, earned: true, earnedAt: '2026-01-01T10:00:00Z' }
-  const again = renderApp(
-    <TrophyRoadmap game={{ ...game, guide, trophies: [earned, ...game.trophies.slice(1)] }} />,
-  )
-  fireEvent.click(screen.getAllByRole('button', { name: new RegExp(first.name) })[0])
-  expect(again.container.querySelector('.roadmap-caution')).toBeNull()
-})
-
-test('trophy kinds count what is left, mark the route and tag the focus trophy', () => {
-  const game = routeGame()
-  const open = game.trophies.filter((x) => !x.earned && x.groupId === 'default' && !x.hidden)
-  const guide = {
-    ...(game.guide as GuideDetail),
-    trophyKinds: [
-      { trophy: open[0].name, kind: 'natural' as const },
-      { trophy: open[1].name, kind: 'hunt' as const },
-    ],
-  }
-  const { container } = renderApp(<TrophyRoadmap game={{ ...game, guide }} />)
-  expect(container.querySelector('.roadmap-kinds')?.textContent).toContain('1 caçada · 1 natural')
-  expect(container.querySelector('[data-kind="natural"]')).toBeTruthy()
-  fireEvent.click(screen.getAllByRole('button', { name: new RegExp(open[1].name) })[0])
-  expect(container.querySelector('.roadmap-destination .roadmap-kind')?.textContent).toBe('Caçada')
-})
-
-test('what each kind means waits behind an info toggle at the top of the route', () => {
-  const game = routeGame()
-  const open = game.trophies.filter((x) => !x.earned && x.groupId === 'default' && !x.hidden)
-  const guide = {
-    ...(game.guide as GuideDetail),
-    trophyKinds: [{ trophy: open[0].name, kind: 'natural' as const }],
-  }
-  const { container } = renderApp(<TrophyRoadmap game={{ ...game, guide }} layout="route" />)
-  const toggle = screen.getByRole('button', { name: /O que cada tipo quer dizer/ })
-  expect(toggle.getAttribute('aria-expanded')).toBe('false')
-  expect(container.querySelector('.jroute-legend')).toBeNull()
-  fireEvent.click(toggle)
-  expect(screen.getByText('vem jogando a história')).toBeTruthy()
-})
-
-test('a guide without kinds shows none of it', () => {
-  const { container } = renderApp(<TrophyRoadmap game={routeGame()} />)
-  expect(container.querySelector('.roadmap-kinds')).toBeNull()
-  expect(container.querySelector('[data-kind]')).toBeNull()
-})
-
-test('a collection folds its checklist, keeps each step and stays visible along the way', () => {
-  const { container } = renderApp(<TrophyRoadmap game={routeGame()} />)
-  const along = screen.getByRole('complementary', { name: 'Ao longo da jornada' })
-  fireEvent.click(within(along).getByRole('button', { name: /Colecionador/ }))
-  const list = container.querySelector('.roadmap-advice-details')
-  expect(list?.querySelector('summary')?.textContent).toBe('Ver os 3 pontos do roteiro')
-  expect(list?.textContent).toContain('Praça do mercado')
-  expect(list?.textContent).toContain('Contorne pela esquerda')
-  expect(list?.textContent).toContain('Volte pela seleção de capítulo')
-})
-
-test('a trophy the guide does not explain gets its description and Nexo, with no invented advice', () => {
-  const { container } = renderApp(<TrophyRoadmap game={routeGame()} />)
-  fireEvent.click(screen.getByRole('button', { name: /Só a Descrição/ }))
-  expect(container.querySelector('.roadmap-objective')?.textContent).toContain('não explica')
-  expect(container.querySelector('.roadmap-advice .roadmap-tips')).toBeNull()
-  expect(container.querySelector('.roadmap-advice-label')).toBeNull()
+  const { container, unmount } = focus(data, 'First step')
   expect(
-    container.querySelector('.roadmap-advice .roadmap-ask-chip')?.getAttribute('href'),
-  ).toContain('ask=how')
+    screen.getByRole('progressbar', { name: 'Progresso do troféu na PSN: 0 / 10' }),
+  ).toBeTruthy()
+  unmount()
+  focus({ ...data, trophies: [{ ...data.trophies[0], progressValue: null }] }, 'First step')
+  expect(screen.queryByRole('progressbar')).toBeNull()
+  expect(container.textContent).not.toContain('não têm uma correspondência única')
 })
 
-test('live progress moves the suggestion on an unselected route', () => {
-  function Live() {
-    const [data, setData] = useState(routeGame())
-    return (
-      <>
-        <button type="button" onClick={() => setData(routeGame(['Primeiro Passo']))}>
-          New milestone
-        </button>
-        <TrophyRoadmap game={data} />
-      </>
-    )
-  }
-  renderApp(<Live />)
-  expect(screen.getByRole('heading', { name: 'Primeiro Passo', level: 3 })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'New milestone' }))
-  expect(screen.getByRole('heading', { name: 'Mira Certeira', level: 3 })).toBeTruthy()
-})
-
-test('a catalog preview keeps the chat on the catalog game', () => {
-  const data = routeGame()
-  const { container } = renderApp(<TrophyRoadmap preview game={{ ...data, np: data.game.id }} />)
-  expect(container.querySelector('.roadmap-ask')?.getAttribute('href')).toContain(
-    'game=game%3A900001',
-  )
-})
-
-test('campaign is visible first, with origin and destination, while guidance follows selection without writing progress', () => {
+test('the road leads, the card follows the choice and the destination is the platinum, without writing progress', () => {
   const data = routeGame(['Primeiro Passo', 'Mira Certeira'])
   const before = structuredClone(data.trophies)
-  const { container } = renderApp(<TrophyRoadmap game={data} />)
-  const expedition = container.querySelector('.roadmap-expedition')
-  if (!expedition) throw new Error('campaign container missing')
-  expect(expedition.firstElementChild?.className).toBe('roadmap-campaign')
-  expect(container.querySelector('.roadmap-explore')).toBeNull()
-  const focus = container.querySelector('.roadmap-focus')
-  if (!focus) throw new Error('guidance missing')
-  expect(focus.querySelector('.roadmap-objective')?.textContent?.length).toBeGreaterThan(10)
-  expect(container.querySelector('.roadmap-map-tools')).toBeNull()
-  const initial = focus.querySelector('h3')?.textContent
-  const order = [...container.querySelectorAll('.roadmap-route li')].map((x) =>
-    x.getAttribute('data-trophy'),
-  )
-  fireEvent.click(screen.getByRole('button', { name: 'Próximo marco' }))
-  expect(focus.querySelector('h3')?.textContent).not.toBe(initial)
-  expect(
-    [...container.querySelectorAll('.roadmap-route li')].map((x) => x.getAttribute('data-trophy')),
-  ).toEqual(order)
-  fireEvent.click(screen.getByRole('button', { name: 'Voltar à sugestão' }))
-  expect(focus.querySelector('h3')?.textContent).toBe(initial)
-  fireEvent.click(screen.getByRole('button', { name: 'Destino Platina' }))
-  expect(focus.querySelector('h3')?.textContent).toBe(
-    data.trophies.find((x) => x.type === 'platinum')?.name,
-  )
-  fireEvent.click(screen.getByRole('button', { name: /Início da rota/ }))
-  expect(screen.getByRole('list', { name: 'Rota completa' })).toBeTruthy()
+  const { container } = renderApp(<JourneyCampaign game={data} />)
+  const road = container.querySelector('.journey-road')
+  expect(road?.firstElementChild?.className).toBe('road-frame')
+  expect(road?.querySelector('.road-advice .roadmap-focus')).toBeTruthy()
+  expect(container.querySelector('.roadmap-objective')?.textContent?.length).toBeGreaterThan(10)
+  const initial = heading()
+  const order = stops().map((x) => x.getAttribute('aria-label'))
+  fireEvent.click(screen.getByRole('button', { name: 'Próximo troféu' }))
+  expect(heading()).not.toBe(initial)
+  expect(stops().map((x) => x.getAttribute('aria-label'))).toEqual(order)
+  fireEvent.click(screen.getByRole('button', { name: 'Voltar ao próximo troféu' }))
+  expect(heading()).toBe(initial)
+  fireEvent.click(screen.getByRole('button', { name: 'Destino: Lenda' }))
+  expect(heading()).toBe('Lenda')
   expect(data.trophies).toEqual(before)
 })
 
-test('parallel objectives select existing milestones and history selection keeps its map marker', () => {
+test('a trophy chosen in the panel under the road becomes the chosen stop', () => {
   const data = routeGame(['Primeiro Passo', 'Mira Certeira'])
-  const { container } = renderApp(<TrophyRoadmap game={data} />)
-  // One list of what to keep along the way, open, not inside a disclosure.
-  expect(container.querySelectorAll('.roadmap-parallel')).toHaveLength(0)
-  const parallel = container.querySelector('.roadmap-ongoing')
-  if (!parallel) throw new Error('parallel route missing')
-  expect(parallel.closest('details')).toBeNull()
-  const button = within(parallel as HTMLElement).getAllByRole('button')[0]
-  const name = button.getAttribute('aria-label') ?? ''
-  fireEvent.click(button)
-  expect(container.querySelector('.roadmap-destination h3')?.textContent).toBe(name)
-  expect(container.querySelector('.roadmap-route .is-current')?.textContent).toContain(name)
-  const history = container.querySelector('.roadmap-past')
-  if (!history) throw new Error('history missing')
-  fireEvent.click(within(history as HTMLElement).getByText(/Conquistas anteriores/))
-  fireEvent.click(within(history as HTMLElement).getByRole('button', { name: 'Mira Certeira' }))
-  expect(container.querySelector('.roadmap-route .is-current')?.getAttribute('data-earned')).toBe(
-    'true',
-  )
-  expect(container.querySelector('.roadmap-route .is-current')?.textContent).toContain(
-    'Mira Certeira',
-  )
-  expect(screen.getByRole('link', { name: 'Ler dica deste objetivo' }).getAttribute('href')).toBe(
-    '#roadmap-focus',
-  )
+  renderApp(<JourneyCampaign game={data} />)
+  const now = screen
+    .getByRole('heading', { name: 'O que sai a partir de onde você está' })
+    .closest('section') as HTMLElement
+  const rows = within(now).getAllByRole('button')
+  const row = rows.at(-1) as HTMLElement
+  const name = row.querySelector('.campaign-row-copy b')?.textContent ?? ''
+  fireEvent.click(row)
+  expect(heading()).toBe(name)
+  expect(chosen()?.getAttribute('aria-label')).toBe(name)
 })
 
-test('campaign ends at the base platinum while additional trophies remain available through exploration', () => {
+test('the road ends at the base platinum, while additional trophies open from their own list', () => {
   const dlc = { ...game.trophies[1], id: 99, groupId: '1', name: 'Extra objective', earned: false }
   const data = { ...game, trophies: [...game.trophies, dlc] }
-  const { container } = renderApp(<TrophyRoadmap game={data} />)
-  expect(container.querySelectorAll('.roadmap-route li')).toHaveLength(3)
-  expect(container.querySelector('.roadmap-route li:last-child')?.getAttribute('data-final')).toBe(
-    'true',
+  const { container } = renderApp(<JourneyCampaign game={data} />)
+  expect(stops().map((x) => x.getAttribute('aria-label'))).not.toContain('Extra objective')
+  expect(screen.getByRole('button', { name: 'Destino: Complete' })).toBeTruthy()
+  const extra = [...container.querySelectorAll('details.campaign-outside')].find((x) =>
+    x.querySelector('summary')?.textContent?.includes('Conteúdo adicional · 1'),
   )
-  expect(screen.getByRole('button', { name: 'Base' }).getAttribute('aria-pressed')).toBe('true')
-  fireEvent.click(screen.getByRole('button', { name: 'DLC 1' }))
-  expect(container.querySelector('.roadmap-route')?.textContent).toContain('Extra objective')
-  expect(container.querySelector('.roadmap-route')?.textContent).not.toContain('Complete')
-  expect(screen.getByRole('heading', { name: 'Além do jogo base' })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Destino Platina' }))
-  expect(container.querySelector('.roadmap-route li:last-child')?.getAttribute('data-final')).toBe(
-    'true',
-  )
+  if (!extra) throw new Error('additional content missing')
+  fireEvent.click(within(extra as HTMLElement).getByRole('button', { name: /Extra objective/ }))
+  expect(heading()).toBe('Extra objective')
   expect(data.trophies[3].earned).toBe(false)
 })
 
-test('mounted sync moves out-of-order achievements into timestamp history and rebases the next action', () => {
+test('a sync orders new achievements by date behind the player and moves the suggestion on', () => {
   const original = routeGame(['Primeiro Passo'])
   original.trophies = original.trophies.map((t) => ({
     ...t,
@@ -958,102 +382,199 @@ test('mounted sync moves out-of-order achievements into timestamp history and re
         >
           Receive sync
         </button>
-        <TrophyRoadmap game={data} />
+        <JourneyCampaign game={data} />
       </>
     )
   }
-  const { container } = renderApp(<LiveSync />)
-  expect(container.querySelector('.roadmap-destination h3')?.textContent).toBe('Mira Certeira')
+  renderApp(<LiveSync />)
+  expect(heading()).toBe('Mira Certeira')
   fireEvent.click(screen.getByRole('button', { name: 'Receive sync' }))
-  expect(container.querySelector('.roadmap-destination h3')?.textContent).toBe('Segundo Ato')
-  const names = [...container.querySelectorAll('.roadmap-route-name')].map((e) => e.textContent)
+  expect(heading()).toBe('Segundo Ato')
+  const names = stops().map((x) => x.getAttribute('aria-label'))
   expect(names.slice(0, 3)).toEqual(['Mira Certeira', 'Primeiro Passo', 'Segundo Ato'])
-  expect(
-    [...container.querySelectorAll('.roadmap-past time')].map((e) => e.getAttribute('datetime')),
-  ).toEqual(['2024-01-02T12:00:00.000Z', '2024-01-03T12:00:00.000Z'])
-  fireEvent.click(screen.getByRole('button', { name: 'Marco anterior' }))
-  expect(container.querySelector('.roadmap-destination h3')?.textContent).toBe('Primeiro Passo')
-  expect([...container.querySelectorAll('.roadmap-route-name')].map((e) => e.textContent)).toEqual(
-    names,
-  )
+  fireEvent.click(screen.getByRole('button', { name: 'Troféu anterior' }))
+  expect(heading()).toBe('Primeiro Passo')
+  expect(stops().map((x) => x.getAttribute('aria-label'))).toEqual(names)
   expect(original.trophies.filter((t) => t.earned)).toHaveLength(1)
 })
 
-test('undated achievements remain explicit and start preview discards personal chronology', () => {
-  const data = routeGame(['Terceiro Ato'])
-  const { container, unmount } = renderApp(<TrophyRoadmap game={data} />)
-  expect(container.querySelector('.roadmap-route > li:first-child')?.textContent).toContain(
-    'Data indisponível',
-  )
-  expect(container.querySelector('.roadmap-past')?.textContent).not.toContain(
-    'sem ordem cronológica conhecida',
-  )
-  expect(container.querySelector('.roadmap-past time')).toBeNull()
-  unmount()
-  renderApp(<TrophyRoadmap preview game={data} />)
-  expect(document.querySelectorAll('.roadmap-route [data-earned="true"]')).toHaveLength(0)
-  expect(document.querySelector('.roadmap-past')).toBeNull()
-})
-
-test('fallback inspection never becomes advice when focus is missing or platinum is unobtainable', () => {
-  for (const unavailable of [false, true]) {
-    const data = {
-      ...game,
-      focus: unavailable ? game.focus : null,
-      guide: unavailable ? { ...(game.guide as GuideDetail), unobtainable: 'Unavailable' } : null,
-    }
-    const view = renderApp(<TrophyRoadmap game={data} />)
-    expect(view.container.querySelector('.roadmap-route .is-current')).toBeTruthy()
-    expect(view.container.querySelector('[data-suggested="true"]')).toBeNull()
-    expect(view.container.querySelector('.roadmap-step.is-suggested')).toBeNull()
-    expect(screen.queryByText('Sugestão para agora')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Próximo marco' }))
-    expect(screen.queryByRole('button', { name: 'Voltar à sugestão' })).toBeNull()
-    view.unmount()
+test('live progress moves the suggestion when nothing was chosen', () => {
+  function Live() {
+    const [data, setData] = useState(routeGame())
+    return (
+      <>
+        <button type="button" onClick={() => setData(routeGame(['Primeiro Passo']))}>
+          New milestone
+        </button>
+        <JourneyCampaign game={data} />
+      </>
+    )
   }
+  renderApp(<Live />)
+  expect(heading()).toBe('Primeiro Passo')
+  fireEvent.click(screen.getByRole('button', { name: 'New milestone' }))
+  expect(heading()).toBe('Mira Certeira')
 })
 
-test('a valid recommendation stays marked while inspecting another milestone', () => {
-  const view = renderApp(<TrophyRoadmap game={routeGame()} />)
-  const marker = view.container.querySelector('[data-suggested="true"]')
+test('the suggestion stays marked while another stop is inspected', () => {
+  renderApp(<JourneyCampaign game={routeGame()} />)
+  const marker = document.querySelector('.road-stop.is-next')
   expect(marker).toBeTruthy()
-  expect(view.container.querySelector('.roadmap-step.is-suggested')).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Próximo marco' }))
-  expect(view.container.querySelector('[data-suggested="true"]')).toBe(marker)
-  expect(view.container.querySelector('.roadmap-step.is-suggested')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Voltar à sugestão' }))
-  expect(view.container.querySelector('.roadmap-step.is-suggested')).toBeTruthy()
+  expect(document.querySelector('.roadmap-step.is-suggested')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Próximo troféu' }))
+  expect(document.querySelector('.road-stop.is-next')).toBe(marker)
+  expect(document.querySelector('.roadmap-step.is-suggested')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Voltar ao próximo troféu' }))
+  expect(document.querySelector('.roadmap-step.is-suggested')).toBeTruthy()
 })
 
-test('with every trophy earned, the kinds still count the whole game', () => {
-  const game = routeGame()
-  const trophies = game.trophies.map((x) => ({
-    ...x,
-    earned: true,
-    earnedAt: '2026-01-01T10:00:00Z',
-  }))
-  const guide = {
-    ...(game.guide as GuideDetail),
-    trophyKinds: [{ trophy: trophies[0].name, kind: 'hunt' as const }],
+test('a catalog preview keeps the chat on the catalog game', () => {
+  const data = routeGame()
+  const { container } = renderApp(<JourneyCampaign preview game={{ ...data, np: data.game.id }} />)
+  expect(container.querySelector('.roadmap-ask')?.getAttribute('href')).toContain(
+    'game=game%3A900001',
+  )
+})
+
+// The advice card
+
+test('a finger swipe on the card moves to the trophy beside it on the route', () => {
+  const data = routeGame()
+  const route = data.trophies.slice(1, 4)
+  const choose = mock()
+  const { container } = renderApp(
+    <RoadmapFocus game={data} selected={route[1]} route={route} choose={choose} />,
+  )
+  const card = container.querySelector<HTMLElement>('.roadmap-focus')
+  if (!card) throw new Error('card missing')
+  const swipe = (from: number, to: number, pointerType = 'touch', dy = 4) => {
+    fireEvent.pointerDown(card, { clientX: from, clientY: 100, pointerType })
+    fireEvent.pointerUp(card, { clientX: to, clientY: 100 + dy, pointerType })
   }
-  const { container } = renderApp(<TrophyRoadmap game={{ ...game, trophies, guide }} />)
-  expect(container.querySelector('.roadmap-kinds')?.textContent).toContain('1 caçada')
+  swipe(250, 120)
+  expect(choose).toHaveBeenLastCalledWith(route[2])
+  swipe(120, 250)
+  expect(choose).toHaveBeenLastCalledWith(route[0])
+  // Too short, mostly up or down, or with a mouse: nothing moves.
+  choose.mockClear()
+  swipe(200, 180)
+  swipe(200, 120, 'mouse')
+  swipe(200, 140, 'touch', 200)
+  expect(choose).not.toHaveBeenCalled()
+})
+
+test('objective and stored guidance have distinct icons, while missing advice adds no filler', () => {
+  const pending = { ...game, trophies: [{ ...game.trophies[1], earned: false }] }
+  const { container, unmount } = focus(pending, 'First step')
+  expect(container.querySelector('.roadmap-objective use')?.getAttribute('href')).toBe(
+    '#icon-target',
+  )
+  expect(screen.getByText('Como fazer')).toBeTruthy()
+  expect(container.querySelector('.roadmap-advice-label use')?.getAttribute('href')).toBe(
+    '#icon-nexo',
+  )
+  expect(container.querySelector('.roadmap-advice strong')?.textContent).toBe('the path')
+  unmount()
+  focus({ ...pending, guide: null }, 'First step')
+  expect(screen.queryByText('Como fazer')).toBeNull()
+  expect(screen.queryByRole('group', { name: 'Essa dica ajudou?' })).toBeNull()
+  expect(screen.queryByText('Sem dica específica no guia.')).toBeNull()
+  // A trophy still to get with no advice: the ready questions, each sending itself to the Nexo.
+  expect(screen.queryByRole('link', { name: 'Perguntar ao Nexo' })).toBeNull()
+  const how = screen.getByRole('link', { name: 'Como pegar?' })
+  expect(how.getAttribute('href')).toContain('trophy=')
+  expect(how.getAttribute('href')).toContain('ask=how')
+  expect(screen.getByRole('link', { name: 'Quando fazer?' })).toBeTruthy()
+})
+
+test('a trophy shows its own tips, not its phase plan', () => {
+  focus(routeGame(['Primeiro Passo']), 'Mira Certeira', true)
+  expect(screen.getByRole('heading', { name: 'Mira Certeira', level: 3 })).toBeTruthy()
+  expect(advice()).toContain('Carregue cada disparo')
+  expect(advice()).not.toContain('Avance pela história')
+})
+
+test('two trophies of a phase do not show the same text', () => {
+  const data = routeGame()
+  const { unmount } = focus(data, 'Sem Atalho')
+  expect(advice()).toContain('Treine o bloqueio no modo arena')
+  unmount()
+  focus(data, 'Só a Descrição')
+  expect(advice()).not.toContain('Treine o bloqueio')
+})
+
+test('a tip that repeats the warning or the trick is not shown twice', () => {
+  const data = routeGame()
+  const { container, unmount } = focus(data, 'Piedade')
+  expect(container.querySelector('.roadmap-caution')?.textContent).toContain('guarda ferido')
+  expect(container.querySelector('.roadmap-advice .roadmap-tips')).toBeNull()
+  unmount()
+  focus(data, 'Perito')
+  expect(advice()).toContain('Use o bloqueio')
+})
+
+test('a trick stands alone: no guide mentions beside it, and no warning once earned', () => {
+  const data = routeGame()
+  const first = data.trophies[0]
+  const guide = {
+    ...(data.guide as GuideDetail),
+    tricks: [{ trophy: first.name, trick: 'O macete completo' }],
+    earlyTips: [`Antes de tudo, pegue **${first.name}** no primeiro capítulo.`],
+    missables: [{ trophy: first.name, when: 'Antes do portão', how: 'Faça assim' }],
+  }
+  const { unmount } = focus(pendingFirst(data, guide), first.name)
+  expect(advice()).toContain('O macete completo')
+  expect(advice()).toContain('Antes do portão')
+  expect(advice()).not.toContain('Faça assim')
+  expect(advice()).not.toContain('primeiro capítulo')
+  unmount()
+  const earned = { ...first, earned: true, earnedAt: '2026-01-01T10:00:00Z' }
+  const again = focus({ ...data, guide, trophies: [earned, ...data.trophies.slice(1)] }, first.name)
+  expect(again.container.querySelector('.roadmap-caution')).toBeNull()
+})
+
+test('the card tags the trophy with its kind, and a guide without kinds shows none', () => {
+  const data = routeGame()
+  const guide = {
+    ...(data.guide as GuideDetail),
+    trophyKinds: [{ trophy: 'Perito', kind: 'hunt' as const }],
+  }
+  const { container, unmount } = focus({ ...data, guide }, 'Perito')
+  expect(container.querySelector('.roadmap-destination .roadmap-kind')?.textContent).toBe('Caçada')
+  unmount()
+  const plain = focus(data, 'Perito')
+  expect(plain.container.querySelector('.roadmap-kind')).toBeNull()
+})
+
+test('a collection folds its checklist and keeps each step', () => {
+  const { container } = focus(routeGame(), 'Colecionador')
+  const list = container.querySelector('.roadmap-advice-details')
+  expect(list?.querySelector('summary')?.textContent).toBe('Ver os 3 pontos do roteiro')
+  expect(list?.textContent).toContain('Praça do mercado')
+  expect(list?.textContent).toContain('Contorne pela esquerda')
+  expect(list?.textContent).toContain('Volte pela seleção de capítulo')
+})
+
+test('a trophy the guide does not explain gets its description and Nexo, with no invented advice', () => {
+  const { container } = focus(routeGame(), 'Só a Descrição')
+  expect(container.querySelector('.roadmap-objective')?.textContent).toContain('não explica')
+  expect(container.querySelector('.roadmap-advice .roadmap-tips')).toBeNull()
+  expect(container.querySelector('.roadmap-advice-label')).toBeNull()
+  expect(
+    container.querySelector('.roadmap-advice .roadmap-ask-chip')?.getAttribute('href'),
+  ).toContain('ask=how')
 })
 
 test('asking the Nexo sits on the line of "How to do it"', () => {
-  const game = routeGame()
-  const first = game.trophies[0]
+  const data = routeGame()
+  const first = data.trophies[0]
   const guide = {
-    ...(game.guide as GuideDetail),
+    ...(data.guide as GuideDetail),
     tricks: [
       { trophy: first.name, trick: 'Esse troféu sai na primeira curtida.\n\nAperte o touchpad.' },
     ],
   }
-  const pending = { ...first, earned: false, earnedAt: undefined }
-  const { container } = renderApp(
-    <TrophyRoadmap game={{ ...game, guide, trophies: [pending, ...game.trophies.slice(1)] }} />,
-  )
-  fireEvent.click(screen.getAllByRole('button', { name: new RegExp(first.name) })[0])
+  const { container } = focus(pendingFirst(data, guide), first.name)
   const head = container.querySelector('.roadmap-advice-head')
   expect(head?.querySelector('.roadmap-advice-label')?.textContent).toBe('Como fazer')
   expect(head?.querySelector('.roadmap-ask')?.textContent).toBe('Perguntar ao Nexo')
@@ -1061,8 +582,8 @@ test('asking the Nexo sits on the line of "How to do it"', () => {
 })
 
 test('a collection indexes its pieces by stretch, the stretches list by chapter, and a story trophy shows its own', () => {
-  const game = routeGame()
-  const [story, collection, other] = game.trophies
+  const data = routeGame()
+  const [story, collection, other] = data.trophies
   const piece = (n: number) => ({
     kind: 'collectible',
     trophy: collection.name,
@@ -1072,7 +593,7 @@ test('a collection indexes its pieces by stretch, the stretches list by chapter,
     steps: [`Siga pela direita até a flor ${n}.`],
   })
   const guide = {
-    ...(game.guide as GuideDetail),
+    ...(data.guide as GuideDetail),
     tricks: [
       { trophy: collection.name, trick: 'Esse troféu é da coleção.\n\nPegue as três flores.' },
     ],
@@ -1089,12 +610,22 @@ test('a collection indexes its pieces by stretch, the stretches list by chapter,
       { after: other.name, tips: [piece(2), piece(3)] },
     ],
   }
-  const open = game.trophies.map((t) => ({ ...t, earned: false, earnedAt: undefined }))
-  const { container } = renderApp(<TrophyRoadmap game={{ ...game, guide, trophies: open }} />)
-  const pick = (name: string) =>
-    fireEvent.click(screen.getAllByRole('button', { name: new RegExp(name) })[0])
-  pick(collection.name)
-  const advice = () => container.querySelector('.roadmap-advice')?.textContent ?? ''
+  const open = {
+    ...data,
+    guide,
+    trophies: data.trophies.map((t) => ({ ...t, earned: false, earnedAt: undefined })),
+  }
+  const show = (name: string) => {
+    cleanup()
+    const selected = open.trophies.find((x) => x.name === name) as Trophy
+    return renderApp(
+      <>
+        <RoadmapFocus game={open} selected={selected} />
+        <RoadmapChapters game={open} />
+      </>,
+    )
+  }
+  const { container } = show(collection.name)
   expect(advice()).toContain('Pegue as três flores.')
   // Under the trophy, an index: each piece and its stretch; the steps stay in "By chapter".
   const index = [...container.querySelectorAll('.roadmap-index button')].map((b) => b.textContent)
@@ -1108,7 +639,7 @@ test('a collection indexes its pieces by stretch, the stretches list by chapter,
   expect(chapters?.querySelector('summary')?.textContent).toContain('Por capítulo')
   expect(chapters?.textContent).toContain('Siga pela direita até a flor 2.')
   expect(advice()).not.toContain('cai naturalmente')
-  pick(story.name)
+  show(story.name)
   // A story trophy with no steps of its own says it comes with the story.
   expect(advice()).toContain('Esse troféu cai naturalmente durante a história.')
   expect(advice()).toContain('Pra aproveitar depois deste troféu')
@@ -1116,11 +647,27 @@ test('a collection indexes its pieces by stretch, the stretches list by chapter,
   expect(advice()).toContain('Souvenir 1/2 no barco.')
 })
 
+test('by chapter, the stretch the player reached opens first', () => {
+  const data = routeGame(['Primeiro Passo', 'Mira Certeira', 'Segundo Ato'])
+  const { container } = renderApp(<RoadmapChapters game={data} />)
+  const chapters = [...container.querySelectorAll<HTMLDetailsElement>('.roadmap-chapter')]
+  expect(chapters).toHaveLength(3)
+  expect(chapters.map((x) => x.open)).toEqual([false, true, false])
+  expect(chapters[1].querySelector('summary')?.textContent).toContain('Segundo Ato')
+  cleanup()
+  const none = renderApp(
+    <RoadmapChapters
+      game={{ ...data, guide: { ...(data.guide as GuideDetail), milestones: [] } }}
+    />,
+  )
+  expect(none.container.querySelector('.roadmap-chapters')).toBeNull()
+})
+
 test('a stretch tip with steps says which trophy it is for, unless it sits under that trophy', () => {
-  const game = routeGame()
-  const [story, , other] = game.trophies
+  const data = routeGame()
+  const [story, , other] = data.trophies
   const guide = {
-    ...(game.guide as GuideDetail),
+    ...(data.guide as GuideDetail),
     milestones: [
       {
         after: story.name,
@@ -1136,43 +683,40 @@ test('a stretch tip with steps says which trophy it is for, unless it sits under
       },
     ],
   }
-  const open = game.trophies.map((t) => ({ ...t, earned: false, earnedAt: undefined }))
-  const { container } = renderApp(<TrophyRoadmap game={{ ...game, guide, trophies: open }} />)
-  const pick = (name: string) =>
-    fireEvent.click(screen.getAllByRole('button', { name: new RegExp(name) })[0])
-  const chapters = container.querySelector('.roadmap-chapters')
-  expect(chapters?.textContent).toContain(`Para o troféu ${other.name}`)
+  const open = {
+    ...data,
+    guide,
+    trophies: data.trophies.map((t) => ({ ...t, earned: false, earnedAt: undefined })),
+  }
+  const chapters = renderApp(<RoadmapChapters game={open} />).container
+  expect(chapters.textContent).toContain(`Para o troféu ${other.name}`)
   // What the trophy asks, in grey beside its name; a secret one keeps it to itself.
-  expect(chapters?.querySelector('.roadmap-tip-trophy small')?.textContent).toBe(
+  expect(chapters.querySelector('.roadmap-tip-trophy small')?.textContent).toBe(
     ` (${other.detail.replace(/\.$/, '')})`,
   )
-  pick(story.name)
-  expect(container.querySelector('.roadmap-advice')?.textContent).toContain(
-    `Para o troféu ${other.name}`,
-  )
-  pick(other.name)
-  expect(container.querySelector('.roadmap-advice')?.textContent).not.toContain('Para o troféu')
+  cleanup()
+  focus(open, story.name)
+  expect(advice()).toContain(`Para o troféu ${other.name}`)
+  cleanup()
+  focus(open, other.name)
+  expect(advice()).not.toContain('Para o troféu')
 })
 
 test('the online note shows only when the trophy has no tip of its own', () => {
-  const game = routeGame()
-  const first = game.trophies[0]
+  const data = routeGame()
+  const first = data.trophies[0]
   const online = [
     { trophy: first.name, what: 'Conecte-se e publique um pedido.', boostable: false },
   ]
-  const pending = { ...first, earned: false, earnedAt: undefined }
-  const open = (guide: GuideDetail) => {
-    const view = renderApp(
-      <TrophyRoadmap game={{ ...game, guide, trophies: [pending, ...game.trophies.slice(1)] }} />,
-    )
-    fireEvent.click(screen.getAllByRole('button', { name: new RegExp(first.name) })[0])
-    const text = view.container.querySelector('.roadmap-advice')?.textContent ?? ''
+  const read = (guide: GuideDetail) => {
+    const view = focus(pendingFirst(data, guide), first.name)
+    const text = advice()
     view.unmount()
     return text
   }
-  const base = { ...(game.guide as GuideDetail), onlineTrophies: online }
-  expect(open({ ...base, tricks: [] })).toContain('Objetivo online')
-  const withTip = open({
+  const base = { ...(data.guide as GuideDetail), onlineTrophies: online }
+  expect(read({ ...base, tricks: [] })).toContain('Objetivo online')
+  const withTip = read({
     ...base,
     tricks: [{ trophy: first.name, trick: 'Esse troféu é online.\n\nPublique um pedido.' }],
   })
@@ -1181,16 +725,12 @@ test('the online note shows only when the trophy has no tip of its own', () => {
 })
 
 test('a trick with an intro and steps in sequence shows the intro apart and numbers the steps', () => {
-  const game = routeGame()
-  const first = game.trophies[0]
+  const data = routeGame()
+  const first = data.trophies[0]
   const trick =
     'Esse troféu é das maestrias: compre as três habilidades dos seis ramos.\n\nPegue 165 dos 200 pontos.\nConfira o total em Sophia > Artefatos.\nCompre tudo em Sophia > Habilidades.'
-  const guide = { ...(game.guide as GuideDetail), tricks: [{ trophy: first.name, trick }] }
-  const pending = { ...first, earned: false, earnedAt: undefined }
-  const { container } = renderApp(
-    <TrophyRoadmap game={{ ...game, guide, trophies: [pending, ...game.trophies.slice(1)] }} />,
-  )
-  fireEvent.click(screen.getAllByRole('button', { name: new RegExp(first.name) })[0])
+  const guide = { ...(data.guide as GuideDetail), tricks: [{ trophy: first.name, trick }] }
+  const { container } = focus(pendingFirst(data, guide), first.name)
   expect(container.querySelector('.roadmap-trick-intro')?.textContent).toBe(
     'Esse troféu é das maestrias: compre as três habilidades dos seis ramos.',
   )
@@ -1203,16 +743,12 @@ test('a trick with an intro and steps in sequence shows the intro apart and numb
 })
 
 test('a trick written as paragraphs opens with its intro set apart, and the rest reads as paragraphs', () => {
-  const game = routeGame()
-  const first = game.trophies[0]
+  const data = routeGame()
+  const first = data.trophies[0]
   const trick =
     'Esse troféu é online e sai com a primeira doação.\n\nDoe uma arma no armário compartilhado de um terminal.\n\nO troféu pipoca na hora.'
-  const guide = { ...(game.guide as GuideDetail), tricks: [{ trophy: first.name, trick }] }
-  const pending = { ...first, earned: false, earnedAt: undefined }
-  const { container } = renderApp(
-    <TrophyRoadmap game={{ ...game, guide, trophies: [pending, ...game.trophies.slice(1)] }} />,
-  )
-  fireEvent.click(screen.getAllByRole('button', { name: new RegExp(first.name) })[0])
+  const guide = { ...(data.guide as GuideDetail), tricks: [{ trophy: first.name, trick }] }
+  const { container } = focus(pendingFirst(data, guide), first.name)
   expect(container.querySelector('.roadmap-trick-intro')?.textContent).toBe(
     'Esse troféu é online e sai com a primeira doação.',
   )
@@ -1225,19 +761,15 @@ test('a trick written as paragraphs opens with its intro set apart, and the rest
 })
 
 test('a trick of several lines reads as numbered steps, and the player can say whether it helped', () => {
-  const game = routeGame()
-  const first = game.trophies[0]
+  const data = routeGame()
+  const first = data.trophies[0]
   const guide = {
-    ...(game.guide as GuideDetail),
+    ...(data.guide as GuideDetail),
     tricks: [
       { trophy: first.name, trick: 'Vá até a ponte.\nSegure o botão.\n\nO troféu sai na hora.' },
     ],
   }
-  const pending = { ...first, earned: false, earnedAt: undefined }
-  const { container } = renderApp(
-    <TrophyRoadmap game={{ ...game, guide, trophies: [pending, ...game.trophies.slice(1)] }} />,
-  )
-  fireEvent.click(screen.getAllByRole('button', { name: new RegExp(first.name) })[0])
+  const { container } = focus(pendingFirst(data, guide), first.name)
   const steps = [...container.querySelectorAll('.roadmap-steps > li')].map((li) => li.textContent)
   expect(steps).toEqual(['Vá até a ponte.', 'Segure o botão.', 'O troféu sai na hora.'])
   const rating = screen.getByRole('group', { name: 'Essa dica ajudou?' })
@@ -1254,17 +786,13 @@ test('a trick of several lines reads as numbered steps, and the player can say w
 })
 
 test('a dislike counts at once, then asks why, and Other opens a short note', () => {
-  const game = routeGame()
-  const first = game.trophies[0]
+  const data = routeGame()
+  const first = data.trophies[0]
   const guide = {
-    ...(game.guide as GuideDetail),
+    ...(data.guide as GuideDetail),
     tricks: [{ trophy: first.name, trick: 'Vá até a ponte.\nSegure o botão.' }],
   }
-  const pending = { ...first, earned: false, earnedAt: undefined }
-  const { container } = renderApp(
-    <TrophyRoadmap game={{ ...game, guide, trophies: [pending, ...game.trophies.slice(1)] }} />,
-  )
-  fireEvent.click(screen.getAllByRole('button', { name: new RegExp(first.name) })[0])
+  const { container } = focus(pendingFirst(data, guide), first.name)
   const rate = () => container.querySelector('.roadmap-rate') as HTMLElement
   fireEvent.click(within(rate()).getByRole('button', { name: 'Não' }))
   const why = within(rate()).getByRole('group', { name: 'Valeu! O que faltou?' })
@@ -1286,17 +814,13 @@ test('a dislike counts at once, then asks why, and Other opens a short note', ()
 })
 
 test('a reason other than Other closes the rating with thanks', () => {
-  const game = routeGame()
-  const first = game.trophies[0]
+  const data = routeGame()
+  const first = data.trophies[0]
   const guide = {
-    ...(game.guide as GuideDetail),
+    ...(data.guide as GuideDetail),
     tricks: [{ trophy: first.name, trick: 'Vá até a ponte.\nSegure o botão.' }],
   }
-  const pending = { ...first, earned: false, earnedAt: undefined }
-  const { container } = renderApp(
-    <TrophyRoadmap game={{ ...game, guide, trophies: [pending, ...game.trophies.slice(1)] }} />,
-  )
-  fireEvent.click(screen.getAllByRole('button', { name: new RegExp(first.name) })[0])
+  const { container } = focus(pendingFirst(data, guide), first.name)
   const rate = () => container.querySelector('.roadmap-rate') as HTMLElement
   fireEvent.click(within(rate()).getByRole('button', { name: 'Não' }))
   fireEvent.click(within(rate()).getByRole('button', { name: 'Está errada' }))
@@ -1304,12 +828,6 @@ test('a reason other than Other closes the rating with thanks', () => {
     'Valeu! Isso ajuda a melhorar as dicas.',
   )
   expect(within(rate()).queryByRole('textbox')).toBeNull()
-})
-
-test('the roadmap names its game, so a tip rating can say which game it is about', () => {
-  const data = routeGame(['Primeiro Passo'])
-  const { container } = renderApp(<TrophyRoadmap game={data} />)
-  expect(container.querySelector('.trophy-roadmap')?.getAttribute('data-game')).toBe(data.game.id)
 })
 
 test('with places in the guide, a trophy says when it falls instead of leaving a gap', () => {
@@ -1332,72 +850,50 @@ test('with places in the guide, a trophy says when it falls instead of leaving a
       ],
     },
   }
-  const { container } = renderApp(<TrophyRoadmap game={data} />)
-  const when = () => container.querySelector('.roadmap-when')?.textContent
-  const route = screen.getByRole('list', { name: 'Rota completa' })
-  const pick = (name: RegExp) => fireEvent.click(within(route).getByRole('button', { name }))
-  pick(/^Terceiro Ato/)
+  const when = () => document.querySelector('.roadmap-when')?.textContent
+  const at = (d: CurrentGame, name: string) => {
+    cleanup()
+    return focus(d, name)
+  }
+  at(data, 'Terceiro Ato')
   // Where the player is now stays unsaid: their trophies only say where they have been at least.
   expect(when()).toBe('Você ganha seguindo a história, no capítulo 3.')
   // A story trophy with no tip of its own shows what its stretch holds (a collectible after it).
-  expect(container.querySelector('#roadmap-advice')?.textContent).toContain(
+  expect(document.querySelector('#roadmap-advice')?.textContent).toContain(
     'Pra aproveitar depois deste troféu',
   )
-  pick(/^Mira Certeira/)
+  at(data, 'Mira Certeira')
   expect(when()).toBe(
     'Acontecia no capítulo 1, que ficou para trás. Dá para voltar pela seleção de capítulos.',
   )
-  pick(/^Colecionador/)
+  at(data, 'Colecionador')
   expect(when()).toBe('Dá para fazer do capítulo 1 ao 3.')
   // A trophy the guide does not place, and that does not come by itself, has no line.
-  pick(/^Perito/)
+  at(data, 'Perito')
   expect(when()).toBeUndefined()
-  expect(container.querySelector('#roadmap-advice .roadmap-ask')).toBeTruthy()
+  expect(document.querySelector('#roadmap-advice .roadmap-ask')).toBeTruthy()
   // A long trophy whose end nobody states says only where it can start.
-  cleanup()
-  const open = renderApp(
-    <TrophyRoadmap
-      game={{
-        ...data,
-        guide: {
-          ...(data.guide as GuideDetail),
-          trophyPlaces: [{ trophy: 'Colecionador', from: 2 }],
-        },
-      }}
-    />,
+  const guide = data.guide as GuideDetail
+  at(
+    { ...data, guide: { ...guide, trophyPlaces: [{ trophy: 'Colecionador', from: 2 }] } },
+    'Colecionador',
   )
-  fireEvent.click(
-    within(screen.getByRole('list', { name: 'Rota completa' })).getByRole('button', {
-      name: /^Colecionador/,
-    }),
-  )
-  expect(open.container.querySelector('.roadmap-when')?.textContent).toBe(
-    'Dá para começar no capítulo 2.',
-  )
-  open.unmount()
+  expect(when()).toBe('Dá para começar no capítulo 2.')
   // With enough players who earned it, where it usually closes.
-  const usual = renderApp(
-    <TrophyRoadmap
-      game={{
-        ...data,
-        guide: {
-          ...(data.guide as GuideDetail),
-          trophyPlaces: [{ trophy: 'Colecionador', from: 2 }],
-          trophySteps: [{ trophy: 'Colecionador', step: 3, players: 4 }],
-        },
-      }}
-    />,
+  at(
+    {
+      ...data,
+      guide: {
+        ...guide,
+        trophyPlaces: [{ trophy: 'Colecionador', from: 2 }],
+        trophySteps: [{ trophy: 'Colecionador', step: 3, players: 4 }],
+      },
+    },
+    'Colecionador',
   )
-  fireEvent.click(
-    within(screen.getByRole('list', { name: 'Rota completa' })).getByRole('button', {
-      name: /^Colecionador/,
-    }),
-  )
-  expect(usual.container.querySelector('.roadmap-when')?.textContent).toBe(
+  expect(when()).toBe(
     'Dá para começar no capítulo 2. Quem já fez costuma fechar no capítulo 3 (4 jogadores).',
   )
-  usual.unmount()
-  // A trophy the guide does not place, and that does not come by itself, has no line.
 })
 
 test('with a graph in the guide, a trophy says what it still depends on and until when', () => {
@@ -1424,14 +920,12 @@ test('with a graph in the guide, a trophy says what it still depends on and unti
       },
     },
   }
-  const { container } = renderApp(<TrophyRoadmap game={data} />)
-  const needs = () => container.querySelector('.roadmap-needs')?.textContent
-  const route = screen.getByRole('list', { name: 'Rota completa' })
-  const pick = (name: RegExp) => fireEvent.click(within(route).getByRole('button', { name }))
-  pick(/^Terceiro Ato/)
-  expect(needs()).toBe('Antes, passe por Missão da ponte. Só dá até Último capítulo.')
-  pick(/^Colecionador/)
-  expect(needs()).toBe('Antes, passe por linha do norte ou linha do sul.')
-  pick(/^Perito/)
-  expect(needs()).toBeUndefined()
+  const needs = (name: string) => {
+    cleanup()
+    focus(data, name)
+    return document.querySelector('.roadmap-needs')?.textContent
+  }
+  expect(needs('Terceiro Ato')).toBe('Antes, passe por Missão da ponte. Só dá até Último capítulo.')
+  expect(needs('Colecionador')).toBe('Antes, passe por linha do norte ou linha do sul.')
+  expect(needs('Perito')).toBeUndefined()
 })

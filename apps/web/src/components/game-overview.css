@@ -3,7 +3,6 @@
    cups, the guide's numbers in one card, then the trophy list. One column on a phone; a wide screen
    gives the head more presence and puts the tiers and the numbers side by side. */
 @layer screens {
-  .game-overview,
   .game-subpage {
     position: relative;
     display: grid;
@@ -12,209 +11,16 @@
   }
 
   /* Grid children may shrink below their content: a wide guide or tab row scrolls inside. */
-  .game-overview > *,
   .game-subpage > * {
     min-width: 0;
   }
 
-  /* The summary (tiers, numbers, the game's pages) and the trophy list. */
-  .game-overview-body,
-  .game-overview-rail {
-    display: grid;
-    gap: 12px;
-    align-content: start;
-  }
-
-  .game-overview-body > *,
-  .game-overview-rail > * {
-    min-width: 0;
-  }
-
   /* A tablet: the tiers beside the numbers, the game's pages under them, then the list. */
-  @media (min-width: 1024px) and (max-width: 1279px) {
-    .game-overview-rail {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      column-gap: 16px;
-    }
-
-    .game-overview-rail > .game-links {
-      grid-column: 1 / -1;
-    }
-  }
 
   /* A wide screen: the list takes the page and the summary stays beside it while it scrolls. */
-  @media (min-width: 1280px) {
-    .game-overview-body {
-      grid-template-columns: minmax(0, 1fr) clamp(320px, 26vw, 400px);
-      align-items: start;
-      gap: 20px;
-    }
-
-    .game-overview-main {
-      grid-row: 1;
-      grid-column: 1;
-    }
-
-    .game-overview-rail {
-      position: sticky;
-      top: 20px;
-      grid-row: 1;
-      grid-column: 2;
-      max-height: calc(100vh - 40px);
-      overflow-y: auto;
-      scrollbar-width: thin;
-    }
-  }
-
-  .game-overview-actions {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  /* The head: the cover, the name and the time played, and the progress ring on the right. */
-  .game-overview-head {
-    display: flex;
-    align-items: flex-end;
-    gap: 14px;
-    padding: clamp(36px, 9vh, 110px) 2px 6px;
-    animation: game-rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  }
-
-  .game-overview-head h1,
-  .game-overview-played,
-  .game-ring b,
-  .game-ring small {
-    text-shadow: 0 1px 12px var(--color-bg);
-  }
-
-  .game-overview-cover {
-    flex: none;
-    width: 84px;
-    height: 112px;
-    border: 1px solid color-mix(in srgb, var(--color-overlay) var(--alpha-line), transparent);
-    border-radius: var(--radius-control);
-    object-fit: cover;
-    box-shadow: var(--shadow-popover);
-  }
-
-  .game-overview-title {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    justify-items: start;
-    gap: 4px;
-  }
-
-  .game-overview-platform {
-    padding: 1px 6px;
-    border: 1px solid var(--color-border-strong);
-    background: color-mix(in srgb, var(--color-bg) var(--alpha-strong), transparent);
-    border-radius: var(--radius-tag);
-    color: var(--color-fg-soft);
-    font-size: 11px;
-    font-weight: var(--weight-semibold);
-  }
-
-  .game-overview-title h1 {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: var(--text-3xl);
-    line-height: 1.1;
-  }
-
-  .game-overview-played {
-    color: var(--color-fg-soft);
-    font-size: var(--text-sm);
-  }
-
-  /* The progress ring, filling to the game's share like the app's mark. */
-  .game-ring {
-    position: relative;
-    flex: none;
-    width: 72px;
-    height: 72px;
-  }
-
-  /* The glow sits on the whole drawing: on the circle alone, the filter's box showed as a faint
-     square around the ring. */
-  .game-ring svg {
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    transform: rotate(-90deg);
-    filter: drop-shadow(
-      0 0 4px color-mix(in srgb, var(--color-accent) var(--alpha-glow), transparent)
-    );
-  }
-
-  .game-ring circle {
-    fill: none;
-    stroke-width: 6;
-  }
-
-  .game-ring-track {
-    stroke: color-mix(in srgb, var(--color-overlay) var(--alpha-line), transparent);
-  }
-
-  .game-ring-fill {
-    stroke: var(--color-accent);
-    stroke-linecap: round;
-    transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1);
-    animation: game-ring-in 1s cubic-bezier(0.22, 1, 0.36, 1) 0.2s backwards;
-  }
-
-  .game-ring > span {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-content: center;
-    text-align: center;
-    line-height: 1.05;
-  }
-
-  .game-ring b {
-    color: var(--color-accent);
-    font-family: var(--font-display);
-    font-size: var(--text-lg);
-  }
-
-  .game-ring small {
-    color: var(--color-fg-muted);
-    font-size: 10px;
-  }
 
   /* A catalog game's actions under the head: save and the store. */
   /* Save and the store side by side, half the width each. */
-  /* Under the head on a phone: the head wraps and the actions take the whole width. */
-  .game-overview-head {
-    flex-wrap: wrap;
-  }
-
-  /* The ring at the head's end, with the share button for a platinum earned centered beside it;
-     on a phone the button takes the whole width under the head. */
-  .game-overview-end {
-    display: flex;
-    flex: none;
-    gap: 16px;
-    align-items: center;
-  }
-
-  @media (max-width: 760px) {
-    .game-overview-end {
-      display: contents;
-    }
-
-    .game-overview-end > .share-platinum-labeled {
-      flex-basis: 100%;
-      order: 1;
-    }
-  }
-
-  .game-overview-head > .game-overview-cta {
-    flex-basis: 100%;
-    margin-top: 4px;
-  }
 
   .game-overview-cta {
     display: grid;
@@ -408,61 +214,6 @@
     white-space: nowrap;
   }
 
-  /* Trophies by tier: the cup, earned of total, the tier's name. */
-  .game-tiers.card,
-  .game-facts.card {
-    padding-block: 10px;
-    border-color: color-mix(in srgb, var(--color-overlay) var(--alpha-line), transparent);
-    background: color-mix(in srgb, var(--color-bg) var(--alpha-strong), transparent);
-    backdrop-filter: blur(10px);
-    display: grid;
-    grid-auto-columns: 1fr;
-    grid-auto-flow: column;
-    padding-inline: 6px;
-    text-align: center;
-  }
-
-  .game-tier {
-    display: grid;
-    justify-items: center;
-    gap: 2px;
-  }
-
-  .game-tier .icon {
-    width: 28px;
-    height: 28px;
-    margin-bottom: 6px;
-  }
-
-  /* The number's own line height would leave a gap under the digits, deeper than the space above
-     the cup: it sits on its glyphs so the card's padding is the same on both sides. */
-  .game-tier b {
-    line-height: 1;
-  }
-
-  .game-tier small,
-  .game-facts small {
-    color: var(--color-fg-muted);
-    font-size: var(--text-xs);
-  }
-
-  .game-facts div {
-    display: grid;
-    gap: 2px;
-  }
-
-  .game-facts div + div {
-    border-left: 1px solid var(--color-border);
-  }
-
-  .game-facts b {
-    font-family: var(--font-display);
-  }
-
-  .game-facts b.is-hard {
-    color: var(--color-highlight-warm);
-  }
-
   /* A game's own page: back and title, then the content. */
   .game-subpage-head {
     display: flex;
@@ -514,8 +265,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .game-overview-head,
-    .game-ring-fill,
     .game-subpage-head {
       animation: none;
     }
@@ -531,49 +280,6 @@
   /* A wide screen: a bigger cover and name, the actions at their own width under them instead of a
      bar across the page, and the tiers beside the guide's numbers. */
   @media (min-width: 1024px) {
-    .game-overview {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      column-gap: 16px;
-    }
-
-    .game-overview > * {
-      grid-column: 1 / -1;
-    }
-
-    .game-overview-head {
-      gap: 24px;
-      /* Enough of the picture to set the scene, not a screen of it before the game starts. */
-      padding-top: clamp(16px, 5vh, 56px);
-    }
-
-    .game-overview-cover {
-      width: 132px;
-      height: 176px;
-    }
-
-    .game-overview-title {
-      gap: 8px;
-    }
-
-    .game-overview-title h1 {
-      font-size: var(--text-display);
-      letter-spacing: -0.5px;
-    }
-
-    .game-overview-played {
-      font-size: var(--text-body);
-    }
-
-    /* At the head's end, on the title's baseline. */
-    .game-overview-head {
-      flex-wrap: nowrap;
-    }
-
-    .game-overview-head > .game-overview-cta {
-      flex-basis: auto;
-      margin: 0 0 6px;
-    }
-
     .game-overview-cta {
       display: flex;
       justify-content: flex-end;

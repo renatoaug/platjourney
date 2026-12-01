@@ -119,6 +119,8 @@
   --color-danger: var(--palette-red-400);
   --color-danger-surface: var(--palette-red-950);
   --color-highlight-warm: var(--palette-peach-300);
+  /* Cinematic journey title and the lit campaign rail. */
+  --color-journey-trail: #2fd3a0;
   /* Trophies */
   --color-trophy-platinum: var(--palette-platinum-300);
   /* The light passing over platinum: shine on text, covers and the hunter card */
@@ -168,6 +170,7 @@
   --text-6xl: 40px;
   --text-display: 44px;
   --text-display-lg: 64px;
+  --text-journey-title: clamp(57px, 5.6vw, 96px);
   --text-fluid-md: clamp(28px, 3vw, 40px);
   --text-fluid-lg: clamp(32px, 3.8vw, 56px);
   --weight-regular: 400;

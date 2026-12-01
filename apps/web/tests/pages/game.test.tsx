@@ -1,4 +1,4 @@
-import { afterEach, expect, mock, test } from 'bun:test'
+import { afterEach, beforeEach, expect, mock, test } from 'bun:test'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { SAMPLE_DATA, SAMPLE_ME } from '../../src/app/app-state'
 import { nexoHref } from '../../src/components/nexo-asks'
@@ -7,8 +7,10 @@ import { samplePlan } from '../../src/components/plan.stories'
 import { current } from '../../src/fixtures'
 import type { CurrentGame } from '../../src/lib/types'
 import { Game, GameScreen } from '../../src/pages/game'
-import { mockApi, never, renderApp } from '../support/web'
+import { mockApi, mockViewport, never, renderApp } from '../support/web'
 
+// These cases exercise the phone game screen; wide journeys have their own tests.
+beforeEach(() => mockViewport(375))
 afterEach(() => mock.restore())
 const game: CurrentGame = {
   ...current,
@@ -16,10 +18,15 @@ const game: CurrentGame = {
 }
 
 for (const includeDlcProgress of [false, true]) {
-  test(`the overview's ring shares the saved DLC scope: ${includeDlcProgress}`, async () => {
+  test(`the hero's ring shares the saved DLC scope: ${includeDlcProgress}`, async () => {
     mockApi({})
     const completed: CurrentGame = {
       ...game,
+      // One DLC trophy beside the base list: the tiers count it only when DLC counts.
+      trophies: [
+        ...game.trophies,
+        { ...game.trophies[1], id: 99, name: 'Extra', groupId: '001', earned: false },
+      ],
       progress: 50,
       groups: { base: { earned: 40, total: 40 }, dlc: { earned: 0, total: 10 } },
     }
@@ -27,36 +34,43 @@ for (const includeDlcProgress of [false, true]) {
       value: { me: { ...SAMPLE_ME, includeDlcProgress } },
     })
     await screen.findByRole('navigation', { name: completed.name })
-    expect(document.querySelector('.game-ring b')?.textContent).toBe(
+    expect(document.querySelector('.journey-hud-ring b')?.textContent).toBe(
       includeDlcProgress ? '80%' : '100%',
     )
     expect(
-      screen.getByRole('progressbar', { name: 'Progresso no jogo' }).getAttribute('aria-valuenow'),
+      screen
+        .getByRole('progressbar', { name: 'Progresso dos troféus' })
+        .getAttribute('aria-valuenow'),
     ).toBe(includeDlcProgress ? '80' : '100')
+    // The tiers count the same trophies as the ring: the base game's only, unless DLC counts.
+    const total = [...document.querySelectorAll('.journey-slot dd span')].reduce(
+      (sum, x) => sum + Number(x.textContent?.slice(1)),
+      0,
+    )
+    expect(total).toBe(game.trophies.length + (includeDlcProgress ? 1 : 0))
   })
 }
 
-test('the overview leads with progress; the route, the plan and the guide open on their own pages', () => {
+test('the game screen leads with the hero; the route, the plan and the guide open on their own pages', () => {
   mockApi({})
   renderApp(<GameScreen current={game} plan={<p>plano</p>} />, {
     value: { me: { ...SAMPLE_ME, revealedTrophyGames: [game.game.id] } },
   })
   expect(screen.getByRole('heading', { level: 1, name: 'DAYS GONE' })).toBeTruthy()
-  expect(screen.getByRole('progressbar', { name: 'Progresso no jogo' })).toBeTruthy()
+  expect(screen.getByRole('progressbar', { name: 'Progresso dos troféus' })).toBeTruthy()
   expect(document.getElementById('journey-trophies')?.textContent).toContain('De raspão')
   expect(screen.getByRole('heading', { name: /^Troféus/ })).toBeTruthy()
-  // The route, the plan and the guide wait behind their cards.
-  expect(document.querySelector('.trophy-roadmap')).toBeNull()
+  // A phone has no tabs: the route, the plan and the guide wait behind their links.
+  expect(screen.queryByRole('navigation', { name: 'Páginas do jogo' })).toBeNull()
+  expect(document.querySelector('.journey-campaign, .trophy-roadmap')).toBeNull()
   expect(document.getElementById('journey-session')).toBeNull()
   expect(document.querySelector('.journey-guide')).toBeNull()
 
   fireEvent.click(screen.getByRole('button', { name: /^Jornada da platina/ }))
   expect(screen.getByRole('heading', { level: 1, name: 'Jornada da platina' })).toBeTruthy()
-  expect(
-    document
-      .querySelector('.roadmap-step.is-suggested :is(.roadmap-ask, .roadmap-ask-chip)')
-      ?.getAttribute('href'),
-  ).toContain('trophy=')
+  expect(screen.getByTestId('location').textContent).toContain('view=journey')
+  expect(document.querySelector('.journey-campaign, .trophy-roadmap')).toBeTruthy()
+  expect(document.querySelector('.journey-cinema')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Voltar para o jogo' }))
 
   expect(screen.queryByText('plano')).toBeNull()
@@ -100,7 +114,7 @@ test('before first state skeletons remain; a sync failure is explicit', () => {
   expect(screen.getByRole('alert').textContent).toContain('sincronizar')
 })
 
-test('the overview: the trophies by tier and the facts, then the cards in order and the list', () => {
+test('the game screen: the hero with its tiers and facts, then the links in order and the list', () => {
   mockApi({})
   const withFacts = {
     ...current,
@@ -114,16 +128,20 @@ test('the overview: the trophies by tier and the facts, then the cards in order 
       .map((b) => b.querySelector('b')?.textContent),
   ).toEqual(['Jornada da platina', 'Guia da platina', 'Planejar sessão', 'Sobre o jogo'])
   const order = [
-    ...container.querySelectorAll('.game-links, .game-tiers, .game-facts, .journey-trophies'),
+    ...container.querySelectorAll(
+      '.journey-cinema, .journey-loot, .journey-cinema-facts, .game-links, .journey-trophies',
+    ),
   ]
   expect(order.map((x) => x.classList[x.classList.length > 1 ? 1 : 0])).toEqual([
-    'game-tiers',
-    'game-facts',
+    'journey-cinema',
+    'journey-loot',
+    'journey-cinema-facts',
     'game-links',
     'journey-trophies',
   ])
+  expect(container.querySelectorAll('.journey-loot .journey-slot')).toHaveLength(4)
   expect(container.querySelector('.game-switch')).toBeNull()
-  // The game's facts unfold in place under their row, with the overview still around them.
+  // The game's facts unfold in place under their row, with the game screen still around them.
   const about = within(cards).getByRole('button', { name: /^Sobre o jogo/ })
   expect(about.getAttribute('aria-expanded')).toBe('false')
   expect(container.querySelector('.journey-about')).toBeNull()

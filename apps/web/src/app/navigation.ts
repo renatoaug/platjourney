@@ -8,7 +8,11 @@
  * A game's pages (`?view=journey`) count as screens of their own, so the same rules apply to them.
  */
 import { useLayoutEffect, useRef } from 'react'
-import { type Location, useNavigationType } from 'react-router'
+import { type Location, useLocation, useNavigationType } from 'react-router'
+
+/** A tab inside a page (a game's pages on a large screen) changes the screen without leaving it. */
+const inPage = (location: Pick<Location, 'state'>) =>
+  (location.state as { inPage?: boolean } | null)?.inPage === true
 
 export type Arrival = 'tab' | 'push' | 'pop'
 
@@ -27,6 +31,7 @@ const isTab = (screen: string) => TABS.has(screen)
  * (the same `.page` stays mounted, so its CSS animation would not run by itself). */
 export function useArrival(screen: string): Arrival {
   const type = useNavigationType()
+  const location = useLocation()
   const previous = useRef(screen)
   const arrival = useRef<Arrival>('tab')
   const changed = previous.current !== screen
@@ -34,7 +39,8 @@ export function useArrival(screen: string): Arrival {
     arrival.current =
       type === 'POP' ? 'pop' : isTab(screen) && isTab(previous.current) ? 'tab' : 'push'
   }
-  const samePage = changed && previous.current.split('?')[0] === screen.split('?')[0]
+  const samePage =
+    changed && previous.current.split('?')[0] === screen.split('?')[0] && !inPage(location)
   previous.current = screen
   useLayoutEffect(() => {
     if (!samePage) return
@@ -49,11 +55,19 @@ export function useArrival(screen: string): Arrival {
 
 const positions = new Map<string, number>()
 
+/** A tab inside the page keeps the reader where they were, at most bringing the tab bar to the top. */
+function keepPlace() {
+  const bar = document.querySelector<HTMLElement>('[data-page-tabs]')
+  const top = bar ? bar.getBoundingClientRect().top + window.scrollY : 0
+  if (window.scrollY > top) window.scrollTo({ top })
+}
+
 /** A new screen starts at its top; going back returns to the height the reader left it at. The
  * screen's content may still be loading, so the way back keeps trying for a moment until the page is
  * tall enough. A link to a section (`#appearance`) is left to the screen, which glides to it. */
 export function useScrollMemory(location: Location, screen: string, skip: boolean) {
   const type = useNavigationType()
+  const stay = inPage(location) && type !== 'POP'
   const key = useRef(location.key)
   const last = useRef(screen)
   useLayoutEffect(() => {
@@ -69,6 +83,7 @@ export function useScrollMemory(location: Location, screen: string, skip: boolea
     last.current = screen
     key.current = location.key
     if (location.hash) return
+    if (stay) return keepPlace()
     const target = type === 'POP' ? (positions.get(location.key) ?? 0) : 0
     window.scrollTo({ top: target })
     if (!target) return
@@ -80,5 +95,5 @@ export function useScrollMemory(location: Location, screen: string, skip: boolea
         window.scrollTo({ top: target })
     }, 50)
     return () => clearInterval(timer)
-  }, [screen, location.key, location.hash, skip, type])
+  }, [screen, location.key, location.hash, skip, type, stay])
 }
