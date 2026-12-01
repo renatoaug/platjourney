@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.120.0](https://github.com/renatoaug/platjourney/compare/v0.119.2...v0.120.0) (2026-12-01)
+
+### Features
+
+* **web:** one game page with the journey as a road ([#276](https://github.com/renatoaug/platjourney/issues/276)) ([76ae682](https://github.com/renatoaug/platjourney/commit/76ae682077137eac601cb553ee4a0e0dc0b2ec55))
+
 ## [0.119.2](https://github.com/renatoaug/platjourney/compare/v0.119.1...v0.119.2) (2026-12-01)
 
 ### Bug Fixes
