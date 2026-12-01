@@ -1060,8 +1060,16 @@ async def test_an_answer_that_does_not_have_it_yet_keeps_the_question(
     assert recorded == ['qual a melhor build?']
 
 
+@pytest.mark.parametrize(
+    'unknown',
+    [
+        f'{nexo.NOT_YET} Ainda não tenho isso mapeado em Days Gone.',
+        # Written after a first sentence, in lower case, it is still not knowing.
+        'O aviso só limita uma van ativa. Se ele não oferece outra, essa me pegou! Deixei anotado.',
+    ],
+)
 async def test_passages_that_do_not_cover_it_search_the_web_before_saying_so(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, unknown: str
 ) -> None:
     searched: list[dict[str, Any]] = []
     recorded: list[dict[str, Any]] = []
@@ -1070,7 +1078,7 @@ async def test_passages_that_do_not_cover_it_search_the_web_before_saying_so(
         return ('\nTrechos dos guias: algo perto', [])
 
     async def not_yet(*_: Any, **__: Any) -> str:
-        return f'{nexo.NOT_YET} Ainda não tenho isso mapeado em Days Gone.'
+        return unknown
 
     async def from_the_web(*args: Any, **kwargs: Any) -> llm.Reply:
         searched.append({'context': args[1], **kwargs})

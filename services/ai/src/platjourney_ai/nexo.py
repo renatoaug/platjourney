@@ -70,6 +70,13 @@ Nexo: Essa me pegou! Ainda não tenho isso mapeado em Ecos de Vidro, mas deixei 
 # The start of the answer when Nexo does not have it yet; the question is then kept for the guides.
 NOT_YET = 'Essa me pegou!'
 
+
+def not_yet(text: str) -> bool:
+    """Whether an answer says Nexo does not have it yet, wherever and however the model wrote it
+    ("…, essa me pegou!" after a first sentence counts)."""
+    return NOT_YET.lower() in text.lower()
+
+
 # The trophy-tip rules are the shared method, the same text connected assistants get.
 SYSTEM = _SYSTEM.replace('{tip}', method.TIP)
 
@@ -1013,7 +1020,7 @@ async def tip(
     # Nor do they promise to look into something: "not mapped yet" answers a question, and nobody
     # asked one here. The sentence goes, up to the promise that closes it.
     promise = rf'[ \t]*{re.escape(NOT_YET)}.*?(?:te chamo\.|$)'
-    return re.sub(promise, '', text, flags=re.M | re.S).strip()
+    return re.sub(promise, '', text, flags=re.M | re.S | re.I).strip()
 
 
 async def trophy_help(ctx: GameContext, trophy: Trophy) -> str:
@@ -1151,7 +1158,7 @@ async def _reply(
     )
     if found:
         answered = await ask(text, context, history, ctx.locale, conversation=True)
-        if NOT_YET not in answered:
+        if not not_yet(answered):
             return cite(answered, used)
         # Passages came back but did not cover it. Before telling the player it does not know, one
         # web search, within the day's budget, with the passages still in hand; the question is
@@ -1169,7 +1176,7 @@ async def _reply(
 def asks_back(answer: str) -> bool:
     """Whether an answer is a short question back to the player (what they meant), not an answer."""
     text = answer.strip()
-    return bool(text) and NOT_YET not in text and len(text) <= 300 and text.endswith('?')
+    return bool(text) and not not_yet(text) and len(text) <= 300 and text.endswith('?')
 
 
 async def searched_answer(
@@ -1188,7 +1195,7 @@ async def searched_answer(
         text,
         searched=answer.searches > 0,
         urls=list(answer.urls),
-        answered=NOT_YET not in answer.output_text,
+        answered=not not_yet(answer.output_text),
     )
     return answer.output_text
 
@@ -1211,7 +1218,7 @@ async def follow_up(ctx: GameContext, question: str) -> str | None:
     prompt = FOLLOW_UP.format(question=question, not_yet=NOT_YET)
     context = f'Contexto PSN do jogo atual:\n{lean_context(ctx, focus, question)}{found}'
     text = await ask(prompt, context, locale=ctx.locale, conversation=True)
-    return None if NOT_YET in text else cite(text, used)
+    return None if not_yet(text) else cite(text, used)
 
 
 async def gap_search_left() -> bool:
