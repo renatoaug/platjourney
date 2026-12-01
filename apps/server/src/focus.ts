@@ -19,6 +19,11 @@ interface PhaseLeft {
   left: number
 }
 
+/** Which rule picked the focus, so Nexo can say why instead of guessing: a missable in the first
+ * open phase, a counter almost full, the step that opens the most others, the nearest ahead of the
+ * player along the story, or the guide's order. */
+type FocusWhy = 'missable' | 'almost' | 'opens' | 'ahead' | 'order'
+
 interface Focus {
   // Base-game trophies still open in each roadmap phase, in the roadmap's order, open ones only.
   phases: PhaseLeft[]
@@ -27,6 +32,7 @@ interface Focus {
   // story, so a trophy with a trick further down it is not something to do now. Trophies the
   // roadmap leaves to a later phase wait for it.
   trophy?: TrophyStatus
+  why?: FocusWhy
   trick?: string
   // The short name of the phase the focus belongs to, and whether the player already has trophies
   // from a later phase: then the focus is something left behind, not the next step.
@@ -121,10 +127,25 @@ function along(
     step && name && !(short.length && long(step)) && (inPhase.includes(name) || !later.has(name))
       ? step
       : undefined
-  const key = now ?? nextPlaced(open, base, guide)
-  if (key) return tidy(key.name)
+  if (now) return { name: tidy(now.name), why: 'opens' as const }
+  const placed = nextPlaced(open, base, guide)
+  if (placed) return { name: tidy(placed.name), why: 'ahead' as const }
   const names = new Set(open.map((x) => tidy(x.name)))
-  return inPhase.find((n) => names.has(n)) ?? inPhase[0]
+  return { name: inPhase.find((n) => names.has(n)) ?? inPhase[0], why: 'order' as const }
+}
+
+/** The focus by the rules in their order: a missable in the phase, a counter almost full, then
+ * along the guide's structure; with the rule that picked it. */
+function pick(
+  inPhase: string[],
+  missables: Set<string>,
+  almost: () => string | undefined,
+  rest: () => { name?: string; why: FocusWhy },
+): { name?: string; why: FocusWhy } {
+  const missable = inPhase.find((n) => missables.has(n))
+  if (missable) return { name: missable, why: 'missable' }
+  const full = almost()
+  return full ? { name: full, why: 'almost' } : rest()
 }
 
 export function todaysFocus(ctx: Pick<GameContext, 'trophies' | 'guide'>): Focus {
@@ -155,10 +176,13 @@ export function todaysFocus(ctx: Pick<GameContext, 'trophies' | 'guide'>): Focus
   const trickFor = (n: string) =>
     guide?.tricks?.find((x) => tidy(x.trophy) === n || x.trophy === open.get(n)?.nameEn)
   // With places in the guide, the next one is the nearest ahead of the player, not the phase's first.
-  const name =
-    inPhase.find((n) => missableNames.has(n)) ??
-    almostFull(roadmap, open) ??
-    along(base, guide, inPhase, later)
+  const picked = pick(
+    inPhase,
+    missableNames,
+    () => almostFull(roadmap, open),
+    () => along(base, guide, inPhase, later),
+  )
+  const name = picked.name
   const trophy = name ? open.get(name) : undefined
   const { home, behind: phaseBehind } = placeOf(roadmap, name, at, earned)
   // With places in the guide, "left behind" means a later story trophy was earned, not a later phase.
@@ -168,7 +192,7 @@ export function todaysFocus(ctx: Pick<GameContext, 'trophies' | 'guide'>): Focus
   const missable = missables.find((m) => first?.trophies.includes(tidy(m.trophy)))
   return {
     phases,
-    ...(trophy ? { trophy: { ...trophy, name: tidy(trophy.name) } } : {}),
+    ...(trophy ? { trophy: { ...trophy, name: tidy(trophy.name) }, why: picked.why } : {}),
     ...(trophy && name && trickFor(name) ? { trick: trickFor(name)?.trick } : {}),
     ...(trophy && home ? { phase: shortName(home.phase), behind } : {}),
     ...(missable ? { missable: { trophy: tidy(missable.trophy), when: missable.when } } : {}),
