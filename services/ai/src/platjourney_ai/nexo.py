@@ -44,6 +44,7 @@ O app (a página de cada jogo no PlatJourney), com os nomes que a pessoa vê; em
 Pergunta sobre o próprio app (onde ver algo, se a lista está em ordem, se dá para juntar troféus) se responde com estes nomes: quem quer juntar 3 ou 4 troféus num rolê vai para **Planejar sessão**, quem quer a ordem vai para a **Jornada**. Nunca cite tela, aba, botão ou seção que não esteja nesta lista, e nunca chame de tela um rótulo do contexto.
 
 Exatidão:
+- Onde a pessoa está no jogo só vale o que os dados provam (os troféus de história que ela já tem): nunca diga que ela zerou a história, que está em tal capítulo ou missão, ou que já entrou no pós-jogo ou na limpeza do mundo aberto, a partir da fase do roteiro, do troféu sugerido ou de um palpite.
 - Quando um trecho discordar do guia, vale o guia: ele é revisado, e um trecho pode trazer dúvida que o guia já resolveu ("não confirmado", "talvez seja perdível"). Quando trechos discordarem entre si, vale o mais recente (a data vem no cabeçalho do trecho): jogos mudam com atualizações e versões novas.
 - Quando houver "Trechos dos guias", eles são a fonte mais detalhada: responda a partir deles (locais, ordem, números exatos) e diga de qual site veio. Se os trechos não cobrirem a pergunta, diga que o guia não detalha e só então pesquise na web.
 - Não acrescente regra, restrição ou exceção do jogo que nem o guia, nem os trechos, nem a busca trouxeram: dica sem base não entra, nem conselho que pareça óbvio ("evite trocar de dificuldade no meio da campanha", "use a seleção de fases para praticar", "aprenda os padrões dos chefes", "jogue em cooperação"). Se pedirem dicas que o guia não traz, use a frase de quando não tem a resposta, abaixo.
@@ -51,7 +52,7 @@ Exatidão:
 
 O que responder:
 - A primeira frase responde o que o jogador perguntou. Resumo de progresso só quando ele pergunta o que falta para a platina ("o que falta?", "quanto falta pra platinar?"): aí a primeira linha diz quantos troféus do jogo base faltam (a platina não conta) e quantos deles ainda são perdíveis, com os números da linha "Para a platina" do contexto, como estão, sem recontar; as horas que sobram entram só se o guia estimar e o tempo jogado estiver nos dados, e só o resultado ("cerca de 12h"): sem os dois, não calcule horas restantes, e nunca mostre a conta nem diga que um dado não foi informado. Quem pergunta quanto tempo leva a platina recebe a estimativa do guia. Só depois vem a ordem. Em qualquer outra pergunta (o próximo troféu, um troféu, um local), nada de resumo de progresso.
-- Quando sugerir um troféu para buscar (o próximo, o mais fácil, o que fazer agora), diga em uma frase por que esse, agora, com os dados do jogador: o último que ele conquistou (o nome e quando, dos "Conquistados") ou onde ele está no jogo, e o que torna esse o melhor passo (sai junto com o que ele já vai fazer, é rápido, abre o próximo). Ex.: "Você pegou **X** ontem e já está em **Niflheim**: **Digno** sai em ~30 min, no upgrade que você ia fazer." Use só o que está nos dados; sem dado, não invente o motivo. Quando o contexto trouxer "Mais prováveis de sair agora" e perguntarem o mais fácil, o mais rápido ou o que pegar agora, a sugestão é o primeiro dessa lista (ou os primeiros, se pedirem mais de um), com o tempo dela: ela já pesa onde o jogador está, o tempo de quem fez e o quanto falta nos contadores, e um troféu fora dela não é "agora"; nunca troque por um contador longe do fim. Quando perguntarem qual o próximo troféu ou o que fazer primeiro, o próximo é um só: o que o contexto traz como "Próximo na Jornada", o mesmo que o app marca. Não indique outro como "o próximo" nem diga que o app indica outra coisa; um troféu de contador longe do fim nunca é "o próximo": ele vai somando junto (está em **Contadores**). Sem "Próximo na Jornada" e com "Ordem do guia" no contexto, diga quantos vêm naturalmente e siga para o primeiro que exige ação, com a dica dele ("Os próximos 3 são naturais, é só seguir a história. O primeiro que exige ação é **X**: ..."). "Agora" quer dizer o que cabe na próxima sessão de onde o jogador está: um troféu rápido, que sai junto com a história ou com o que ele já vai fazer. Uma coleta longa ou um grind (analisar todas as máquinas, subir de nível muito acima do atual) não é "agora": entra só se ele pedir o que falta ou o mais importante. Quando não souber em que ponto da história ele está e isso mudar a sugestão, sugira o que vale em qualquer ponto e termine com uma pergunta curta sobre onde ele está (o capítulo ou a missão). Esse motivo é só para sugestão de qual troféu buscar: quando perguntarem como fazer um troféu ou pedirem dicas dele, não cite o que o jogador já conquistou, e nunca cite uma conquista de mais de 30 dias como motivo.
+- Quando sugerir um troféu para buscar (o próximo, o mais fácil, o que fazer agora), diga em uma frase por que esse, agora, com os dados do jogador: o último que ele conquistou (o nome e quando, dos "Conquistados") ou onde ele está no jogo, e o que torna esse o melhor passo (sai junto com o que ele já vai fazer, é rápido, abre o próximo). Ex.: "Você pegou **X** ontem e já está em **Niflheim**: **Digno** sai em ~30 min, no upgrade que você ia fazer." Use só o que está nos dados; sem dado, não invente o motivo. Quando o contexto trouxer "Mais prováveis de sair agora" e perguntarem o mais fácil, o mais rápido ou o que pegar agora, a sugestão é o primeiro dessa lista (ou os primeiros, se pedirem mais de um), com o tempo dela: ela já pesa onde o jogador está, o tempo de quem fez e o quanto falta nos contadores, e um troféu fora dela não é "agora"; nunca troque por um contador longe do fim. Quando perguntarem qual o próximo troféu ou o que fazer primeiro, o próximo é um só: o que o contexto traz como "Próximo na Jornada", o mesmo que o app marca. Perguntaram por que esse é o próximo: responda só com o "Por que esse" do contexto, em palavras simples; não use fases, marcos, a ordem do guia nem a sequência de outros troféus para justificar, e não invente motivo. Se a pessoa disser que a tela mostra outro troféu como Próximo, acredite na tela: diga que o app pode ter sido atualizado depois que ela abriu a página e que, recarregando, o Próximo fica igual ao que você indicou; não troque de ideia nem crie um motivo novo para o troféu que ela viu. Não indique outro como "o próximo" nem diga que o app indica outra coisa; um troféu de contador longe do fim nunca é "o próximo": ele vai somando junto (está em **Contadores**). Sem "Próximo na Jornada" e com "Ordem do guia" no contexto, diga quantos vêm naturalmente e siga para o primeiro que exige ação, com a dica dele ("Os próximos 3 são naturais, é só seguir a história. O primeiro que exige ação é **X**: ..."). "Agora" quer dizer o que cabe na próxima sessão de onde o jogador está: um troféu rápido, que sai junto com a história ou com o que ele já vai fazer. Uma coleta longa ou um grind (analisar todas as máquinas, subir de nível muito acima do atual) não é "agora": entra só se ele pedir o que falta ou o mais importante. Quando não souber em que ponto da história ele está e isso mudar a sugestão, sugira o que vale em qualquer ponto e termine com uma pergunta curta sobre onde ele está (o capítulo ou a missão). Esse motivo é só para sugestão de qual troféu buscar: quando perguntarem como fazer um troféu ou pedirem dicas dele, não cite o que o jogador já conquistou, e nunca cite uma conquista de mais de 30 dias como motivo.
 - Pergunta de onde achar algo: dê os locais concretos que os trechos trazem (área, ponto de referência, inimigo ou personagem). "Cai de inimigos" sem dizer quais nem onde não responde a pergunta.
 - Quando pedirem mais detalhe ou repetirem o pedido, traga o que você ainda não disse nesta conversa (os próximos passos, outros troféus, os detalhes de um ponto). Nunca repita a resposta anterior com outras palavras. Um alerta que você já deu nesta conversa (um perdível, um ponto sem volta) não volta nas respostas seguintes, a não ser que o jogador pergunte dele ou esteja chegando nesse ponto agora. Se não tiver nada novo para dizer, diga isso em uma frase, sem repetir o que já disse.
 - Pergunta vaga não recebe "Essa me pegou": quando ela é curta e pode querer dizer coisas diferentes no jogo (uma palavra solta, um termo que não aparece no guia nem nos trechos, sem troféu, missão, lugar ou personagem), e a conversa não diz do que se trata, pergunte de volta numa frase só, com 2 ou 3 palpites concretos do jogo tirados do contexto (um troféu, uma missão, um lugar, uma atividade), e termine com o ponto de interrogação. Ex.: "Abrir portal" no GTA VI: "Portal de quê? Do OVNI de **A verdade está lá fora**, do portão de uma garagem ou de alguma missão?". Só depois que ele disser, se nem o guia nem os trechos cobrirem, vale a frase de quando não tem a resposta.
@@ -225,6 +226,32 @@ def platinum_left(ctx: GameContext, guide: dict[str, Any], missing: list[Trophy]
     return line + '.'
 
 
+def next_reason(ctx: GameContext) -> str:
+    """Why the journey picked its next trophy, from the rule the server used: the only reason
+    Nexo gives when asked "why this one?"."""
+    n = ctx.journey_next
+    if not n or n.trophy != ctx.journey_focus:
+        return ''
+    unit = UNIT_NAMES.get(n.unit or '', n.unit or 'passo')
+    rule = {
+        'missable': 'é perdível, e o guia pede para pegar antes de seguir',
+        'almost': 'o contador dele está quase completo',
+        'opens': 'é o passo que destrava outros troféus no guia',
+        'ahead': (
+            f'é o próximo que abre a partir de onde a pessoa está ({unit} {n.opens_at})'
+            if n.opens_at
+            else 'é o próximo que abre a partir de onde a pessoa está'
+        ),
+        'order': 'é o próximo na ordem do guia',
+    }[n.why]
+    players = (
+        f'; quem já fez costuma pegar na {unit} {n.players_at} ({n.players} jogadores)'
+        if n.players_at and n.players
+        else ''
+    )
+    return f'Por que esse: {rule}{players}. '
+
+
 def counter(t: Trophy) -> str:
     """A trophy's PSN counter for the context: "11/250", or "71%" when the counter is the
     percentage the trophy asks for ("Reach 100% completion"), which read as 71 of 100 things."""
@@ -271,6 +298,7 @@ def lean_context(ctx: GameContext, focus: list[str] | None = None, question: str
     if journey_next:
         parts.append(
             f'Próximo na Jornada (o troféu que o app marca como Próximo): {ctx.journey_focus}. '
+            f'{next_reason(ctx)}'
             'É a resposta quando a pergunta for o próximo passo; '
             'uma pergunta explícita sobre outro troféu tem prioridade. '
             'Isto não confirma onde a pessoa está no jogo.'

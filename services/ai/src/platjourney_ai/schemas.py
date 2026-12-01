@@ -120,6 +120,18 @@ class PlanJourney(Wire):
     reach: list[TrophyReach] = []
 
 
+class JourneyNext(Wire):
+    """Why the journey picked its next trophy (`todaysFocus` on the server): the rule, where it
+    opens in the story and where the app's players usually got it."""
+
+    trophy: str = Field(max_length=200)
+    why: Literal['missable', 'almost', 'opens', 'ahead', 'order']
+    unit: str | None = None
+    opens_at: int | None = None
+    players_at: int | None = None
+    players: int | None = None
+
+
 class GameContext(Wire):
     """The game a player is on: PSN progress, the trophy list and the researched guide."""
 
@@ -130,6 +142,8 @@ class GameContext(Wire):
     groups: TitleGroups | None = None
     # The same pending target used by the journey and proactive notices, not a location.
     journey_focus: str | None = None
+    # Why that trophy, so a "why this one?" is answered from the rule, not guessed.
+    journey_next: JourneyNext | None = None
     # Hours played so far, from PSN (may lag a session behind).
     hours_played: float | None = None
     # Account preference: count DLC trophies in the progress shown.

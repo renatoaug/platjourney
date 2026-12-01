@@ -1337,3 +1337,37 @@ def test_every_answer_is_friendly_and_a_refusal_ends_with_an_offer() -> None:
     assert 'Tom: sempre amigável e acolhedor, em qualquer resposta' in nexo.SYSTEM
     assert 'nunca uma ordem ("volta pro <jogo>")' in nexo.SYSTEM
     assert 'por enquanto, ele acompanha só troféus de PlayStation' in nexo.SYSTEM
+
+
+def test_the_journey_next_comes_with_the_rule_that_picked_it() -> None:
+    ctx = context(
+        journeyFocus='Sobrevivente',
+        journeyNext={
+            'trophy': 'Sobrevivente',
+            'why': 'ahead',
+            'unit': 'mission',
+            'opensAt': 23,
+            'playersAt': 40,
+            'players': 5,
+        },
+    )
+    text = nexo.lean_context(ctx)
+    assert (
+        'Por que esse: é o próximo que abre a partir de onde a pessoa está (missão 23); '
+        'quem já fez costuma pegar na missão 40 (5 jogadores).'
+    ) in text
+    # A reason for another trophy (an old one) is left out.
+    other = context(journeyFocus='Sobrevivente', journeyNext={'trophy': 'Outro', 'why': 'order'})
+    assert 'Por que esse' not in nexo.lean_context(other)
+    missable = context(
+        journeyFocus='Sobrevivente', journeyNext={'trophy': 'Sobrevivente', 'why': 'missable'}
+    )
+    assert 'Por que esse: é perdível' in nexo.lean_context(missable)
+
+
+def test_nexo_never_guesses_where_the_player_is_and_believes_the_screen() -> None:
+    assert 'nunca diga que ela zerou a história' in nexo.SYSTEM
+    assert 'responda só com o "Por que esse" do contexto' in nexo.SYSTEM
+    assert 'Se a pessoa disser que a tela mostra outro troféu como Próximo, acredite na tela' in (
+        nexo.SYSTEM
+    )

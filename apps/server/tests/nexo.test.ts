@@ -28,6 +28,7 @@ const context = {
   groups: null,
   hoursPlayed: null,
   journeyFocus: null,
+  journeyNext: null,
   includeDlcProgress: false,
   owned: true,
   locale: 'pt-BR',
