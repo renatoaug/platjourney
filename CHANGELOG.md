@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.121.3](https://github.com/renatoaug/platjourney/compare/v0.121.2...v0.121.3) (2026-12-01)
+
+### Bug Fixes
+
+* **web:** a stretch's stop reads when it falls, not its whole range ([#283](https://github.com/renatoaug/platjourney/issues/283)) ([b49719e](https://github.com/renatoaug/platjourney/commit/b49719e5f94194bb97be826964299e5d4490e08c))
+
 ## [0.121.2](https://github.com/renatoaug/platjourney/compare/v0.121.1...v0.121.2) (2026-12-01)
 
 ### Bug Fixes
