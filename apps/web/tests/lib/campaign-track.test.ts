@@ -292,5 +292,12 @@ describe('the road', () => {
         (s) => s.trophy.name === 'Tudo reservado',
       ),
     ).toMatchObject({ around: 66, chapter: 1 })
+    // A stretch (mission 48 to after the story) too: the stop reads where players got it.
+    const laundry = game([trophy(1, { name: 'Lavou' })], {
+      trophyKinds: [{ trophy: 'Lavou', kind: 'grind' }],
+      trophyPlaces: [{ trophy: 'Lavou', from: 48, to: 92 }],
+      trophySteps: [{ trophy: 'Lavou', step: 80, players: 4 }],
+    })
+    expect(roadLayout(laundry, campaignTrack(laundry)).stops[0]).toMatchObject({ around: 80 })
   })
 })
