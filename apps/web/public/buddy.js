@@ -3,7 +3,7 @@
 // account loads. A plain script; anything unexpected leaves Nexo.
 try {
   const buddy = JSON.parse(localStorage.getItem('platjourney:buddy') || 'null')?.buddy
-  if (typeof buddy === 'string' && /^[a-z]+$/.test(buddy) && buddy !== 'nexo') {
+  if (typeof buddy === 'string' && /^[a-z]+$/.test(buddy)) {
     const img = document.querySelector('.boot-screen .boot-nexo')
     if (img) img.src = `/buddies/${buddy}/base.webp`
   }

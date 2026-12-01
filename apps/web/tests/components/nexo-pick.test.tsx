@@ -39,8 +39,8 @@ test("an assistant's pick is the latest one under its name and logo, without a f
     '/claude.svg',
   )
   // Asking is still Nexo's.
-  expect(document.querySelector('.nexo-pick-top > img')?.getAttribute('src')).toBe(
-    '/nexo-avatar.svg',
+  expect(document.querySelector('.nexo-pick-top > img')?.getAttribute('src')).toStartWith(
+    '/buddies/nexo/',
   )
   expect(screen.queryByText('Por onde começar')).toBeNull()
   // Nexo's earlier picks keep where it looked.

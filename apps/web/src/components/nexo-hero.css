@@ -11,7 +11,6 @@
     display: block;
     width: 64px;
     height: 64px;
-    animation: nexo-float 6s ease-in-out infinite;
   }
 
   .nexo-keys span {
@@ -71,7 +70,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .nexo-hero > .nexo-avatar,
     .nexo-keys span {
       animation: none;
     }
@@ -105,7 +103,6 @@
     left: 53px;
     width: 126px;
     height: 126px;
-    animation: nexo-think 5s ease-in-out infinite;
   }
 
   .nexo-hero.working .nexo-keys {
@@ -205,12 +202,6 @@
     filter: blur(3px);
   }
 
-  @keyframes nexo-think {
-    50% {
-      transform: translateY(-6px) rotate(3deg);
-    }
-  }
-
   @keyframes nexo-document {
     50% {
       translate: 0 -7px;
@@ -226,7 +217,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .nexo-hero.working > .nexo-avatar,
     .nexo-document,
     .nexo-document i {
       animation: none;

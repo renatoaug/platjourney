@@ -6,18 +6,17 @@ import './nexo-hero.css'
 export function NexoHero({
   working = false,
   reaction = 0,
-  blink = false,
 }: {
   working?: boolean
   reaction?: number
-  blink?: boolean
 }) {
   return (
     <span
+      key={reaction}
       className={`nexo-hero${working ? ' working' : ''}${reaction > 0 ? ' received' : ''}`}
       aria-hidden="true"
     >
-      <BuddyAvatar key={reaction} className="nexo-avatar" blink={blink} />
+      <BuddyAvatar className="nexo-avatar" />
       {working && (
         <span className="nexo-processing">
           <span className="nexo-orbit" />

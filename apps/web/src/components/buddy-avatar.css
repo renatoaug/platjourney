@@ -1,4 +1,14 @@
 @layer screens {
+  /* Shared mascot slot; screens can size it without importing the chat's styles. */
+  .nexo-avatar {
+    display: block;
+    width: 44px;
+    height: 44px;
+    aspect-ratio: 1;
+    flex: 0 0 auto;
+    object-fit: contain;
+  }
+
   /* Under :where(), so a screen's own animation of the same picture still wins. */
   :where(.buddy-avatar) {
     object-fit: contain;

@@ -1,6 +1,6 @@
 /** The buddies a player can pick in Settings to walk the road to the platinum with: Nexo (the
  * default) or one of the living gamer objects. An account that never picked one stores nothing.
- * Each object has five drawings of the same body (rest, blink, a side look and two gestures of its
+ * Each buddy has five drawings of the same body (rest, blink, a side look and two gestures of its
  * own) in the web app's `public/buddies/<id>/`; this is only the list and the gestures, shared by
  * the server (to accept a choice) and the web app (to offer and animate it). */
 export const BUDDIES = [
@@ -30,8 +30,9 @@ export const isBuddy = (value: unknown): value is Buddy =>
 /** How the body moves while a gesture's face shows. */
 export type BuddyMotion = 'shake' | 'hop' | 'stretch' | 'tilt' | 'wobble' | 'flicker' | 'bounce'
 
-/** Each object's two gestures, in the order they play, and how its body moves with each. */
-export const BUDDY_GESTURES: Record<Exclude<Buddy, 'nexo'>, [BuddyMotion, BuddyMotion]> = {
+/** Each buddy's two gestures, in the order they play, and how its body moves with each. */
+export const BUDDY_GESTURES: Record<Buddy, [BuddyMotion, BuddyMotion]> = {
+  nexo: ['wobble', 'hop'], // A friendly wave, then a cheer with the trophy antenna glowing.
   controller: ['bounce', 'shake'],
   cartridge: ['stretch', 'tilt'],
   trophy: ['tilt', 'hop'],
