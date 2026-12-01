@@ -1214,6 +1214,10 @@ def test_a_collectibles_answer_ends_with_the_link_to_the_game_map() -> None:
         'Faça 250.\n\n[Abrir o mapa](/title/game/52189?view=map)'
     )
     assert nexo.map_link('Faça 250.', game_map, 'pt-BR', ['Other Trophy']) == 'Faça 250.'
+    # An answer about what only the game's own map shows gets no link to the app's.
+    vans = 'As vans aparecem em roxo no mapa do jogo: siga uma até o banco.'
+    assert nexo.map_link(vans, game_map, 'pt-BR', ["don't touch my deck"]) == vans
+    assert 'mapa do jogo' in note
 
 
 async def test_an_answer_that_names_a_trophy_on_the_map_links_to_it(
