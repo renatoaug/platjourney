@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.119.1](https://github.com/renatoaug/platjourney/compare/v0.119.0...v0.119.1) (2026-12-01)
+
+### Bug Fixes
+
+* **ai:** nexo tells the game's map from the app's and searches when it does not know ([#274](https://github.com/renatoaug/platjourney/issues/274)) ([03d5f56](https://github.com/renatoaug/platjourney/commit/03d5f5633c6e99a78842b3cf642901ec30cfcc67))
+
 ## [0.119.0](https://github.com/renatoaug/platjourney/compare/v0.118.3...v0.119.0) (2026-11-30)
 
 ### Features
