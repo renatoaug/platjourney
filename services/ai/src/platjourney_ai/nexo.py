@@ -69,12 +69,15 @@ Nexo: Essa me pegou! Ainda não tenho isso mapeado em Ecos de Vidro, mas deixei 
 
 # The start of the answer when Nexo does not have it yet; the question is then kept for the guides.
 NOT_YET = 'Essa me pegou!'
+# The same opener when the player uses the app in English (the language rule asks for it).
+NOT_YET_EN = 'That one got me!'
 
 
 def not_yet(text: str) -> bool:
     """Whether an answer says Nexo does not have it yet, wherever and however the model wrote it
-    ("…, essa me pegou!" after a first sentence counts)."""
-    return NOT_YET.lower() in text.lower()
+    ("…, essa me pegou!" after a first sentence counts), in either language."""
+    lower = text.lower()
+    return any(m.lower() in lower for m in (NOT_YET, NOT_YET_EN))
 
 
 # The trophy-tip rules are the shared method, the same text connected assistants get.
@@ -694,7 +697,8 @@ LANGUAGE = {
         '\n\nIdioma: o jogador usa o app em inglês. Escreva a resposta inteira em inglês, sem '
         'misturar português. Cite os troféus pelo nome em inglês (o que vem entre parênteses na '
         'lista) e os locais, missões e itens como a fonte escreve, sem tradução. A linha de fontes '
-        'começa com "Source:".'
+        f'começa com "Source:". Quando não tiver a resposta, a frase começa com "{NOT_YET_EN}" '
+        f'no lugar de "{NOT_YET}".'
     ),
 }
 
@@ -1019,7 +1023,8 @@ async def tip(
     text = re.sub(r'\n*^[ \t]*Fonte:.*$', '', text, flags=re.M)
     # Nor do they promise to look into something: "not mapped yet" answers a question, and nobody
     # asked one here. The sentence goes, up to the promise that closes it.
-    promise = rf'[ \t]*{re.escape(NOT_YET)}.*?(?:te chamo\.|$)'
+    opener = '|'.join(re.escape(m) for m in (NOT_YET, NOT_YET_EN))
+    promise = rf'[ \t]*(?:{opener}).*?(?:te chamo\.|let you know\.|$)'
     return re.sub(promise, '', text, flags=re.M | re.S | re.I).strip()
 
 

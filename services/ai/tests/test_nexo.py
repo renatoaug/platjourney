@@ -455,6 +455,8 @@ def test_only_a_short_question_back_counts_as_asking_what_they_meant() -> None:
     assert nexo.asks_back('Portal de quê? Do OVNI ou de uma garagem?')
     assert not nexo.asks_back('O OVNI aparece às 2h em Kelly County.')
     assert not nexo.asks_back(f'{nexo.NOT_YET} Ainda não tenho isso mapeado. Quer outra dica?')
+    assert not nexo.asks_back(f"{nexo.NOT_YET_EN} I haven't mapped that yet. Want another tip?")
+    assert nexo.NOT_YET_EN in nexo.LANGUAGE['en']
     assert not nexo.asks_back('É assim: ' + 'passo. ' * 60 + 'Ficou claro?')
     assert not nexo.asks_back('')
 
@@ -1066,6 +1068,8 @@ async def test_an_answer_that_does_not_have_it_yet_keeps_the_question(
         f'{nexo.NOT_YET} Ainda não tenho isso mapeado em Days Gone.',
         # Written after a first sentence, in lower case, it is still not knowing.
         'O aviso só limita uma van ativa. Se ele não oferece outra, essa me pegou! Deixei anotado.',
+        # In English, the opener the language rule asks for.
+        'That only limits one active van. If he offers no other, that one got me! I noted it.',
     ],
 )
 async def test_passages_that_do_not_cover_it_search_the_web_before_saying_so(
