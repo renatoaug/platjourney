@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.119.2](https://github.com/renatoaug/platjourney/compare/v0.119.1...v0.119.2) (2026-12-01)
+
+### Bug Fixes
+
+* **ai:** nexo's not-yet answer in english also searches the web ([#275](https://github.com/renatoaug/platjourney/issues/275)) ([3b38506](https://github.com/renatoaug/platjourney/commit/3b38506e7aada140e5435b50ee0250a633b864a1))
+
 ## [0.119.1](https://github.com/renatoaug/platjourney/compare/v0.119.0...v0.119.1) (2026-12-01)
 
 ### Bug Fixes
