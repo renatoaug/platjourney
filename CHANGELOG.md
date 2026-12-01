@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.120.1](https://github.com/renatoaug/platjourney/compare/v0.120.0...v0.120.1) (2026-12-01)
+
+### Bug Fixes
+
+* **ai:** nexo knows the app's screens and points at one next trophy ([#277](https://github.com/renatoaug/platjourney/issues/277)) ([559b329](https://github.com/renatoaug/platjourney/commit/559b3295d1871ca0e0c52035486422a5b3cc2c10))
+
 ## [0.120.0](https://github.com/renatoaug/platjourney/compare/v0.119.2...v0.120.0) (2026-12-01)
 
 ### Features
