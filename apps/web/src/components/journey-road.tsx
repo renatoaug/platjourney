@@ -14,7 +14,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { defineMessages, Language, useMessages } from '../i18n/i18n'
+import { defineMessages, Language, type Translator, useMessages } from '../i18n/i18n'
 import { campaignStep } from '../lib/campaign-text'
 import { type CampaignTrack, trophyKey } from '../lib/campaign-track'
 import { fmtMinutes, number } from '../lib/format'
@@ -64,6 +64,8 @@ const messages = defineMessages({
     afterStory: 'depois da história',
     afterMission: 'depois da {step}',
     afterStep: 'depois do {step}',
+    aroundMission: 'por volta da {step}',
+    aroundStep: 'por volta do {step}',
     closes: 'Fim do cap. {n}',
     closesFinale: 'Fim da história',
     sessionBar: {
@@ -99,6 +101,8 @@ const messages = defineMessages({
     afterStory: 'after the story',
     afterMission: 'after {step}',
     afterStep: 'after {step}',
+    aroundMission: 'around {step}',
+    aroundStep: 'around {step}',
     closes: 'End of ch. {n}',
     closesFinale: 'End of the story',
     sessionBar: {
@@ -188,6 +192,22 @@ function StopFlag({ next, closes }: { next: boolean; closes?: number }) {
 }
 
 /** Under a stop ahead: where it opens, whether it can be lost, its time in today's session. */
+/** Where a stop sits in the story: where players usually got it when they set its place, after the
+ * step that ends a chapter, or the step it opens at. */
+function whereLabel(
+  t: Translator<typeof messages>,
+  stop: Stop,
+  unit: NonNullable<CampaignTrack['unit']>,
+) {
+  const mission = unit === 'mission'
+  if (stop.around !== undefined)
+    return t(mission ? 'aroundMission' : 'aroundStep', {
+      step: campaignStep(unit, number(stop.around)),
+    })
+  const step = campaignStep(unit, number(stop.from ?? 0))
+  return stop.after ? t(mission ? 'afterMission' : 'afterStep', { step }) : step
+}
+
 function StopTags({
   stop,
   unit,
@@ -204,11 +224,7 @@ function StopTags({
     <span className="road-tags">
       {stop.from !== undefined && unit && (
         <small className="road-where">
-          {stop.after
-            ? t(unit === 'mission' ? 'afterMission' : 'afterStep', {
-                step: campaignStep(unit, number(stop.from)),
-              })
-            : campaignStep(unit, number(stop.from))}
+          {whereLabel(t, stop, unit)}
           {stop.to !== undefined &&
             stop.to !== stop.from &&
             ` → ${total !== undefined && stop.to > total ? t('afterStory') : number(stop.to)}`}

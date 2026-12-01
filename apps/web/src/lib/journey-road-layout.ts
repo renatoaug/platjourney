@@ -2,7 +2,7 @@
  * the player already earned sits behind them, small, by date; then the player; then every trophy
  * still to get, the suggested one first and then in the order the journey recommends. Every stop is numbered along the whole journey. Earning one takes
  * it off the road ahead, so the rest moves up. The platinum closes the road. */
-import { trophyWhen } from '../../../../shared/journey/places'
+import { trophyWhen, usualStep } from '../../../../shared/journey/places'
 import type { CampaignTrack } from './campaign-track'
 import { trophyKey } from './campaign-track'
 import { personalRoadmap, trophyAdvice, trophyKind, trophyRoadmap } from './trophy-roadmap'
@@ -30,6 +30,8 @@ export interface RoadStop {
   chapter?: number
   /** The guide warns it can be lost. */
   missable: boolean
+  /** Where the app's players usually got it, when that (not where it opens) sets its place. */
+  around?: number
   /** It opens only once the step it names is over (the step that ends a chapter): "after it". */
   after?: boolean
   /** Still to get, and it closes a chapter of the story: the chapter's number (or 0 for the finale). */
@@ -64,6 +66,32 @@ function bandsOf(stops: RoadStop[]) {
   return bands
 }
 
+/** The chapter a stop belongs to. The guide names the step after which a trophy opens: one placed
+ * on the step that ends a chapter, other than the story trophy that ends it, opens in the next
+ * chapter (`after`). Placed where players got it, it belongs to the chapter of that step. */
+function stopChapter(
+  track: CampaignTrack | undefined,
+  from?: number,
+  story = false,
+  around?: number,
+) {
+  const found = chapterAt(track, from)
+  const ends = found !== undefined ? track?.chapters[found] : undefined
+  if (around !== undefined) return { chapter: chapterAt(track, around), after: false, ends }
+  const after = !story && found !== undefined && ends?.to === from && !!track?.chapters[found + 1]
+  return { chapter: after && found !== undefined ? found + 1 : found, after, ends }
+}
+
+/** Where players usually got a hunt the road places by them (ADR-016), when that is past where it
+ * opens: the stop says so instead of the opening step. */
+function aroundStep(trophy: Trophy, game: CurrentGame, from?: number, to?: number) {
+  if (from === undefined || to !== undefined) return undefined
+  if (trophyKind(trophy, game.guide) !== 'hunt' || trophyAdvice(trophy, game.guide).warning)
+    return undefined
+  const usual = usualStep(trophy, game.guide)?.step
+  return usual !== undefined && usual > from ? usual : undefined
+}
+
 export function roadLayout(game: CurrentGame, track?: CampaignTrack) {
   // The same order as the journey everywhere else: the guide's route, adjusted to the player
   // (personalRoadmap). Nothing is reordered on top of it here.
@@ -86,13 +114,9 @@ export function roadLayout(game: CurrentGame, track?: CampaignTrack) {
     const when = trophyWhen(trophy, game.trophies, game.guide)
     const from = when?.from
     const to = when?.to
-    const found = chapterAt(track, from)
-    const ends = found !== undefined ? track?.chapters[found] : undefined
     const story = trophyKind(trophy, game.guide) === 'natural'
-    // The guide names the step after which a trophy opens: one placed on the step that ends a
-    // chapter, other than the story trophy that ends it, opens in the next chapter.
-    const after = !story && found !== undefined && ends?.to === from && !!track?.chapters[found + 1]
-    const chapter = after && found !== undefined ? found + 1 : found
+    const around = aroundStep(trophy, game, from, to)
+    const { chapter, after, ends } = stopChapter(track, from, story, around)
     // Only ahead: one already earned has no chapter left to close.
     const closes =
       !trophy.earned && ends && ends.to === from && story ? (ends.number ?? 0) : undefined
@@ -101,6 +125,7 @@ export function roadLayout(game: CurrentGame, track?: CampaignTrack) {
       to,
       chapter,
       after: after || undefined,
+      around,
       closes,
       missable: !trophy.earned && !!trophyAdvice(trophy, game.guide).warning,
     }
