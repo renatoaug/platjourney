@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.121.6](https://github.com/renatoaug/platjourney/compare/v0.121.5...v0.121.6) (2026-12-02)
+
+### Bug Fixes
+
+* nexo searches for detail it lacks and keeps every fact; chapter edge shows in Safari ([#286](https://github.com/renatoaug/platjourney/issues/286)) ([2a25dd0](https://github.com/renatoaug/platjourney/commit/2a25dd04b61f800497859639bcfabf3915f09d4f))
+
 ## [0.121.5](https://github.com/renatoaug/platjourney/compare/v0.121.4...v0.121.5) (2026-12-02)
 
 ### Bug Fixes
