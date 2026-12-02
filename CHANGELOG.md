@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.121.4](https://github.com/renatoaug/platjourney/compare/v0.121.3...v0.121.4) (2026-12-02)
+
+### Bug Fixes
+
+* **ai:** the map link says what it opens, and the chapter line shows on phones ([#284](https://github.com/renatoaug/platjourney/issues/284)) ([a32990d](https://github.com/renatoaug/platjourney/commit/a32990dfa2c6a0b80d7986d05a638c06147ab22a))
+
 ## [0.121.3](https://github.com/renatoaug/platjourney/compare/v0.121.2...v0.121.3) (2026-12-01)
 
 ### Bug Fixes
