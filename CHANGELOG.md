@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.122.1](https://github.com/renatoaug/platjourney/compare/v0.122.0...v0.122.1) (2026-12-02)
+
+### Bug Fixes
+
+* **ai:** nexo lists one item per line with how many of each, and a glued source line still links ([#288](https://github.com/renatoaug/platjourney/issues/288)) ([70bd2bc](https://github.com/renatoaug/platjourney/commit/70bd2bc39428155106434de3a5dc0218f99ddb3a))
+
 ## [0.122.0](https://github.com/renatoaug/platjourney/compare/v0.121.6...v0.122.0) (2026-12-02)
 
 ### Features
