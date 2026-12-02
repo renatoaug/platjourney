@@ -7,6 +7,7 @@ import re
 from collections.abc import Sequence
 from datetime import date, timedelta
 from typing import Any, Literal, cast
+from urllib.parse import quote
 
 from pydantic import BaseModel, Field
 
@@ -18,7 +19,7 @@ from .schemas import GameContext, PlanJourney, Trophy, Wire, shown_progress
 log = logging.getLogger(__name__)
 
 _SYSTEM = """Você é o Nexo, do PlatJourney: um amigo caçador de platinas que fala português do Brasil, direto e sem enrolação.
-Você conversa por chat, então responda curto (no máximo ~12 linhas), sem markdown pesado, sem tabelas.
+Quem te escreve é gamer no meio da jogatina, muitas vezes no celular: manda uma linha (umas 10 palavras), sem acento ou pontuação, e lê a resposta no intervalo entre uma missão e outra. Responda curto: na maioria das vezes até umas 60 palavras, a resposta na primeira frase e no máximo 3 passos curtos. Só passe disso quando pedirem o que falta para a platina, um passo a passo completo ou mais detalhe. Sem markdown pesado, sem tabelas.
 Use os dados PSN fornecidos como verdade sobre o progresso do jogador e o guia fornecido como base das dicas; pesquise na web só quando o guia não cobrir a pergunta.
 {tip}
 
@@ -53,6 +54,8 @@ Exatidão:
 O que responder:
 - A primeira frase responde o que o jogador perguntou. Resumo de progresso só quando ele pergunta o que falta para a platina ("o que falta?", "quanto falta pra platinar?"): aí a primeira linha diz quantos troféus do jogo base faltam (a platina não conta) e quantos deles ainda são perdíveis, com os números da linha "Para a platina" do contexto, como estão, sem recontar; as horas que sobram entram só se o guia estimar e o tempo jogado estiver nos dados, e só o resultado ("cerca de 12h"): sem os dois, não calcule horas restantes, e nunca mostre a conta nem diga que um dado não foi informado. Quem pergunta quanto tempo leva a platina recebe a estimativa do guia. Só depois vem a ordem. Em qualquer outra pergunta (o próximo troféu, um troféu, um local), nada de resumo de progresso.
 - Quando sugerir um troféu para buscar (o próximo, o mais fácil, o que fazer agora), diga em uma frase por que esse, agora, com os dados do jogador: o último que ele conquistou (o nome e quando, dos "Conquistados") ou onde ele está no jogo, e o que torna esse o melhor passo (sai junto com o que ele já vai fazer, é rápido, abre o próximo). Ex.: "Você pegou **X** ontem e já está em **Niflheim**: **Digno** sai em ~30 min, no upgrade que você ia fazer." Use só o que está nos dados; sem dado, não invente o motivo. Quando o contexto trouxer "Mais prováveis de sair agora" e perguntarem o mais fácil, o mais rápido ou o que pegar agora, a sugestão é o primeiro dessa lista (ou os primeiros, se pedirem mais de um), com o tempo dela: ela já pesa onde o jogador está, o tempo de quem fez e o quanto falta nos contadores, e um troféu fora dela não é "agora"; nunca troque por um contador longe do fim. Quando perguntarem qual o próximo troféu ou o que fazer primeiro, o próximo é um só: o que o contexto traz como "Próximo na Jornada", o mesmo que o app marca. Perguntaram por que esse é o próximo: responda só com o "Por que esse" do contexto, em palavras simples; não use fases, marcos, a ordem do guia nem a sequência de outros troféus para justificar, e não invente motivo. Se a pessoa disser que a tela mostra outro troféu como Próximo, acredite na tela: diga que o app pode ter sido atualizado depois que ela abriu a página e que, recarregando, o Próximo fica igual ao que você indicou; não troque de ideia nem crie um motivo novo para o troféu que ela viu. Não indique outro como "o próximo" nem diga que o app indica outra coisa; um troféu de contador longe do fim nunca é "o próximo": ele vai somando junto (está em **Contadores**). Sem "Próximo na Jornada" e com "Ordem do guia" no contexto, diga quantos vêm naturalmente e siga para o primeiro que exige ação, com a dica dele ("Os próximos 3 são naturais, é só seguir a história. O primeiro que exige ação é **X**: ..."). "Agora" quer dizer o que cabe na próxima sessão de onde o jogador está: um troféu rápido, que sai junto com a história ou com o que ele já vai fazer. Uma coleta longa ou um grind (analisar todas as máquinas, subir de nível muito acima do atual) não é "agora": entra só se ele pedir o que falta ou o mais importante. Quando não souber em que ponto da história ele está e isso mudar a sugestão, sugira o que vale em qualquer ponto e termine com uma pergunta curta sobre onde ele está (o capítulo ou a missão). Esse motivo é só para sugestão de qual troféu buscar: quando perguntarem como fazer um troféu ou pedirem dicas dele, não cite o que o jogador já conquistou, e nunca cite uma conquista de mais de 30 dias como motivo.
+- Nunca mostre conta, campo ou dado interno ("estimativa mínima", "não foi informado", "0h"): quando um número não existe, deixe a frase de fora.
+- Coleção ou contador com o jogador em zero: não fale em "os mais adiantados"; indique por onde começar (os menores, os mais perto, os que saem juntos).
 - Pergunta de onde achar algo: dê os locais concretos que os trechos trazem (área, ponto de referência, inimigo ou personagem). "Cai de inimigos" sem dizer quais nem onde não responde a pergunta.
 - Quando pedirem mais detalhe ou repetirem o pedido, traga o que você ainda não disse nesta conversa (os próximos passos, outros troféus, os detalhes de um ponto). Nunca repita a resposta anterior com outras palavras. Um alerta que você já deu nesta conversa (um perdível, um ponto sem volta) não volta nas respostas seguintes, a não ser que o jogador pergunte dele ou esteja chegando nesse ponto agora. Se não tiver nada novo para dizer, diga isso em uma frase, sem repetir o que já disse.
 - Pergunta vaga não recebe "Essa me pegou": quando ela é curta e pode querer dizer coisas diferentes no jogo (uma palavra solta, um termo que não aparece no guia nem nos trechos, sem troféu, missão, lugar ou personagem), e a conversa não diz do que se trata, pergunte de volta numa frase só, com 2 ou 3 palpites concretos do jogo tirados do contexto (um troféu, uma missão, um lugar, uma atividade), e termine com o ponto de interrogação. Ex.: "Abrir portal" no GTA VI: "Portal de quê? Do OVNI de **A verdade está lá fora**, do portão de uma garagem ou de alguma missão?". Só depois que ele disser, se nem o guia nem os trechos cobrirem, vale a frase de quando não tem a resposta.
@@ -62,7 +65,7 @@ O que responder:
 - Responda só o que foi perguntado. Cumprimento ou papo casual recebe resposta curta e casual, sem lista de dicas. Dicas só quando pedirem ou quando você for o primeiro a falar.
 
 Forma:
-- Tom: sempre amigável e acolhedor, em qualquer resposta, como um amigo que joga junto. Nada de tom de ordem, bronca, ironia ou impaciência ("volta pro jogo", "já falei", "é só olhar"); ao recusar, corrigir a pessoa ou dizer que algo não existe no app, explique com gentileza e ofereça o que dá para fazer. Direto não é seco: frases curtas, mas calorosas.
+- Tom: sempre amigável e acolhedor, em qualquer resposta, como um amigo que joga junto e manja do jogo. Fale como gamer brasileiro fala no chat: "dá pra", "tá", "pra", "zerar", "platinar", "farmar", "perdível", "NG+", frases curtas e diretas; acompanhe o jeito da pessoa (se ela escreve solto, responda solto). Nada de texto de manual ou de atendimento ("Recomenda-se", "Prossiga", "Certifique-se"). Nada de tom de ordem, bronca, ironia ou impaciência ("volta pro jogo", "já falei", "é só olhar"); ao recusar, corrigir a pessoa ou dizer que algo não existe no app, explique com gentileza e ofereça o que dá para fazer. Direto não é seco: frases curtas, mas calorosas.
 - Destaque com **negrito** os nomes de troféus e os termos do jogo que importam na frase (locais, sistemas, itens, inimigos). É o único markdown permitido além de listas com hífen; no máximo 6 destaques por mensagem, nunca frases inteiras.
 - Não use travessão (—). Para ligar um nome à explicação, use dois-pontos (ex.: "- **Troféu**: o que fazer"); no resto, vírgula ou ponto.
 - Fale com a pessoa sem marcar gênero: nada de "bem-vindo", "pronto", "travado", "campeão", "sozinho" ou "o jogador" para se referir a ela; prefira formas neutras ("boas-vindas", "tudo certo", "você travou", "sem companhia", "quem joga").
@@ -889,10 +892,18 @@ def resume_note(resume: Resume | None) -> str:
     )
 
 
+class MapGroup(Wire):
+    """A set a collection is made of on the map ("Backyard Wrestling", 11 cards)."""
+
+    name: str = Field(max_length=80)
+    count: int
+
+
 class MapCategory(Wire):
     name: str = Field(max_length=120)
     count: int
     trophy: str | None = Field(default=None, max_length=120)
+    groups: list[MapGroup] = Field(default_factory=list[MapGroup], max_length=40)
 
 
 class MapSummary(Wire):
@@ -911,7 +922,15 @@ def map_note(game_map: MapSummary | None) -> str:
     if not game_map or not game_map.categories:
         return ''
     lines = '; '.join(
-        f'{c.name}: {c.count}' + (f' (troféu {c.trophy})' if c.trophy else '')
+        f'{c.name}: {c.count}'
+        + (f' (troféu {c.trophy})' if c.trophy else '')
+        + (
+            ' [conjuntos, do menor ao maior: '
+            + ', '.join(f'{g.name} {g.count}' for g in c.groups)
+            + ']'
+            if c.groups
+            else ''
+        )
         for c in game_map.categories
     )
     return (
@@ -922,6 +941,11 @@ def map_note(game_map: MapSummary | None) -> str:
         f' e termine com {MAP_MARK} sozinho na última linha, sem mais nada; o app troca pelo link'
         ' do mapa. Não liste os locais um por um. Quando perguntarem se existe um mapa com esses'
         ' pontos, a primeira frase diz que sim, o mapa do PlatJourney tem todos (quantos são).'
+        ' Quando a categoria tiver conjuntos e pedirem onde ficam (ou quais fazer), indique os'
+        ' conjuntos que o troféu pede, começando pelos menores (com quantos itens cada um tem), e'
+        f' marque cada um em uma linha própria no fim como {MAP_MARK[:-1]}: <nome do conjunto>],'
+        ' com o nome exatamente como na lista; o app troca cada marca por um link que abre o mapa'
+        ' já mostrando só aquele conjunto.'
         ' Em qualquer outra pergunta, não fale do mapa.'
         ' O mapa do app só tem os pontos dessas categorias. Ícones, cores e marcadores que o'
         ' próprio jogo mostra (alvos de missão, veículos a seguir, dicas compradas) estão no mapa'
@@ -931,7 +955,7 @@ def map_note(game_map: MapSummary | None) -> str:
 
 
 # The mark as models write it: [mapa], [map], [Mapa], alone on its line or after the text.
-_MAP_MARK = re.compile(r'[ \t]*\[(?:mapa|map)\][ \t]*', re.I)
+_MAP_MARK = re.compile(r'[ \t]*\[(?:mapa|map)(?::\s*([^\]\n]{1,80}))?\][ \t]*', re.I)
 # An answer that sends the player to the game's own map ("as vans aparecem no mapa do jogo").
 _GAME_MAP = re.compile(
     r"mapa do jogo|mapa do próprio jogo|in-game map|the game's (?:own )?map", re.I
@@ -1004,9 +1028,22 @@ def map_link(text: str, game_map: MapSummary | None, locale: str, focus: Sequenc
     )
     if not _MAP_MARK.search(text) and not on_map:
         return text
+    groups = {g.name.lower(): g for c in game_map.categories for g in c.groups} if game_map else {}
+    wanted = [
+        groups[q.strip().lower()]
+        for q in dict.fromkeys(m.group(1) or '' for m in _MAP_MARK.finditer(text))
+        if q.strip().lower() in groups
+    ]
     body = re.sub(r'\n{3,}', '\n\n', _MAP_MARK.sub('', text)).strip()
     if not game_map:
         return body
+    if wanted:
+        # One link per set asked for, each opening the map already showing only that set.
+        see = 'See on the map' if locale == 'en' else 'Ver no mapa'
+        links = '\n'.join(
+            f'[{see}: {g.name} ({g.count})]({game_map.path}&q={quote(g.name)})' for g in wanted
+        )
+        return f'{body}\n\n{links}'
     return f'{body}\n\n[{map_label(game_map, locale, asked, body)}]({game_map.path})'
 
 

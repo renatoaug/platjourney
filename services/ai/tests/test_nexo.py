@@ -1387,3 +1387,39 @@ def test_the_map_link_says_what_it_opens() -> None:
     assert named.endswith('[See on the map: Acrobacias (397)](/title/game/52189?view=map)')
     plain = nexo.map_link('Resumo.\n[mapa]', game_map, 'pt-BR')
     assert plain.endswith('[Abrir o mapa](/title/game/52189?view=map)')
+
+
+def test_a_collection_answer_links_each_set_to_the_map_already_filtered() -> None:
+    game_map = nexo.MapSummary(
+        path='/title/game/52189?view=map',
+        categories=[
+            nexo.MapCategory(
+                name='Cartas',
+                count=487,
+                trophy="Don't Touch My Deck",
+                groups=[
+                    nexo.MapGroup(name='Backyard Wrestling', count=11),
+                    nexo.MapGroup(name='Delights Dancers', count=15),
+                ],
+            )
+        ],
+    )
+    note = nexo.map_note(game_map)
+    assert 'conjuntos, do menor ao maior: Backyard Wrestling 11, Delights Dancers 15' in note
+    text = (
+        'Faça os menores.\n[mapa: Backyard Wrestling]\n[mapa: Delights Dancers]\n[mapa: Inventado]'
+    )
+    out = nexo.map_link(text, game_map, 'pt-BR')
+    assert out == (
+        'Faça os menores.\n\n'
+        '[Ver no mapa: Backyard Wrestling (11)]'
+        '(/title/game/52189?view=map&q=Backyard%20Wrestling)\n'
+        '[Ver no mapa: Delights Dancers (15)](/title/game/52189?view=map&q=Delights%20Dancers)'
+    )
+
+
+def test_the_tone_fits_a_player_in_the_middle_of_a_session() -> None:
+    assert 'até umas 60 palavras' in nexo.SYSTEM
+    assert 'Fale como gamer brasileiro fala no chat' in nexo.SYSTEM
+    assert 'Nunca mostre conta, campo ou dado interno' in nexo.SYSTEM
+    assert 'não fale em "os mais adiantados"' in nexo.SYSTEM

@@ -238,7 +238,10 @@ export function GameMapView({ game, map }: { game: string; map: GameMapData }) {
   // The one category the panel shows alone; null shows all of them.
   const [only, setOnly] = useState<string | null>(null)
   const [missing, setMissing] = useState(false)
-  const [query, setQuery] = useState('')
+  // A link can open the map already searching (Nexo's "Ver no mapa: <set>" adds `q`).
+  const [query, setQuery] = useState(
+    () => new URLSearchParams(window.location.search).get('q')?.slice(0, 80) ?? '',
+  )
   const [selected, setSelected] = useState<string | null>(null)
   const [credit, setCredit] = useState(false)
   const icons = useMemo(() => Object.fromEntries(map.categories.map((c) => [c.id, c.icon])), [map])

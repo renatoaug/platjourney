@@ -109,6 +109,19 @@ test('the panel filters by category, hides what is collected and searches the sp
   expect(await screen.findByRole('button', { name: 'Desmarcar' })).toBeTruthy()
 })
 
+test("a link with `q` opens the map already searching, so Nexo's links show one set", async () => {
+  mockApi({ '/api/game-map': map, '/api/game-map/collected': { spots: [] } })
+  window.history.replaceState(null, '', '/title/game/52189?view=map&q=sammy')
+  try {
+    renderApp(<GameMap game={game} />)
+    await screen.findByText('pin cards-1')
+    expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('sammy')
+    expect(screen.getAllByText(/^pin /).map((p) => p.textContent)).toEqual(['pin cards-1'])
+  } finally {
+    window.history.replaceState(null, '', '/')
+  }
+})
+
 test('a chosen spot shows its card in the page language, and marking it goes to the account', async () => {
   const calls = mockApi({
     '/api/game-map': map,
