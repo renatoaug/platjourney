@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.122.2](https://github.com/renatoaug/platjourney/compare/v0.122.1...v0.122.2) (2026-12-02)
+
+### Bug Fixes
+
+* **ai:** nexo warns only about missables that touch the answer ([#289](https://github.com/renatoaug/platjourney/issues/289)) ([ee24861](https://github.com/renatoaug/platjourney/commit/ee248611987219df294783896583879bb71ecf14))
+
 ## [0.122.1](https://github.com/renatoaug/platjourney/compare/v0.122.0...v0.122.1) (2026-12-02)
 
 ### Bug Fixes
