@@ -5,7 +5,7 @@ import { tagged } from './costs.ts'
 import { DEFAULT_LOCALE, defineMessages, Language, type Locale, translator } from './i18n.ts'
 import type { TrophyStatus } from './psn.ts'
 import type { Game } from './repository/game.ts'
-import { getGuide, saveGuide } from './repository/guide.ts'
+import { getGuide, saveResearchedGuide } from './repository/guide.ts'
 import type { Milestone } from './route.ts'
 
 const messages = defineMessages({
@@ -116,11 +116,18 @@ export async function ensureGuide(
   if (cached && (cached.version ?? 1) >= GUIDE_VERSION) return cached
   console.log(`building guide for ${game.name}${trophies ? '' : ' (by name)'}`)
   const t0 = Date.now()
-  const guide = await tagged({ action: 'guide' }, () =>
-    ai<Guide>('/guides/research', { game, trophies: trophies ?? null, edition: edition ?? null }),
+  // Researched in English, as the guides it reads are, and translated to pt-BR in the same call.
+  const { guide: english, translation } = await tagged({ action: 'guide' }, () =>
+    ai<{ guide: Guide; translation: Guide | null }>('/guides/research', {
+      game,
+      trophies: trophies ?? null,
+      edition: edition ?? null,
+    }),
   )
-  guide.version = GUIDE_VERSION
-  await saveGuide(game.id, guide)
+  english.version = GUIDE_VERSION
+  if (translation) translation.version = GUIDE_VERSION
+  await saveResearchedGuide(game.id, english, translation)
+  const guide = translation ?? english
   console.log(`guide for ${game.name} built in ${Math.round((Date.now() - t0) / 1000)}s`)
   return guide
 }

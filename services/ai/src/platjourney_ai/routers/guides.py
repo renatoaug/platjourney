@@ -19,5 +19,6 @@ class ResearchRequest(Wire):
 
 @router.post('/research')
 async def research(req: ResearchRequest) -> dict[str, Any]:
-    """The guide as the model wrote it; the server stamps the version and stores it."""
+    """The guide in English and its pt-BR translation (null when it did not line up); the
+    server stamps the version and stores both."""
     return await guide.research(req.game, req.trophies, req.edition)
