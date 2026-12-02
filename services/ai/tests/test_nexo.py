@@ -1223,7 +1223,7 @@ def test_a_collectibles_answer_ends_with_the_link_to_the_game_map() -> None:
     )
     # A question about the trophy the map is for gets the link even when the mark was left out.
     assert nexo.map_link('Faça 250.', game_map, 'pt-BR', ["don't touch my deck"]) == (
-        'Faça 250.\n\n[Abrir o mapa](/title/game/52189?view=map)'
+        'Faça 250.\n\n[Ver no mapa: Cartas (131)](/title/game/52189?view=map)'
     )
     assert nexo.map_link('Faça 250.', game_map, 'pt-BR', ['Other Trophy']) == 'Faça 250.'
     # An answer about what only the game's own map shows gets no link to the app's.
@@ -1253,7 +1253,7 @@ async def test_an_answer_that_names_a_trophy_on_the_map_links_to_it(
     )
     # The question names no trophy, only the activity; the answer does.
     answer = await nexo.reply('quantas acrobacias?', context(), [], game_map=game_map)
-    assert answer.endswith('[Abrir o mapa](/title/game/1?view=map)')
+    assert answer.endswith('[Ver no mapa: Acrobacias (397)](/title/game/1?view=map)')
 
 
 async def test_a_trophy_the_answer_mentions_in_passing_does_not_bring_the_map(
@@ -1279,7 +1279,7 @@ async def test_a_trophy_the_answer_mentions_in_passing_does_not_bring_the_map(
     assert '[Abrir o mapa]' not in answer
     # Asking where, the same answer brings it.
     answer = await nexo.reply('onde ficam?', context(), [], game_map=game_map)
-    assert answer.endswith('[Abrir o mapa](/title/game/1?view=map)')
+    assert answer.endswith('[Ver no mapa: Acrobacias (397)](/title/game/1?view=map)')
 
 
 def test_asked_if_there_is_a_map_the_answer_says_the_app_has_it() -> None:
@@ -1371,3 +1371,19 @@ def test_nexo_never_guesses_where_the_player_is_and_believes_the_screen() -> Non
     assert 'Se a pessoa disser que a tela mostra outro troféu como Próximo, acredite na tela' in (
         nexo.SYSTEM
     )
+
+
+def test_the_map_link_says_what_it_opens() -> None:
+    game_map = nexo.MapSummary(
+        path='/title/game/52189?view=map',
+        categories=[
+            nexo.MapCategory(name='Joalherias', count=35, trophy='Sneakthief'),
+            nexo.MapCategory(name='Acrobacias', count=397, trophy='Cunning Stunts'),
+        ],
+    )
+    asked = nexo.map_link('Assalte uma joalheria.', game_map, 'pt-BR', ['Sneakthief'])
+    assert asked.endswith('[Ver no mapa: Joalherias (35)](/title/game/52189?view=map)')
+    named = nexo.map_link('São 397 Acrobacias.\n[mapa]', game_map, 'en')
+    assert named.endswith('[See on the map: Acrobacias (397)](/title/game/52189?view=map)')
+    plain = nexo.map_link('Resumo.\n[mapa]', game_map, 'pt-BR')
+    assert plain.endswith('[Abrir o mapa](/title/game/52189?view=map)')
