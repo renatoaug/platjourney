@@ -1434,3 +1434,11 @@ def test_asking_for_more_detail_than_the_guide_has_goes_to_the_search() -> None:
 def test_a_list_holds_actions_and_progress_stays_in_a_sentence() -> None:
     assert 'Lista é só de ações, uma por item' in nexo.SYSTEM
     assert 'nunca como item da lista nem com juízo' in nexo.SYSTEM
+
+
+def test_a_short_answer_never_drops_a_fact_the_player_needs() -> None:
+    assert 'O tamanho corta palavras, nunca fatos' in nexo.SYSTEM
+    assert (
+        'Alertas (perdível, ponto sem volta, ajuste ou escolha que trava troféu) não contam'
+        in nexo.SYSTEM
+    )
