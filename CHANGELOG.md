@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.121.5](https://github.com/renatoaug/platjourney/compare/v0.121.4...v0.121.5) (2026-12-02)
+
+### Bug Fixes
+
+* **ai:** nexo talks like a player and links each collection set to the map ([#285](https://github.com/renatoaug/platjourney/issues/285)) ([a131fe1](https://github.com/renatoaug/platjourney/commit/a131fe1f6d6618a81d86e5dc57d69b0549f3d0f9))
+
 ## [0.121.4](https://github.com/renatoaug/platjourney/compare/v0.121.3...v0.121.4) (2026-12-02)
 
 ### Bug Fixes
