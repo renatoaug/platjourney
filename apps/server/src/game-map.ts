@@ -103,6 +103,21 @@ export async function mapTile(
   }
 }
 
+/** A category's spots by the group their text names first ("Backyard Wrestling · Grassrivers, …"):
+ * the sets a collection is made of, for Nexo to name and link one by one. Nothing when the spots
+ * do not repeat a group, or have too many to list. */
+function groupsOf(points: MapPoint[]) {
+  const count = new Map<string, number>()
+  for (const p of points) {
+    const text = typeof p.detail === 'string' ? p.detail : (p.detail?.en ?? p.detail?.['pt-BR'])
+    const group = text?.split(' · ')[0].trim()
+    if (group && group.length <= 60) count.set(group, (count.get(group) ?? 0) + 1)
+  }
+  const groups = [...count].filter(([, n]) => n > 1)
+  if (groups.length < 2 || groups.length > 40) return []
+  return groups.map(([name, n]) => ({ name, count: n })).sort((a, b) => a.count - b.count)
+}
+
 /** What Nexo is told about a game's map: each category with how many spots and the trophy it is
  * for, and the map page's address. Null when the game has none. */
 export async function mapSummary(game: string, locale: string) {
@@ -111,10 +126,15 @@ export async function mapSummary(game: string, locale: string) {
   if (!map || !n || !map.points.length) return null
   return {
     path: `/title/game/${n}?view=map`,
-    categories: map.categories.map((c) => ({
-      name: c.name[locale] ?? c.name['pt-BR'] ?? c.id,
-      count: map.points.filter((p) => p.category === c.id).length,
-      ...(c.trophy ? { trophy: c.trophy } : {}),
-    })),
+    categories: map.categories.map((c) => {
+      const points = map.points.filter((p) => p.category === c.id)
+      const groups = groupsOf(points)
+      return {
+        name: c.name[locale] ?? c.name['pt-BR'] ?? c.id,
+        count: points.length,
+        ...(c.trophy ? { trophy: c.trophy } : {}),
+        ...(groups.length ? { groups } : {}),
+      }
+    }),
   }
 }
