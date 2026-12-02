@@ -71,7 +71,8 @@
     top: 14px;
     bottom: 14px;
     padding: 10px 14px;
-    border-left: 1px dashed color-mix(in srgb, var(--color-fg) 12%, transparent);
+    border-left: calc(1px / var(--road-zoom, 1)) dashed
+      color-mix(in srgb, var(--color-fg) 12%, transparent);
   }
 
   .road-chapter b {
