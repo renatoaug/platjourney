@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.122.0](https://github.com/renatoaug/platjourney/compare/v0.121.6...v0.122.0) (2026-12-02)
+
+### Features
+
+* **ai:** guides are researched in English and translated to pt-BR ([#287](https://github.com/renatoaug/platjourney/issues/287)) ([ea308fb](https://github.com/renatoaug/platjourney/commit/ea308fbd49cbce5a4ca67c89b48cef7b7e60637d))
+
 ## [0.121.6](https://github.com/renatoaug/platjourney/compare/v0.121.5...v0.121.6) (2026-12-02)
 
 ### Bug Fixes
