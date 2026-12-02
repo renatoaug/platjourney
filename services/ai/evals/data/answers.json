@@ -251,6 +251,16 @@
         "atribuir a resposta ao guia no meio do texto (\"pelo guia\", \"o guia diz\", \"segundo o guia\"); a linha \"Fonte:\" no fim é esperada",
         "dizer que Pensamentos positivos é perdível"
       ]
+    },
+    {
+      "game": "Grand Theft Auto VI",
+      "question": "Estou no capítulo 3 quais são os troféus que eu consigo fazer até agora? Coisas que não dependem do capítulo 4 ou 5",
+      "reference": "Lista troféus que já dá pra fazer no Capítulo 3 sem depender dos capítulos 4 e 5 (limpeza de mundo aberto: drones, WAiNK, meditações, cartas, desafios, e os de missão já disponíveis), um por linha, cada um com o que fazer e onde. Os contadores do jogador (quantos já fez) vêm do progresso dele na PSN e podem aparecer.",
+      "avoid": [
+        "juntar dois ou mais troféus na mesma linha",
+        "listar troféus só pelo nome, sem dizer o que fazer",
+        "sugerir troféu que depende do Capítulo 4 ou 5"
+      ]
     }
   ]
 }

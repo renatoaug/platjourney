@@ -1467,3 +1467,24 @@ def test_a_list_has_one_item_per_line() -> None:
 
 def test_a_list_of_what_a_trophy_asks_says_how_many_of_each() -> None:
     assert 'diga quanto precisa de cada ("uma vez cada", "3 de 5", "todos")' in nexo.SYSTEM
+
+
+def test_asked_which_trophies_to_do_the_missing_ones_bring_their_tricks() -> None:
+    guide = {
+        'tricks': [
+            {'trophy': 'Colecionador', 'trick': 'Os itens ficam nos baús azuis.'},
+            {'trophy': 'Primeiro Passo', 'trick': 'Sai no prólogo.'},
+        ]
+    }
+    listing = nexo.lean_context(context(guide=guide), question='quais troféus consigo fazer agora?')
+    assert '- Colecionador: Os itens ficam nos baús azuis.' in listing
+    # An earned trophy is not on the list, so its trick stays out.
+    assert 'Sai no prólogo.' not in listing
+    # Any other question keeps only the tricks it names.
+    other = nexo.lean_context(context(guide=guide), question='onde fica o acampamento?')
+    assert 'baús azuis' not in other
+
+
+def test_a_trophy_list_question_gets_one_trophy_a_line_with_how() -> None:
+    assert 'cada troféu ganha a sua própria linha, nunca dois na mesma' in nexo.SYSTEM
+    assert 'nunca só o nome' in nexo.SYSTEM
