@@ -1432,7 +1432,7 @@ def test_asking_for_more_detail_than_the_guide_has_goes_to_the_search() -> None:
 
 
 def test_a_list_holds_actions_and_progress_stays_in_a_sentence() -> None:
-    assert 'Lista é só de ações, uma por item' in nexo.SYSTEM
+    assert 'Lista é só de ações ou de itens que o jogador pediu' in nexo.SYSTEM
     assert 'nunca como item da lista nem com juízo' in nexo.SYSTEM
 
 
@@ -1442,3 +1442,28 @@ def test_a_short_answer_never_drops_a_fact_the_player_needs() -> None:
         'Alertas (perdível, ponto sem volta, ajuste ou escolha que trava troféu) não contam'
         in nexo.SYSTEM
     )
+
+
+def test_a_source_line_glued_to_a_sentence_still_becomes_links() -> None:
+    used = [
+        Passage(
+            source='PowerPyx',
+            url='https://www.powerpyx.com/x/',
+            heading='h',
+            content='c',
+            position=0,
+        ),
+    ]
+    text = 'Confira em **Progresso > Atividades**. Fonte: PowerPyx, GTABase'
+    assert nexo.cite(text, used) == (
+        'Confira em **Progresso > Atividades**.\n\n'
+        'Fonte: [PowerPyx](https://www.powerpyx.com/x/), GTABase'
+    )
+
+
+def test_a_list_has_one_item_per_line() -> None:
+    assert 'Em lista, um item por linha, nunca dois ou três juntos na mesma linha' in nexo.SYSTEM
+
+
+def test_a_list_of_what_a_trophy_asks_says_how_many_of_each() -> None:
+    assert 'diga quanto precisa de cada ("uma vez cada", "3 de 5", "todos")' in nexo.SYSTEM
