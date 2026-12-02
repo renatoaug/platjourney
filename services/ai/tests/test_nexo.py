@@ -1423,3 +1423,22 @@ def test_the_tone_fits_a_player_in_the_middle_of_a_session() -> None:
     assert 'Fale como gamer brasileiro fala no chat' in nexo.SYSTEM
     assert 'Nunca mostre conta, campo ou dado interno' in nexo.SYSTEM
     assert 'não fale em "os mais adiantados"' in nexo.SYSTEM
+
+
+def test_asking_for_more_detail_than_the_guide_has_goes_to_the_search() -> None:
+    # Reshuffling the same list three times is what a player asking for detail got; with nothing
+    # new in hand, the not-yet answer sends the question to the web search instead.
+    assert 'não reorganize a mesma lista: responda só com a frase de quando não tem' in nexo.SYSTEM
+
+
+def test_a_list_holds_actions_and_progress_stays_in_a_sentence() -> None:
+    assert 'Lista é só de ações, uma por item' in nexo.SYSTEM
+    assert 'nunca como item da lista nem com juízo' in nexo.SYSTEM
+
+
+def test_a_short_answer_never_drops_a_fact_the_player_needs() -> None:
+    assert 'O tamanho corta palavras, nunca fatos' in nexo.SYSTEM
+    assert (
+        'Alertas (perdível, ponto sem volta, ajuste ou escolha que trava troféu) não contam'
+        in nexo.SYSTEM
+    )

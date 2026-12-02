@@ -117,7 +117,6 @@ const messages = defineMessages({
   },
 })
 
-/** Drag to scroll with a mouse; a drag never counts as a click on the stop under it. */
 /** Draws the road smaller on a narrow screen so three stops always fit in view. */
 function useThreeStops(scroller: React.RefObject<HTMLDivElement | null>) {
   useLayoutEffect(() => {
@@ -127,7 +126,7 @@ function useThreeStops(scroller: React.RefObject<HTMLDivElement | null>) {
     const fit = () => {
       const zoom = Math.min(1, box.clientWidth / THREE_STOPS)
       track.style.zoom = String(zoom)
-      // Hairlines stay one screen pixel at any zoom (a chapter's dashed edge vanished on phones).
+      // Hairlines stay one screen pixel at any zoom (a chapter's dashed edge is drawn with it).
       track.style.setProperty('--road-zoom', String(zoom))
     }
     fit()

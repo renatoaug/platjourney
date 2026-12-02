@@ -71,8 +71,22 @@
     top: 14px;
     bottom: 14px;
     padding: 10px 14px;
-    border-left: calc(1px / var(--road-zoom, 1)) dashed
-      color-mix(in srgb, var(--color-fg) 12%, transparent);
+  }
+
+  /* The chapter's dashed edge, drawn rather than a dashed border: Safari drops a dashed border
+     whose width is not a whole pixel inside the zoomed road. One screen pixel at any zoom. */
+  .road-chapter::before {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: calc(1px / var(--road-zoom, 1));
+    background: repeating-linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--color-fg) 12%, transparent) 0 calc(4px / var(--road-zoom, 1)),
+      transparent 0 calc(8px / var(--road-zoom, 1))
+    );
+    content: "";
   }
 
   .road-chapter b {
