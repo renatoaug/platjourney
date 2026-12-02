@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.122.4](https://github.com/renatoaug/platjourney/compare/v0.122.3...v0.122.4) (2026-12-02)
+
+### Bug Fixes
+
+* **ai:** nexo explains every trophy when asked which ones can be done ([#291](https://github.com/renatoaug/platjourney/issues/291)) ([b7631eb](https://github.com/renatoaug/platjourney/commit/b7631eb1b945ba8acd9e0f3e88cb0ba5a320688b))
+
 ## [0.122.3](https://github.com/renatoaug/platjourney/compare/v0.122.2...v0.122.3) (2026-12-02)
 
 ### Bug Fixes
