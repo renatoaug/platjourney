@@ -7,6 +7,7 @@ import {
   guideLanguages,
   guideSummaries,
   saveGuide,
+  saveResearchedGuide,
 } from '../../src/repository/guide.ts'
 
 const game = new db.RecordId('game', 7)
@@ -53,6 +54,22 @@ test('a guide is saved in its language, and the other one is marked outdated, no
   expect(q.mock.calls[0][0]).toContain('outdated = IF guide_en != NONE { $other }')
   expect(q.mock.calls[0][1]).toEqual({ game, guide: { hours: 30 }, other: 'en' })
   await saveGuide('7', { hours: 30 }, 'en')
+  expect(q.mock.calls[1][0]).toContain('guide_en = $guide')
+  expect(q.mock.calls[1][1]).toMatchObject({ other: 'pt-BR' })
+})
+
+test('a researched guide saves English and its pt-BR translation together, both current', async () => {
+  const q = spyOn(db, 'q').mockResolvedValue(undefined)
+  await saveResearchedGuide('7', { overview: 'Easy.' }, { overview: 'Fácil.' })
+  expect(q.mock.calls[0][0]).toContain('guide_en = $en, guide_pt = $pt')
+  expect(q.mock.calls[0][0]).toContain('outdated = NONE')
+  expect(q.mock.calls[0][1]).toEqual({
+    game,
+    en: { overview: 'Easy.' },
+    pt: { overview: 'Fácil.' },
+  })
+  // Without a translation, English alone, and a pt-BR guide already there is marked outdated.
+  await saveResearchedGuide('7', { overview: 'Easy.' }, null)
   expect(q.mock.calls[1][0]).toContain('guide_en = $guide')
   expect(q.mock.calls[1][1]).toMatchObject({ other: 'pt-BR' })
 })

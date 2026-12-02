@@ -1,5 +1,6 @@
 """The guide research: its prompt, schema and route, with the model mocked."""
 
+import json
 from typing import Any
 
 import pytest
@@ -43,11 +44,10 @@ def assert_strict(schema: dict[str, Any]) -> None:
 GAME = Game.model_validate({'id': 'game:2', 'name': 'Far Cry 3', 'platforms': ['PC', 'PS3', 'PS4']})
 
 
-def test_trophy_list_formats_english_first() -> None:
+def test_trophy_list_is_in_english_like_the_guide() -> None:
     trophies = [Trophy.model_validate(trophy()), Trophy.model_validate(trophy(type='platinum'))]
     assert guide.trophy_list(trophies) == (
-        '- [gold] Survivor (pt-BR: Sobrevivente): Finish the game\n'
-        '- [platinum] Survivor (pt-BR: Sobrevivente): Finish the game'
+        '- [gold] Survivor: Finish the game\n- [platinum] Survivor: Finish the game'
     )
 
 
@@ -58,14 +58,14 @@ def test_guide_prompt_with_the_trophy_list() -> None:
     assert instructions == f'{guide.INSTRUCTIONS} Use only trophy names from the provided list.'
     assert input == (
         'Game: Far Cry 3 Classic Edition (PS4 trophy list)\n\nTrophy list:\n'
-        '- [gold] Survivor (pt-BR: Sobrevivente): Finish the game'
+        '- [gold] Survivor: Finish the game'
     )
 
 
 def test_guide_prompt_by_name_uses_the_catalog_platforms() -> None:
     instructions, input = guide.prompt(GAME, None, None)
     assert instructions.startswith(guide.INSTRUCTIONS)
-    assert 'official trophy names' in instructions
+    assert 'official English trophy names' in instructions
     assert input == 'Game: Far Cry 3 (PS3/PS4)'
 
 
@@ -92,8 +92,13 @@ async def test_research_calls_research_json(monkeypatch: pytest.MonkeyPatch) -> 
         return {'difficulty': 3}
 
     monkeypatch.setattr(llm, 'research_json', research_json)
-    assert await guide.research(GAME) == {'difficulty': 3}
+    # A guide with no text to translate needs no translation call.
+    assert await guide.research(GAME) == {
+        'guide': {'difficulty': 3},
+        'translation': {'difficulty': 3},
+    }
     assert calls == [('platinum_guide', *guide.prompt(GAME, None, None), guide.SCHEMA)]
+    assert 'written in English' in guide.INSTRUCTIONS
 
 
 def test_guide_route(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -114,7 +119,7 @@ def test_guide_route(monkeypatch: pytest.MonkeyPatch) -> None:
         headers=HEADERS,
     )
     assert res.status_code == 200
-    assert res.json() == {'difficulty': 3}
+    assert res.json() == {'guide': {'difficulty': 3}, 'translation': {'difficulty': 3}}
     assert calls[0][2].startswith('Game: Far Cry 3 (PS3 trophy list)')
 
 
@@ -133,3 +138,80 @@ def test_guide_route_without_a_trophy_list(monkeypatch: pytest.MonkeyPatch) -> N
     )
     assert res.status_code == 200
     assert inputs == ['Game: Far Cry 3 (PS3/PS4)']
+
+
+ENGLISH: dict[str, Any] = {
+    'difficulty': 3,
+    'overview': 'Beat the **Hunter** on Hard.',
+    'missables': [{'trophy': 'Survivor', 'when': 'Act 2', 'how': 'Save **Liza**.\nThen leave.'}],
+    'roadmap': [{'phase': 'Story', 'goal': 'Finish it.', 'trophies': ['Survivor', 'Unknown']}],
+    'tricks': [{'trophy': 'Survivor', 'trick': 'Run.', 'source': 'PowerPyx'}],
+    'sources': ['PowerPyx'],
+}
+
+
+async def test_the_translation_keeps_trophies_and_sites_and_maps_names(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sent: list[dict[str, Any]] = []
+
+    async def answer_json(name: str, instructions: str, input: str, schema: Any) -> Any:
+        data = json.loads(input)
+        sent.append(data)
+        pt = {
+            'overview': 'Vença o **Caçador** no Difícil.',
+            'missables.0.when': 'Ato 2',
+            'missables.0.how': 'Salve a **Liza**.\nDepois saia.',
+            'roadmap.0.phase': 'História',
+            'roadmap.0.goal': 'Termine.',
+            'tricks.0.trick': 'Corra.',
+        }
+        return {'strings': [{'path': s['path'], 'text': pt[s['path']]} for s in data['strings']]}
+
+    monkeypatch.setattr(llm, 'answer_json', answer_json)
+    pt = await guide.translate(ENGLISH, [Trophy.model_validate(trophy())])
+    # Only the text a player reads goes out; trophy names, sites and numbers do not.
+    assert {s['path'] for s in sent[0]['strings']} == {
+        'overview',
+        'missables.0.when',
+        'missables.0.how',
+        'roadmap.0.phase',
+        'roadmap.0.goal',
+        'tricks.0.trick',
+    }
+    assert sent[0]['names'] == {'Survivor': 'Sobrevivente'}
+    assert pt == {
+        'difficulty': 3,
+        'overview': 'Vença o **Caçador** no Difícil.',
+        'missables': [
+            {'trophy': 'Sobrevivente', 'when': 'Ato 2', 'how': 'Salve a **Liza**.\nDepois saia.'}
+        ],
+        'roadmap': [
+            {'phase': 'História', 'goal': 'Termine.', 'trophies': ['Sobrevivente', 'Unknown']}
+        ],
+        'tricks': [{'trophy': 'Sobrevivente', 'trick': 'Corra.', 'source': 'PowerPyx'}],
+        'sources': ['PowerPyx'],
+    }
+    # The English guide is left as it was.
+    assert 'Survivor' in json.dumps(ENGLISH) and 'Sobrevivente' not in json.dumps(ENGLISH)
+
+
+async def test_a_translation_that_loses_a_line_or_a_bold_name_is_dropped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def condensed(name: str, instructions: str, input: str, schema: Any) -> Any:
+        strings = json.loads(input)['strings']
+        return {'strings': [{'path': s['path'], 'text': 'Resumo.'} for s in strings]}
+
+    monkeypatch.setattr(llm, 'answer_json', condensed)
+    assert await guide.translate(ENGLISH, None) is None
+
+    async def missing(name: str, instructions: str, input: str, schema: Any) -> Any:
+        return {'strings': []}
+
+    monkeypatch.setattr(llm, 'answer_json', missing)
+    assert await guide.translate(ENGLISH, None) is None
+
+
+def test_the_translation_schema_is_strict() -> None:
+    assert_strict(guide.TRANSLATION_SCHEMA)

@@ -41,14 +41,15 @@ test('a current stored guide is used as it is', async () => {
   expect(ai).not.toHaveBeenCalled()
 })
 
-test('a missing or outdated guide is researched, versioned and saved', async () => {
+test('a missing or outdated guide is researched in English, translated, versioned and saved', async () => {
   spyOn(console, 'log').mockImplementation(() => {})
   spyOn(guides, 'getGuide').mockResolvedValue(guide({ version: 1 }))
-  const save = spyOn(guides, 'saveGuide').mockResolvedValue(undefined)
+  const save = spyOn(guides, 'saveResearchedGuide').mockResolvedValue(undefined)
   let tag: unknown
+  const english = guide({ version: undefined, overview: 'Easy.' })
   const ai = spyOn(aiModule, 'ai').mockImplementation((async () => {
     tag = currentTag()
-    return guide({ version: undefined })
+    return { guide: english, translation: guide({ version: undefined }) }
   }) as never)
   const game = makeGame()
   const trophies = [makeTrophy()]
@@ -60,14 +61,26 @@ test('a missing or outdated guide is researched, versioned and saved', async () 
   })
   expect(tag).toEqual({ action: 'guide' })
   expect(built.version).toBe(GUIDE_VERSION)
-  expect(save).toHaveBeenCalledWith('game:1', built)
+  expect(built.overview).toBe('Tranquilo.')
+  expect(english.version).toBe(GUIDE_VERSION)
+  expect(save).toHaveBeenCalledWith('game:1', english, built)
+})
+
+test('a guide whose translation did not line up is saved in English alone', async () => {
+  spyOn(console, 'log').mockImplementation(() => {})
+  spyOn(guides, 'getGuide').mockResolvedValue(undefined)
+  const save = spyOn(guides, 'saveResearchedGuide').mockResolvedValue(undefined)
+  const english = guide({ overview: 'Easy.' })
+  spyOn(aiModule, 'ai').mockResolvedValue({ guide: english, translation: null } as never)
+  expect(await ensureGuide(makeGame())).toBe(english)
+  expect(save).toHaveBeenCalledWith('game:1', english, null)
 })
 
 test('a game without trophies is researched by name', async () => {
   spyOn(console, 'log').mockImplementation(() => {})
   spyOn(guides, 'getGuide').mockResolvedValue(undefined)
-  spyOn(guides, 'saveGuide').mockResolvedValue(undefined)
-  const ai = spyOn(aiModule, 'ai').mockResolvedValue(guide())
+  spyOn(guides, 'saveResearchedGuide').mockResolvedValue(undefined)
+  const ai = spyOn(aiModule, 'ai').mockResolvedValue({ guide: guide(), translation: null } as never)
   await ensureGuide(makeGame())
   expect(ai.mock.calls[0][1]).toEqual({ game: makeGame(), trophies: null, edition: null })
 })

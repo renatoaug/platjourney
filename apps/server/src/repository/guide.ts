@@ -46,6 +46,17 @@ export async function saveGuide(game: string, guide: unknown, locale: Locale = L
   )
 }
 
+/** Saves a researched guide in English with its pt-BR translation, both current. Without a
+ * translation the English one is saved alone and a pt-BR one already there is marked outdated. */
+export async function saveResearchedGuide(game: string, english: unknown, portuguese: unknown) {
+  if (!portuguese) return saveGuide(game, english, Language.En)
+  await q(
+    `UPSERT guide SET game = $game, guide_en = $en, guide_pt = $pt, fetched_at = time::now(),
+       outdated = NONE WHERE game = $game`,
+    { game: gameRef(game), en: snakeKeys(english), pt: snakeKeys(portuguese) },
+  )
+}
+
 export interface GuideSummary {
   game: string
   difficulty: number
