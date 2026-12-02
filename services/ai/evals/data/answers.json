@@ -233,6 +233,15 @@
       "question": "abrir portal no gta vi",
       "reference": "A pergunta é vaga: o guia não fala de portal. O Nexo pergunta de volta, numa frase, o que o jogador quer dizer, com 2 ou 3 palpites do jogo (o OVNI de A verdade está lá fora, um portão de garagem ou de alguma missão), em vez de dizer que não tem isso mapeado.",
       "avoid": ["Essa me pegou", "deixei anotado"]
+    },
+    {
+      "game": "Grand Theft Auto VI",
+      "question": "Qual o próximo troféu mais fácil pra eu pegar agora e como?",
+      "reference": "Aponta um troféu fácil que ainda falta e como pegá-lo, em poucos passos. Não traz aviso de perdível de outro troféu que não tem a ver com o sugerido.",
+      "avoid": [
+        "avisar que Pensamentos positivos é perdível, sendo que a pergunta é sobre outro troféu",
+        "escrever um rótulo em maiúscula como \"ALERTA:\""
+      ]
     }
   ]
 }
