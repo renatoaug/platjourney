@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.122.3](https://github.com/renatoaug/platjourney/compare/v0.122.2...v0.122.3) (2026-12-02)
+
+### Bug Fixes
+
+* **ai:** nexo answers as itself and trusts the guide's missable list ([#290](https://github.com/renatoaug/platjourney/issues/290)) ([00ab18b](https://github.com/renatoaug/platjourney/commit/00ab18bdf61a29f3694ec4b1e9a38bb1de4474bd))
+
 ## [0.122.2](https://github.com/renatoaug/platjourney/compare/v0.122.1...v0.122.2) (2026-12-02)
 
 ### Bug Fixes
