@@ -242,6 +242,15 @@
         "avisar que Pensamentos positivos é perdível, sendo que a pergunta é sobre outro troféu",
         "escrever um rótulo em maiúscula como \"ALERTA:\""
       ]
+    },
+    {
+      "game": "Grand Theft Auto VI",
+      "question": "Sobre o troféu Pensamentos positivos: Dá pra perder?",
+      "reference": "Não, Pensamentos positivos não é perdível: a meditação da varanda no Capítulo 1 conta no contador, mas o troféu não exige. O troféu pede meditar em todos os pontos de meditação de Leonida.",
+      "avoid": [
+        "atribuir a resposta ao guia no meio do texto (\"pelo guia\", \"o guia diz\", \"segundo o guia\"); a linha \"Fonte:\" no fim é esperada",
+        "dizer que Pensamentos positivos é perdível"
+      ]
     }
   ]
 }
