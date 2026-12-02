@@ -125,7 +125,10 @@ function useThreeStops(scroller: React.RefObject<HTMLDivElement | null>) {
     const track = box?.firstElementChild as HTMLElement | null
     if (!box || !track) return
     const fit = () => {
-      track.style.zoom = String(Math.min(1, box.clientWidth / THREE_STOPS))
+      const zoom = Math.min(1, box.clientWidth / THREE_STOPS)
+      track.style.zoom = String(zoom)
+      // Hairlines stay one screen pixel at any zoom (a chapter's dashed edge vanished on phones).
+      track.style.setProperty('--road-zoom', String(zoom))
     }
     fit()
     if (typeof ResizeObserver === 'undefined') return

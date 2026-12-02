@@ -973,6 +973,24 @@ def map_focus(
     return list(dict.fromkeys(named))
 
 
+def map_label(game_map: MapSummary, locale: str, asked: set[str], text: str) -> str:
+    """What the link opens, so the player sees why it is there: the category of the trophy asked
+    about, else the one the answer names, with its number of spots ("Ver no mapa: Joalherias (35)").
+    Without one category to name, plain "Abrir o mapa"."""
+    lower = text.lower()
+    found = [c for c in game_map.categories if c.trophy and c.trophy.lower() in asked] or [
+        c for c in game_map.categories if c.name.lower() in lower
+    ]
+    if len(found) != 1:
+        return 'Open the map' if locale == 'en' else 'Abrir o mapa'
+    c = found[0]
+    return (
+        f'See on the map: {c.name} ({c.count})'
+        if locale == 'en'
+        else (f'Ver no mapa: {c.name} ({c.count})')
+    )
+
+
 def map_link(text: str, game_map: MapSummary | None, locale: str, focus: Sequence[str] = ()) -> str:
     """The mark becomes the link to the game's map, always at the very end (after the source line);
     without a map, it goes. A question about a trophy the map has spots for gets the link even when
@@ -989,8 +1007,7 @@ def map_link(text: str, game_map: MapSummary | None, locale: str, focus: Sequenc
     body = re.sub(r'\n{3,}', '\n\n', _MAP_MARK.sub('', text)).strip()
     if not game_map:
         return body
-    label = 'Open the map' if locale == 'en' else 'Abrir o mapa'
-    return f'{body}\n\n[{label}]({game_map.path})'
+    return f'{body}\n\n[{map_label(game_map, locale, asked, body)}]({game_map.path})'
 
 
 def hook_note(hook: str | None) -> str:
