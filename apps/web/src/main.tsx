@@ -3,6 +3,7 @@ import './styles/index.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './app/app'
+import { blockInstallBanner } from './lib/install'
 import { isNative, tickOnChoices } from './lib/native'
 import { listenNativePush } from './lib/native-push'
 import { markScrolling } from './lib/scrolling'
@@ -28,6 +29,8 @@ window.addEventListener('hashchange', () => {
 
 const root = document.getElementById('root')
 if (!root) throw new Error('missing #root')
+blockInstallBanner()
+
 createRoot(root).render(
   <StrictMode>
     <App />

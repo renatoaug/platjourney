@@ -26,3 +26,10 @@ export const STORE = {
   ios: 'https://apps.apple.com/br/app/id6829343019',
   android: 'https://play.google.com/store/apps/details?id=com.platjourney.app',
 } as const
+
+/** Keeps the browser's own "Install app" banner away (Chrome on Android shows it by itself for a
+ * site with a manifest): a phone is pointed to the native app instead (app-ask). The manifest
+ * stays, so a web app already on a home screen keeps opening full screen and getting notices. */
+export function blockInstallBanner(): void {
+  window.addEventListener('beforeinstallprompt', (e) => e.preventDefault())
+}
