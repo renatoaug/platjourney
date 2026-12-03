@@ -163,7 +163,7 @@ async def test_start_tip_asks_with_the_context_and_no_history(model: Model) -> N
     [call] = model.calls
     assert call['instructions'] == nexo.SYSTEM
     assert call['tools'] == [{'type': 'web_search'}]
-    assert call['reasoning'] == {'effort': 'low'}
+    assert call['reasoning'] == {'effort': 'medium'}
     [message] = call['input']
     assert message['role'] == 'user'
     assert message['content'].startswith('Jogo: Days Gone (PS4)')
@@ -766,7 +766,10 @@ def test_the_progress_summary_is_only_for_what_is_left():
     # Any other question opens with its own answer, and hours need the time played.
     assert 'A primeira frase responde o que o jogador perguntou' in nexo.SYSTEM
     assert 'nada de resumo de progresso' in nexo.SYSTEM
-    assert 'tempo jogado estiver nos dados' in nexo.SYSTEM
+    assert 'com o guia estimando as horas e o tempo jogado nos dados' in nexo.SYSTEM
+    # Without the time played, the whole platinum's estimate still comes, then the roadmap.
+    assert 'a estimativa da platina inteira ("a platina leva umas 30h")' in nexo.SYSTEM
+    assert 'as linhas seguem o roadmap do guia' in nexo.SYSTEM
 
 
 def test_a_missing_detail_is_only_said_when_the_player_asked_for_it():
@@ -1289,6 +1292,95 @@ async def test_a_trophy_the_answer_mentions_in_passing_does_not_bring_the_map(
     assert answer.endswith('[Ver no mapa: Acrobacias (397)](/title/game/1?view=map)')
 
 
+async def test_a_map_trophy_named_on_the_way_in_a_question_about_another_does_not_bring_the_map(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def no_passages(*_: Any, **__: Any) -> list[Any]:
+        return []
+
+    async def answer_reply(*_: Any, **__: Any) -> llm.Reply:
+        return llm.Reply('- Corrida: vencer uma.\n- **Acrobacias**: basta uma.')
+
+    async def record(*_: Any, **__: Any) -> None:
+        return None
+
+    monkeypatch.setattr(nexo.deepguide, 'retrieve', no_passages)
+    monkeypatch.setattr(nexo, 'record_gap', record)
+    monkeypatch.setattr(nexo, 'ask_reply', answer_reply)
+    game_map = nexo.MapSummary(
+        path='/title/game/1?view=map',
+        categories=[nexo.MapCategory(name='Acrobacias', count=397, trophy='Collector')],
+    )
+    question = 'no Sobrevivente tenho que fazer as acrobacias do Colecionador?'
+    answer = await nexo.reply(question, context(), [], game_map=game_map)
+    assert '](/title/game/1?view=map)' not in answer
+    # Asked about the map trophy alone, the link still comes.
+    answer = await nexo.reply('como faço o Colecionador?', context(), [], game_map=game_map)
+    assert answer.endswith('[Ver no mapa: Acrobacias (397)](/title/game/1?view=map)')
+    note = nexo.map_note(game_map)
+    assert 'não é pergunta de mapa: responda com a lista do troféu' in note
+
+
+def test_a_trophy_that_is_a_checklist_gets_one_line_per_item_with_where() -> None:
+    assert 'cada item na sua própria linha, mesmo os que pedem a mesma coisa' in nexo.SYSTEM
+    assert 'com o que conta e o jeito ou lugar mais rápido de fazer' in nexo.SYSTEM
+    assert 'do macete de outro troféu que cobre aquele item' in nexo.SYSTEM
+    assert '"1 vez" sozinho não ajuda' in nexo.SYSTEM
+    assert '("Você já fez 5, faltam 4")' in nexo.SYSTEM
+    assert 'Um menu do jogo nunca é a resposta' in nexo.SYSTEM
+    # No length rule squeezes the list.
+    assert 'Não existe limite de palavras ou de linhas' in nexo.SYSTEM
+
+
+def test_a_player_who_got_it_wrong_hears_it_first_without_forced_cheer() -> None:
+    assert 'diga logo na primeira frase ("Não, ...", "Quase: ...")' in nexo.SYSTEM
+    assert 'sem entusiasmo forçado nem frase de efeito ("Boa notícia", "Relaxa")' in nexo.SYSTEM
+    assert '"Não, **X** não é perdível."' in nexo.SYSTEM
+    assert 'Boa notícia, é bem menos' not in nexo.SYSTEM
+    assert 'Responda só o que foi perguntado' not in nexo.SYSTEM
+    assert 'Não empurre dica que ninguém pediu' in nexo.SYSTEM
+
+
+def test_a_checklist_counter_says_how_many_are_left_and_never_guesses_which() -> None:
+    assert 'nunca suponha quais já foram feitos' in nexo.SYSTEM
+    assert 'liste todos os itens, cada um com o jeito rápido de fazer' in nexo.SYSTEM
+    assert 'Nada de juntar itens numa frase depois da lista' in nexo.SYSTEM
+
+
+def test_a_checklist_trophy_brings_the_tricks_of_the_trophies_that_cover_its_items() -> None:
+    guide: dict[str, Any] = {
+        'tricks': [
+            {
+                'trophy': 'Sobrevivente',
+                'trick': 'Tente cada atividade uma vez: pescaria, fliperama e golfe.',
+            },
+            {'trophy': 'Pescador', 'trick': 'Vença o desafio de pescaria no Lago Azul.'},
+            {'trophy': 'Fliperama', 'trick': 'Zere um jogo de fliperama no bar do Porto.'},
+            {'trophy': 'Chefão', 'trick': 'Derrote o chefe no Capítulo 9.'},
+        ],
+    }
+    trophies = [
+        trophy(id=2, progressValue=1, progressTarget=3),
+        trophy(id=4, name='Pescador', nameEn='Fisher'),
+        trophy(id=5, name='Fliperama', nameEn='Arcade'),
+        trophy(id=6, name='Chefão', nameEn='Boss'),
+    ]
+    text = nexo.lean_context(context(guide=guide, trophies=trophies), ['Survivor'])
+    assert 'Onde e como fazer os itens de Sobrevivente' in text
+    assert '- Pescador: Vença o desafio de pescaria no Lago Azul.' in text
+    assert '- Fliperama: Zere um jogo de fliperama no bar do Porto.' in text
+    assert 'Chefão: Derrote' not in text
+    # A trophy without a counter is not a checklist: only its own trick comes.
+    plain = nexo.lean_context(context(guide=guide, trophies=trophies), ['Boss'])
+    assert 'Onde e como fazer os itens' not in plain and 'Pescador: Vença' not in plain
+
+
+def test_the_players_own_reading_of_a_trophy_is_checked_item_by_item() -> None:
+    assert 'passe por cada coisa que ele citou: as linhas são os itens do troféu' in nexo.SYSTEM
+    assert 'Um grupo que ele citou ("esportes") se abre nos itens dele' in nexo.SYSTEM
+    assert 'Um "não" e a regra certa sem passar pelo que ele citou não responde' in nexo.SYSTEM
+
+
 def test_asked_if_there_is_a_map_the_answer_says_the_app_has_it() -> None:
     game_map = nexo.MapSummary(
         path='/title/game/1?view=map',
@@ -1426,7 +1518,14 @@ def test_a_collection_answer_links_each_set_to_the_map_already_filtered() -> Non
 
 
 def test_the_tone_fits_a_player_in_the_middle_of_a_session() -> None:
-    assert 'até umas 60 palavras' in nexo.SYSTEM
+    assert 'até umas 60 palavras' not in nexo.SYSTEM
+    assert '60 palavras' not in nexo.SYSTEM
+    assert 'no máximo 6 destaques' not in nexo.SYSTEM
+    assert 'nunca economize informação' in nexo.SYSTEM
+    # A how-to answer keeps what makes the player get the trophy.
+    assert 'traga o que faz a pessoa conseguir de fato: onde, como, o que conta, o que evitar' in (
+        nexo.SYSTEM
+    )
     assert 'Fale como gamer brasileiro fala no chat' in nexo.SYSTEM
     assert 'Nunca mostre conta, campo ou dado interno' in nexo.SYSTEM
     assert 'não fale em "os mais adiantados"' in nexo.SYSTEM
@@ -1444,9 +1543,12 @@ def test_a_list_holds_actions_and_progress_stays_in_a_sentence() -> None:
 
 
 def test_a_short_answer_never_drops_a_fact_the_player_needs() -> None:
-    assert 'O tamanho corta palavras, nunca fatos' in nexo.SYSTEM
     assert (
-        'Alertas (perdível, ponto sem volta, ajuste ou escolha que trava troféu) não contam'
+        'Perdível, ponto sem volta, local exato, número, requisito e ordem entram sempre'
+        in nexo.SYSTEM
+    )
+    assert (
+        'Alertas (perdível, ponto sem volta, ajuste ou escolha que trava troféu) só entram'
         in nexo.SYSTEM
     )
 

@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     ai_provider: Literal['openai', 'anthropic', 'codex'] = 'openai'
     # The longest chat answer, reasoning included, so a request for a long text cannot spend more
     # than a chat is worth. Nexo's answers are ~12 lines.
-    chat_max_output_tokens: int = 1500
+    chat_max_output_tokens: int = 4000
 
     # A provider and model per feature, as `provider` or `provider:model` (`openai:gpt-5.5`,
     # `anthropic:claude-haiku-5-5`). Unset, a feature uses AI_PROVIDER with OPENAI_MODEL or
