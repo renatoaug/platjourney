@@ -992,8 +992,11 @@
       display: none;
     }
 
+    /* The label stays in the link (hidden with font-size 0, for screen readers and the tooltip):
+       without the gap, its empty box no longer pushes the icon off the centre. */
     .nav.journey-nav a {
       justify-content: center;
+      gap: 0;
       padding: 12px 0;
       font-size: 0;
     }
