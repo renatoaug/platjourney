@@ -163,7 +163,7 @@ async def test_start_tip_asks_with_the_context_and_no_history(model: Model) -> N
     [call] = model.calls
     assert call['instructions'] == nexo.SYSTEM
     assert call['tools'] == [{'type': 'web_search'}]
-    assert call['reasoning'] == {'effort': 'low'}
+    assert call['reasoning'] == {'effort': 'medium'}
     [message] = call['input']
     assert message['role'] == 'user'
     assert message['content'].startswith('Jogo: Days Gone (PS4)')

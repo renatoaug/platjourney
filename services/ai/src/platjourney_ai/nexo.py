@@ -1197,7 +1197,7 @@ async def ask_reply(
         ),
         tools=[{'type': 'web_search'}],
         **forced,
-        reasoning={'effort': 'low'},
+        reasoning={'effort': 'medium'},
         max_output_tokens=settings.chat_max_output_tokens,
         input=[
             *turns,
