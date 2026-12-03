@@ -27,12 +27,13 @@ export async function savePushSubscription(user: string, sub: PushSubscription):
 }
 
 export async function pushSubscriptions(user: string): Promise<PushSubscription[]> {
-  return (
+  const rows =
     (await q<PushSubscription[]>(
       "SELECT endpoint, p256dh, auth, phone FROM push_subscription WHERE transport = 'webpush' AND user = $user",
       { user: userRef(user) },
     )) ?? []
-  )
+  // A device saved before it said whether it is a phone comes without the field, not with a blank.
+  return rows.map(({ phone, ...sub }) => (typeof phone === 'boolean' ? { ...sub, phone } : sub))
 }
 
 /**
