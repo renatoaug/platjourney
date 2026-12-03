@@ -279,6 +279,16 @@ export const ACCOUNT_ROUTES: Record<string, ApiHandler> = {
   'GET /api/me': async ({ res, me }) => json(res, 200, { user: await accountUser(me) }),
   'POST /api/account/preferences': savePreferences,
   'POST /api/account/trophy-visibility': saveTrophyVisibility,
+  // The page says it runs as the native app or the web app installed on a phone.
+  'POST /api/account/seen': async ({ req, res, me }) => {
+    const { where } = await readBody(req)
+    if (where !== 'app' && where !== 'pwa') return json(res, 400, { error: 'invalid' })
+    await updateUser(
+      me.id,
+      where === 'app' ? { app_seen_at: new Date() } : { pwa_seen_at: new Date() },
+    )
+    return json(res, 200, { ok: true })
+  },
   'POST /api/account/onboarded': async ({ res, me }) => {
     await updateUser(me.id, { onboarded_at: new Date() })
     return json(res, 200, { ok: true })

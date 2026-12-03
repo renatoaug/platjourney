@@ -14,6 +14,7 @@ import type { AppStateData, Me, Tip } from '../lib/types'
 import { Icon } from '../ui/icon'
 import { toast } from '../ui/toast'
 import { TrophyMedal } from '../ui/trophy-medal'
+import { appWelcomeDue } from './app-move'
 import './push-ask.css'
 
 const messages = defineMessages({
@@ -123,7 +124,9 @@ export function PushAsk() {
   const { me, data } = useApp()
   const t = useMessages(messages)
   // After the account's first data, so native push has its session, and after the introduction.
-  const ready = !!data && !me.demo && !me.visitor && me.onboarded === true && canAsk(me)
+  // The native app's welcome comes first, when it is due: the two never stack.
+  const ready =
+    !!data && !me.demo && !me.visitor && me.onboarded === true && canAsk(me) && !appWelcomeDue(me)
   const reason = ready && data ? askReason(readAsked(), data) : null
   const due = reason !== null
   const [open, setOpen] = useState<{ missed?: Tip } | null>(null)

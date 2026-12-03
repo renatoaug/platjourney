@@ -37,6 +37,9 @@ export interface User {
   demo?: boolean
   // When the first-visit introduction was finished or skipped.
   onboarded_at?: string | Date | null
+  // When the native app, or the web app installed on a phone's home screen, last opened.
+  app_seen_at?: string | Date | null
+  pwa_seen_at?: string | Date | null
   // When the last session-start notice went out.
   session_notice_at?: string | Date | null
   created_at: string

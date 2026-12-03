@@ -11,6 +11,7 @@ import {
 import { Link, type Location, Navigate, NavLink, Route, Routes, useLocation } from 'react-router'
 import { AccountMenu, signOut } from '../components/account-menu'
 import { AppAsk } from '../components/app-ask'
+import { AppWelcome, PwaLeave, reportSeen } from '../components/app-move'
 import { CommandPalette } from '../components/command-palette'
 import { connectAccount, DemoBanner } from '../components/demo'
 import { JourneyChat } from '../components/journey-chat'
@@ -437,10 +438,13 @@ export function Shell() {
     if (!isTitle) document.title = label
   }, [label, isTitle])
 
-  // A browser with notices on says again whether it is a phone (see refreshPush).
+  // A browser with notices on says again whether it is a phone (see refreshPush), and a phone says
+  // whether this is the native app or the installed web app (see reportSeen).
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per page load, for a player
   useEffect(() => {
-    if (!me.demo && !me.visitor) refreshPush().catch(() => {})
+    if (me.demo || me.visitor) return
+    refreshPush().catch(() => {})
+    reportSeen()
   }, [])
 
   useEffect(() => {
@@ -490,6 +494,8 @@ export function Shell() {
         <Onboarding />
         <PushAsk />
         <AppAsk />
+        <PwaLeave />
+        <AppWelcome />
         {privateProfile && <PrivateNotice />}
         <Routes location={modal ? background : location}>
           <Route path="/" element={me.visitor ? <PublicHome /> : <Home />} />

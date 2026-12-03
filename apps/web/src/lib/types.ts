@@ -50,6 +50,10 @@ export interface Me {
   visitor?: boolean
   /** The first-visit introduction was finished or skipped (always false for the demo). */
   onboarded?: boolean
+  /** The player opened the native app on a phone. */
+  hasApp?: boolean
+  /** The player opened the web app installed on a phone's home screen. */
+  hadPwa?: boolean
 }
 
 /** Where a game was saved to the interests from. */

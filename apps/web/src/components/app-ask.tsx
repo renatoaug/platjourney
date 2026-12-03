@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../app/app-state'
 import { defineMessages, Language, useMessages } from '../i18n/i18n'
 import { getLocale } from '../i18n/locale'
-import { type PhonePlatform, phonePlatform, STORE } from '../lib/install'
+import { installed, type PhonePlatform, phonePlatform, STORE } from '../lib/install'
 import { isNative } from '../lib/native'
 import { Icon } from '../ui/icon'
 import { usePushAsking } from './push-ask'
@@ -76,7 +76,14 @@ export function AppAsk() {
   const [open, setOpen] = useState(false)
   const platform = isNative() ? null : phonePlatform()
   // After the account's first data and after the introduction, for a player of their own.
-  const ready = !!data && !me.demo && !me.visitor && me.onboarded === true && !!platform
+  // In the installed web app of a player who has the native app, the note to remove it shows instead.
+  const ready =
+    !!data &&
+    !me.demo &&
+    !me.visitor &&
+    me.onboarded === true &&
+    !!platform &&
+    !(installed() && me.hasApp)
   // biome-ignore lint/correctness/useExhaustiveDependencies: decided once per page load, when ready
   useEffect(() => {
     if (ready && appAskDue(read(), platform, getLocale())) setOpen(true)
