@@ -32,8 +32,15 @@ export function SourceNote({ text }: { text: string }) {
   )
 }
 
-/** Nexo ends answers with a "Fonte: ..." line; split it off so it renders as a source note. */
+// The link to a page of the app that may close an answer after its source line (the game's map).
+const APP_LINK_END = /\n\s*\[[^\]\n]+\]\(\/[^)\s]+\)\s*$/
+
+/** Nexo ends answers with a "Fonte: ..." line, sometimes followed by a link to the game's map;
+ * split the source off so it renders as a source note, and keep the link in the text. */
 export function splitSource(content = ''): [string, string | null] {
-  const m = content.match(/\n\s*(Fontes?:[^\n]+)\s*$/)
-  return m && m.index !== undefined ? [content.slice(0, m.index), m[1].trim()] : [content, null]
+  const link = content.match(APP_LINK_END)
+  const [text, tail] =
+    link?.index !== undefined ? [content.slice(0, link.index), link[0]] : [content, '']
+  const m = text.match(/\n\s*((?:Fontes?|Sources?):[^\n]+)\s*$/)
+  return m && m.index !== undefined ? [text.slice(0, m.index) + tail, m[1].trim()] : [content, null]
 }

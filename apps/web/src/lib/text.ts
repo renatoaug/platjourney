@@ -64,7 +64,7 @@ export const md = (value: unknown): string => {
       // A page of the app itself (a game's map), opened in place. Only the app's own paths.
       .replace(
         /\[([^\]<]+)\]\((\/title\/game\/\d+\?view=map)\)/g,
-        '<a class="md-app-link" href="$2">$1</a>',
+        '<a class="md-app-link" href="$2"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-map"/></svg>$1</a>',
       )
       // A cited source links to the guide page or the video minute; https only. The model cannot
       // write addresses, so these come from the guide store (services/ai, nexo.cite).

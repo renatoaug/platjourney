@@ -3,6 +3,7 @@ import {
   createContext,
   type FormEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   type RefObject,
   useContext,
@@ -12,7 +13,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { defineMessages, getLocale, Language, type Translator, useMessages } from '../../i18n/i18n'
 import { api } from '../../lib/api'
 import type { Game, LibraryGame } from '../../lib/types'
@@ -313,10 +314,21 @@ function AssistantMessage({
   const [body, source] = splitSource(message?.content ?? '')
   const talk = useContext(TalkAboutGame)
   const card = message?.card
+  const navigate = useNavigate()
+  // A link to a page of the app (the game's map) opens in place, not as a new load of the app.
+  const openInApp = (e: MouseEvent<HTMLDivElement>) => {
+    const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a.md-app-link')
+    const to = link?.getAttribute('href')
+    if (!to || e.metaKey || e.ctrlKey) return
+    e.preventDefault()
+    navigate(to)
+  }
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: only catches clicks on the links inside, which keep their own keyboard behaviour
     <div
       className={`msg assistant${pending ? ' pending' : ''}${fresh ? ' is-fresh' : ''}`}
       id={pending ? 'pending' : undefined}
+      onClick={openInApp}
     >
       {!pending && message && <MessageMeta message={message} />}
       {!pending && card?.kind === 'game' && (
