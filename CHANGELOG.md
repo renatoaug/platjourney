@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.123.4](https://github.com/renatoaug/platjourney/compare/v0.123.3...v0.123.4) (2026-12-03)
+
+### Bug Fixes
+
+* **ai:** nexo builds the route it is asked for instead of offering it ([#296](https://github.com/renatoaug/platjourney/issues/296)) ([82abf75](https://github.com/renatoaug/platjourney/commit/82abf7520899b232c6c6f1118e5273b53a90009c))
+
 ## [0.123.3](https://github.com/renatoaug/platjourney/compare/v0.123.2...v0.123.3) (2026-12-03)
 
 ### Bug Fixes
