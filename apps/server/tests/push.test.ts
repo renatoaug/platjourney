@@ -1,9 +1,9 @@
 import './env.ts'
 import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
 import { createDecipheriv, createECDH, createHmac, createPublicKey, verify } from 'node:crypto'
+import * as apns from '../src/apns.ts'
 import { config } from '../src/config.ts'
 import { encryptPayload, pushEnabled, pushTo, sendPush, vapidAuthorization } from '../src/push.ts'
-import * as native from '../src/repository/native-push.ts'
 import * as subs from '../src/repository/push-subscription.ts'
 
 const saved = { ...config.push }
@@ -154,12 +154,12 @@ test('pushTo does nothing when the instance has push off', async () => {
   expect(list).not.toHaveBeenCalled()
 })
 
-test('with the native app on, a phone browser stays quiet and a computer still gets it', async () => {
+test('when the native app took the notice, a phone browser stays quiet and a computer still gets it', async () => {
   const phone = { ...device().sub, endpoint: 'https://push.example/send/phone', phone: true }
   const iphoneBefore = { ...device().sub, endpoint: 'https://web.push.apple.com/old' }
   const computer = { ...device().sub, endpoint: 'https://push.example/send/desk', phone: false }
   spyOn(subs, 'pushSubscriptions').mockResolvedValue([phone, iphoneBefore, computer])
-  spyOn(native, 'nativeDevices').mockResolvedValue([{} as native.NativeDevice])
+  spyOn(apns, 'nativePushTo').mockResolvedValue(1)
   const hit: string[] = []
   spyOn(globalThis, 'fetch').mockImplementation((async (url: string) => {
     hit.push(url)
@@ -171,10 +171,11 @@ test('with the native app on, a phone browser stays quiet and a computer still g
   ])
 })
 
-test('without the native app, the phone browser gets the notice', async () => {
+test('when no native delivery was accepted, the phone browser gets the notice', async () => {
   const phone = { ...device().sub, endpoint: 'https://push.example/send/phone', phone: true }
   spyOn(subs, 'pushSubscriptions').mockResolvedValue([phone])
-  spyOn(native, 'nativeDevices').mockResolvedValue([])
+  // The app is installed but its delivery failed: the browser must not be silenced.
+  spyOn(apns, 'nativePushTo').mockResolvedValue(0)
   const hit: string[] = []
   spyOn(globalThis, 'fetch').mockImplementation((async (url: string) => {
     hit.push(url)
