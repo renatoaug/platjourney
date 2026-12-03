@@ -86,7 +86,7 @@ test('a trophy name with asterisks of its own stays whole in bold', () => {
 
 test('md links a game map page of the app, and no other path', () => {
   expect(md('[Abrir o mapa](/title/game/52189?view=map)')).toBe(
-    '<p><a class="md-app-link" href="/title/game/52189?view=map">Abrir o mapa</a></p>',
+    '<p><a class="md-app-link" href="/title/game/52189?view=map"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-map"/></svg>Abrir o mapa</a></p>',
   )
   expect(md('[x](/settings)')).toBe('<p>[x](/settings)</p>')
 })

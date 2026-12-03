@@ -565,9 +565,11 @@
 
 @layer screens {
   /* One road, one row: the art sits on the rail, the name and where it opens under it. */
+  /* Room above for the chapter labels and the lifted stop, and below for a two-line name, where it
+     opens and its tags (a missable's badge), so nothing touches the edge. */
   .journey-road .road-track {
-    --rail: 138px;
-    height: 268px;
+    --rail: 152px;
+    height: 330px;
   }
 
   .journey-road .road-stop {

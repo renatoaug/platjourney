@@ -302,7 +302,12 @@
       max-height: 75vh;
       padding-bottom: calc(18px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
       border-radius: var(--radius-card) var(--radius-card) 0 0;
-      box-shadow: var(--shadow-popover);
+      /* A sheet over the chat: solid, and the chat behind it darkened, so the list reads alone. */
+      background: var(--color-surface-float);
+      backdrop-filter: blur(20px) saturate(1.2);
+      box-shadow:
+        var(--shadow-popover),
+        0 0 0 100vmax color-mix(in srgb, var(--color-shadow) var(--alpha-strong), transparent);
       animation: nexo-threads-sheet-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 

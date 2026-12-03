@@ -27,3 +27,16 @@ test('a cited source links to its page or video minute, https only, in a new tab
   expect(screen.getAllByRole('link')).toHaveLength(1)
   expect(screen.getByText(/\[X\]\(http:\/\/x\.example\) e Wiki/)).toBeTruthy()
 })
+
+test('a source line followed by the link to the map still becomes the note, and the link stays', () => {
+  const answer =
+    'Zere um fliperama.\n\nFonte: [PowerPyx](https://www.powerpyx.com/gta)\n\n[Ver no mapa: Fliperamas (31)](/title/game/52189?view=map)'
+  expect(splitSource(answer)).toEqual([
+    'Zere um fliperama.\n\n[Ver no mapa: Fliperamas (31)](/title/game/52189?view=map)',
+    'Fonte: [PowerPyx](https://www.powerpyx.com/gta)',
+  ])
+  expect(splitSource('Zere um fliperama.\n\n[Abrir o mapa](/title/game/52189?view=map)')).toEqual([
+    'Zere um fliperama.\n\n[Abrir o mapa](/title/game/52189?view=map)',
+    null,
+  ])
+})
