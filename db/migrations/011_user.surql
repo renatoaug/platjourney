@@ -42,6 +42,9 @@ DEFINE FIELD IF NOT EXISTS demo ON user TYPE bool DEFAULT false;
 DEFINE FIELD IF NOT EXISTS session_notice_at ON user TYPE option<datetime>;
 -- When the player finished or skipped the first-visit introduction; NONE shows it.
 DEFINE FIELD IF NOT EXISTS onboarded_at ON user TYPE option<datetime>;
+-- When the player last opened the native app, and the web app installed on a phone's home screen.
+DEFINE FIELD IF NOT EXISTS app_seen_at ON user TYPE option<datetime>;
+DEFINE FIELD IF NOT EXISTS pwa_seen_at ON user TYPE option<datetime>;
 DEFINE FIELD IF NOT EXISTS created_at ON user TYPE datetime DEFAULT time::now() READONLY;
 DEFINE FIELD IF NOT EXISTS updated_at ON user TYPE datetime DEFAULT time::now() VALUE time::now();
 DEFINE FIELD IF NOT EXISTS last_seen_at ON user TYPE datetime DEFAULT time::now();

@@ -125,7 +125,7 @@ async function saveTrophyVisibility({ req, res, me }: Api) {
 // A device turns push on: the browser's subscription, with the keys that encrypt for it.
 async function savePush({ req, res, me }: Api) {
   if (!pushEnabled()) return json(res, 404, { error: 'push_off' })
-  const { endpoint, keys } = await readBody(req)
+  const { endpoint, keys, phone } = await readBody(req)
   const { p256dh, auth } = (keys ?? {}) as Record<string, unknown>
   if (
     typeof endpoint !== 'string' ||
@@ -134,7 +134,12 @@ async function savePush({ req, res, me }: Api) {
     typeof auth !== 'string'
   )
     return json(res, 400, { error: 'invalid' })
-  await savePushSubscription(me.id, { endpoint, p256dh, auth })
+  await savePushSubscription(me.id, {
+    endpoint,
+    p256dh,
+    auth,
+    ...(typeof phone === 'boolean' ? { phone } : {}),
+  })
   return json(res, 200, { ok: true })
 }
 
@@ -274,6 +279,16 @@ export const ACCOUNT_ROUTES: Record<string, ApiHandler> = {
   'GET /api/me': async ({ res, me }) => json(res, 200, { user: await accountUser(me) }),
   'POST /api/account/preferences': savePreferences,
   'POST /api/account/trophy-visibility': saveTrophyVisibility,
+  // The page says it runs as the native app or the web app installed on a phone.
+  'POST /api/account/seen': async ({ req, res, me }) => {
+    const { where } = await readBody(req)
+    if (where !== 'app' && where !== 'pwa') return json(res, 400, { error: 'invalid' })
+    await updateUser(
+      me.id,
+      where === 'app' ? { app_seen_at: new Date() } : { pwa_seen_at: new Date() },
+    )
+    return json(res, 200, { ok: true })
+  },
   'POST /api/account/onboarded': async ({ res, me }) => {
     await updateUser(me.id, { onboarded_at: new Date() })
     return json(res, 200, { ok: true })

@@ -11,6 +11,7 @@ import {
 } from 'node:crypto'
 import { nativePushTo } from './apns.ts'
 import { config } from './config.ts'
+import { nativeDevices } from './repository/native-push.ts'
 import {
   deletePushSubscription,
   type PushSubscription,
@@ -114,6 +115,11 @@ export async function sendPush(sub: PushSubscription, message: PushMessage): Pro
   return res.status
 }
 
+/** A phone's browser or the app installed from it. A device saved before the app said so counts
+ * as a phone when it is Apple's push service: Web Push on Apple came to the iPhone's home screen. */
+const onPhone = (sub: PushSubscription): boolean =>
+  sub.phone ?? new URL(sub.endpoint).host === 'web.push.apple.com'
+
 /**
  * Sends a message to every device of the user. A device the push service no longer knows (404,
  * 410) is forgotten; any other failure is logged and the rest still get it.
@@ -124,7 +130,10 @@ export async function pushTo(user: { id: string }, message: PushMessage): Promis
     return 0
   })
   if (!pushEnabled()) return sent
+  // With the native app's notices on, a phone's browser stays quiet: one notice, one phone.
+  const app = (await nativeDevices(user.id).catch(() => [])).length > 0
   for (const sub of await pushSubscriptions(user.id)) {
+    if (app && onPhone(sub)) continue
     const status = await sendPush(sub, message).catch((e) => {
       console.warn('push failed:', (e as Error).message.slice(0, 80))
       return 0

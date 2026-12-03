@@ -77,6 +77,9 @@ export const publicUser = (u: User) => ({
   demo: isDemo(u),
   // The demo never stores it: each visitor's browser remembers the introduction instead.
   onboarded: !isDemo(u) && !!u.onboarded_at,
+  // Where the player has opened PlatJourney on a phone: the native app, the installed web app.
+  hasApp: !isDemo(u) && !!u.app_seen_at,
+  hadPwa: !isDemo(u) && !!u.pwa_seen_at,
 })
 
 // The account screen also names the Telegram bot the player is connected to.

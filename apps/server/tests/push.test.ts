@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
 import { createDecipheriv, createECDH, createHmac, createPublicKey, verify } from 'node:crypto'
 import { config } from '../src/config.ts'
 import { encryptPayload, pushEnabled, pushTo, sendPush, vapidAuthorization } from '../src/push.ts'
+import * as native from '../src/repository/native-push.ts'
 import * as subs from '../src/repository/push-subscription.ts'
 
 const saved = { ...config.push }
@@ -151,4 +152,34 @@ test('pushTo does nothing when the instance has push off', async () => {
   const list = spyOn(subs, 'pushSubscriptions').mockResolvedValue([])
   expect(await pushTo({ id: 'user:u1' }, { title: 'Nexo', body: 'x', url: '/' })).toBe(0)
   expect(list).not.toHaveBeenCalled()
+})
+
+test('with the native app on, a phone browser stays quiet and a computer still gets it', async () => {
+  const phone = { ...device().sub, endpoint: 'https://push.example/send/phone', phone: true }
+  const iphoneBefore = { ...device().sub, endpoint: 'https://web.push.apple.com/old' }
+  const computer = { ...device().sub, endpoint: 'https://push.example/send/desk', phone: false }
+  spyOn(subs, 'pushSubscriptions').mockResolvedValue([phone, iphoneBefore, computer])
+  spyOn(native, 'nativeDevices').mockResolvedValue([{} as native.NativeDevice])
+  const hit: string[] = []
+  spyOn(globalThis, 'fetch').mockImplementation((async (url: string) => {
+    hit.push(url)
+    return new Response(null, { status: 201 })
+  }) as unknown as typeof fetch)
+  await pushTo({ id: 'user:u1' }, { title: 'Nexo', body: 'x', url: '/' })
+  expect(hit.filter((u) => u.includes('push.example') || u.includes('apple'))).toEqual([
+    'https://push.example/send/desk',
+  ])
+})
+
+test('without the native app, the phone browser gets the notice', async () => {
+  const phone = { ...device().sub, endpoint: 'https://push.example/send/phone', phone: true }
+  spyOn(subs, 'pushSubscriptions').mockResolvedValue([phone])
+  spyOn(native, 'nativeDevices').mockResolvedValue([])
+  const hit: string[] = []
+  spyOn(globalThis, 'fetch').mockImplementation((async (url: string) => {
+    hit.push(url)
+    return new Response(null, { status: 201 })
+  }) as unknown as typeof fetch)
+  expect(await pushTo({ id: 'user:u1' }, { title: 'Nexo', body: 'x', url: '/' })).toBe(1)
+  expect(hit).toEqual(['https://push.example/send/phone'])
 })

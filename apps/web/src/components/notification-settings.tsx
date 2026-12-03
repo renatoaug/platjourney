@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { defineMessages, Language, useMessages } from '../i18n/i18n'
 import { ApiError, api } from '../lib/api'
+import { STORE } from '../lib/install'
 import { isNativePush, nativePushAvailable } from '../lib/native-push'
 import { disablePush, enablePush, type PushState, pushState } from '../lib/push'
 import type { Me } from '../lib/types'
@@ -25,11 +26,11 @@ const messages = defineMessages({
       off: 'Ligue para receber os avisos como notificação, mesmo com o PlatJourney fechado.',
       denied:
         'As notificações do PlatJourney estão bloqueadas neste aparelho. Libere nas configurações de notificações e volte aqui.',
-      install:
-        'No iPhone, as notificações pedem o PlatJourney na tela de início: toque em Compartilhar, depois em "Adicionar à Tela de Início", e ligue aqui pelo ícone novo.',
+      install: 'No iPhone, as notificações chegam pelo app do PlatJourney, na App Store.',
       native: 'O app ainda não recebe notificações. Use o PlatJourney no navegador.',
       unsupported: 'Este navegador não recebe notificações.',
     },
+    getApp: 'Baixar o app',
     retry: 'Tentar novamente',
     test: 'Enviar um teste',
     testSent: 'Notificação de teste enviada',
@@ -51,11 +52,11 @@ const messages = defineMessages({
       off: 'Turn on to get notices as notifications, even with PlatJourney closed.',
       denied:
         "PlatJourney's notifications are blocked on this device. Allow them in notification settings and come back.",
-      install:
-        'On iPhone, notifications need PlatJourney on the home screen: tap Share, then "Add to Home Screen", and turn them on here from the new icon.',
+      install: 'On iPhone, notifications come through the PlatJourney app, on the App Store.',
       native: "The app doesn't get notifications yet. Use PlatJourney in the browser.",
       unsupported: "This browser doesn't get notifications.",
     },
+    getApp: 'Get the app',
     retry: 'Try again',
     test: 'Send a test',
     testSent: 'Test notification sent',
@@ -121,6 +122,10 @@ export function NotificationSettingsView({
                   >
                     {t('test')}
                   </button>
+                ) : push === 'install' ? (
+                  <a className="text-link setting-action" id="push-get-app" href={STORE.ios}>
+                    {t('getApp')}
+                  </a>
                 ) : null
               }
             />

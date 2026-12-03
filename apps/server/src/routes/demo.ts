@@ -23,7 +23,9 @@ export async function demoAnswered(
   // Connecting an assistant to the demo is allowed: its tools only read.
   if (path === '/api/oauth/authorize' && method === 'POST') return false
   if (
-    (path === '/api/notifications/read' || path === '/api/account/onboarded') &&
+    (path === '/api/notifications/read' ||
+      path === '/api/account/onboarded' ||
+      path === '/api/account/seen') &&
     method === 'POST'
   ) {
     json(res, 200, { ok: true })

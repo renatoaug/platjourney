@@ -99,6 +99,8 @@ test('a device already on is saved again on the server', async () => {
   expect(calls[0].body).toEqual({
     endpoint: 'https://push.example/a',
     keys: { p256dh: 'k', auth: 's' },
+    // Not a phone: the test browser's agent names no phone system.
+    phone: false,
   })
 })
 

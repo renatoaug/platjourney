@@ -15,7 +15,6 @@ import { BoldText } from '../ui/bold-text'
 import { Cover } from '../ui/cover'
 import { Icon } from '../ui/icon'
 import { TrophyMedal } from '../ui/trophy-medal'
-import { InstallGuide, installGuideDue, installPlatform } from './install-guide'
 import './onboarding.css'
 import { BuddyAvatar } from './buddy-avatar'
 
@@ -178,9 +177,6 @@ export function Onboarding() {
   const [open, setOpen] = useState(() =>
     me.visitor ? false : me.demo ? !sessionSeen() : !me.onboarded,
   )
-  const [installStep, setInstallStep] = useState(
-    () => !me.demo && !me.onboarded && installGuideDue(),
-  )
   const profile = useProfile(open)
   // The slides on the player's platinums need the profile: the first waits for it, a while at most.
   const [waited, setWaited] = useState(false)
@@ -212,11 +208,6 @@ export function Onboarding() {
     [me, setMe, navigate],
   )
   if (!open) return null
-  // On a phone, before the introduction: put the app on the home screen first.
-  if (installStep) {
-    const platform = installPlatform()
-    if (platform) return <InstallGuide platform={platform} onDone={() => setInstallStep(false)} />
-  }
   return (
     <Stories
       me={me}

@@ -212,6 +212,8 @@ test('register and login sign in, start watching and set the cookie', async () =
       appLinks: config.appLinks,
       locale: 'pt-BR',
       demo: false,
+      hadPwa: false,
+      hasApp: false,
       onboarded: false,
     })
   }
@@ -424,6 +426,18 @@ test('the introduction is marked seen once and shows as such', async () => {
   expect(users.updateUser).toHaveBeenCalledWith(me.id, { onboarded_at: expect.any(Date) })
   spyOn(auth, 'authenticate').mockResolvedValue(makeUser({ onboarded_at: '2026-10-02T12:00:00Z' }))
   expect((await send('GET', '/api/me')).body.user.onboarded).toBe(true)
+})
+
+test('a phone says where it opened, and the account tells the app and the home-screen web app', async () => {
+  expect((await send('POST', '/api/account/seen', { where: 'app' })).body).toEqual({ ok: true })
+  expect(users.updateUser).toHaveBeenCalledWith(me.id, { app_seen_at: expect.any(Date) })
+  expect((await send('POST', '/api/account/seen', { where: 'pwa' })).body).toEqual({ ok: true })
+  expect(users.updateUser).toHaveBeenCalledWith(me.id, { pwa_seen_at: expect.any(Date) })
+  expect((await send('POST', '/api/account/seen', { where: 'tv' })).status).toBe(400)
+  spyOn(auth, 'authenticate').mockResolvedValue(
+    makeUser({ app_seen_at: '2026-12-01T12:00:00Z', pwa_seen_at: '2026-11-01T12:00:00Z' }),
+  )
+  expect((await send('GET', '/api/me')).body.user).toMatchObject({ hasApp: true, hadPwa: true })
 })
 
 test('preferences take the notices choice', async () => {
@@ -1330,6 +1344,7 @@ describe('the demo', () => {
     const mark = spyOn(activity, 'markNotificationsRead').mockResolvedValue()
     expect((await send('POST', '/api/notifications/read')).body).toEqual({ ok: true })
     expect((await send('POST', '/api/account/onboarded')).body).toEqual({ ok: true })
+    expect((await send('POST', '/api/account/seen', { where: 'app' })).body).toEqual({ ok: true })
     expect((await send('GET', '/api/me')).body.user.onboarded).toBe(false)
     const res = await send('POST', '/api/account/preferences', { locale: 'en' })
     expect(res.body.user).toMatchObject({ locale: 'en', demo: true })
