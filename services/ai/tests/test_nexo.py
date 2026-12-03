@@ -1328,15 +1328,15 @@ def test_a_trophy_that_is_a_checklist_gets_one_line_per_item_with_where() -> Non
     assert '"1 vez" sozinho não ajuda' in nexo.SYSTEM
     assert '("Você já fez 5, faltam 4")' in nexo.SYSTEM
     assert 'Um menu do jogo nunca é a resposta' in nexo.SYSTEM
-    # The length rule makes room for the list.
-    assert 'ou quando a resposta for a lista do que um troféu pede' in nexo.SYSTEM
+    # No length rule squeezes the list.
+    assert 'Não existe limite de palavras ou de linhas' in nexo.SYSTEM
 
 
-def test_a_player_who_got_it_wrong_is_helped_not_corrected_from_above() -> None:
-    assert 'nunca abra com um "Não." seco nem soe como quem corrige' in nexo.SYSTEM
-    assert '"Boa notícia, é bem menos que isso: ..."' in nexo.SYSTEM
-    assert '("Relaxa, **X** não é perdível.")' in nexo.SYSTEM
-    assert '"Não, **X** não é perdível."' not in nexo.SYSTEM
+def test_a_player_who_got_it_wrong_hears_it_first_without_forced_cheer() -> None:
+    assert 'diga logo na primeira frase ("Não, ...", "Quase: ...")' in nexo.SYSTEM
+    assert 'sem entusiasmo forçado nem frase de efeito ("Boa notícia", "Relaxa")' in nexo.SYSTEM
+    assert '"Não, **X** não é perdível."' in nexo.SYSTEM
+    assert 'Boa notícia, é bem menos' not in nexo.SYSTEM
     assert 'Responda só o que foi perguntado' not in nexo.SYSTEM
     assert 'Não empurre dica que ninguém pediu' in nexo.SYSTEM
 
@@ -1519,11 +1519,11 @@ def test_a_collection_answer_links_each_set_to_the_map_already_filtered() -> Non
 
 def test_the_tone_fits_a_player_in_the_middle_of_a_session() -> None:
     assert 'até umas 60 palavras' not in nexo.SYSTEM
-    assert 'Pergunta simples (sim ou não, um local, um número) cabe em umas 60 palavras' in (
-        nexo.SYSTEM
-    )
+    assert '60 palavras' not in nexo.SYSTEM
+    assert 'no máximo 6 destaques' not in nexo.SYSTEM
+    assert 'nunca economize informação' in nexo.SYSTEM
     # A how-to answer keeps what makes the player get the trophy.
-    assert 'leva o que faz a pessoa conseguir: onde, como, o que conta e o que evitar' in (
+    assert 'traga o que faz a pessoa conseguir de fato: onde, como, o que conta, o que evitar' in (
         nexo.SYSTEM
     )
     assert 'Fale como gamer brasileiro fala no chat' in nexo.SYSTEM
@@ -1543,9 +1543,9 @@ def test_a_list_holds_actions_and_progress_stays_in_a_sentence() -> None:
 
 
 def test_a_short_answer_never_drops_a_fact_the_player_needs() -> None:
-    assert 'O tamanho corta palavras, nunca fatos' in nexo.SYSTEM
+    assert 'Perdível, ponto sem volta, local exato, número, requisito e ordem entram sempre' in nexo.SYSTEM
     assert (
-        'Alertas (perdível, ponto sem volta, ajuste ou escolha que trava troféu) não contam'
+        'Alertas (perdível, ponto sem volta, ajuste ou escolha que trava troféu) só entram'
         in nexo.SYSTEM
     )
 
