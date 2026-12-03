@@ -1543,7 +1543,10 @@ def test_a_list_holds_actions_and_progress_stays_in_a_sentence() -> None:
 
 
 def test_a_short_answer_never_drops_a_fact_the_player_needs() -> None:
-    assert 'Perdível, ponto sem volta, local exato, número, requisito e ordem entram sempre' in nexo.SYSTEM
+    assert (
+        'Perdível, ponto sem volta, local exato, número, requisito e ordem entram sempre'
+        in nexo.SYSTEM
+    )
     assert (
         'Alertas (perdível, ponto sem volta, ajuste ou escolha que trava troféu) só entram'
         in nexo.SYSTEM
