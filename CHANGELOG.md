@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.123.2](https://github.com/renatoaug/platjourney/compare/v0.123.1...v0.123.2) (2026-12-03)
+
+### Bug Fixes
+
+* **server:** silence a phone browser only when the native app took the notice ([#294](https://github.com/renatoaug/platjourney/issues/294)) ([e4b187e](https://github.com/renatoaug/platjourney/commit/e4b187ebe89a55d995c7377e909664fa8f7dd71d))
+
 ## [0.123.1](https://github.com/renatoaug/platjourney/compare/v0.123.0...v0.123.1) (2026-12-03)
 
 ### Bug Fixes
