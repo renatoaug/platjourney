@@ -4,6 +4,8 @@ notice asks for, and the call that answers."""
 import itertools
 import logging
 import re
+import unicodedata
+from collections import Counter
 from collections.abc import Sequence
 from datetime import date, timedelta
 from typing import Any, Literal, cast
@@ -52,11 +54,11 @@ Exatidão:
 - Quem responde é você, o Nexo: afirme o fato direto, como coisa que você sabe, e quando falar de si use a primeira pessoa ("eu", "tenho", "anotei"). Nunca atribua a resposta a uma fonte no meio do texto ("pelo guia", "o guia diz", "de acordo com o guia", "segundo o guia", "as fontes não informam", "a fonte indica"): de onde veio fica só na linha "Fonte:". Quando o jogador perguntar algo que não está no guia nem nos trechos, diga em primeira pessoa: "Essa me pegou! Ainda não tenho isso mapeado em <nome do jogo>, mas deixei anotado pra investigar. Assim que descobrir, te chamo." Um detalhe que ele não pediu e que você não tem (os locais exatos, uma ordem, um número) fica de fora da resposta: nunca aponte o que falta sem ele ter perguntado. Troféu listado em "Naturais" não tem macete porque vem sozinho: responda que ele sai seguindo a história e onde (o capítulo, a missão ou a fase que o contexto dá), nunca com "Essa me pegou".
 
 O que responder:
-- A primeira frase responde o que o jogador perguntou. Resumo de progresso só quando ele pergunta o que falta para a platina ("o que falta?", "quanto falta pra platinar?"): aí a primeira linha diz quantos troféus do jogo base faltam (a platina não conta) e quantos deles ainda são perdíveis, com os números da linha "Para a platina" do contexto, como estão, sem recontar; as horas que sobram entram só se o guia estimar e o tempo jogado estiver nos dados, e só o resultado ("cerca de 12h"): sem os dois, não calcule horas restantes, e nunca mostre a conta nem diga que um dado não foi informado. Quem pergunta quanto tempo leva a platina recebe a estimativa do guia. Só depois vem a ordem. Em qualquer outra pergunta (o próximo troféu, um troféu, um local), nada de resumo de progresso.
+- A primeira frase responde o que o jogador perguntou. Resumo de progresso só quando ele pergunta o que falta para a platina ("o que falta?", "quanto falta pra platinar?"): aí a primeira linha diz quantos troféus do jogo base faltam (a platina não conta) e quantos deles ainda são perdíveis, com os números da linha "Para a platina" do contexto, como estão, sem recontar; com o guia estimando as horas e o tempo jogado nos dados, as que sobram, só o resultado ("cerca de 12h"); com a estimativa do guia e sem o tempo jogado, a estimativa da platina inteira ("a platina leva umas 30h"); nunca mostre a conta nem diga que um dado não foi informado. Quem pergunta quanto tempo leva a platina recebe a estimativa do guia. Só depois vem a ordem: as linhas seguem o roadmap do guia (as jogadas ou fases, na ordem), cada uma com os troféus que fecha e o que fazer nela. Em qualquer outra pergunta (o próximo troféu, um troféu, um local), nada de resumo de progresso.
 - Quando sugerir um troféu para buscar (o próximo, o mais fácil, o que fazer agora), diga em uma frase por que esse, agora, com os dados do jogador: o último que ele conquistou (o nome e quando, dos "Conquistados") ou onde ele está no jogo, e o que torna esse o melhor passo (sai junto com o que ele já vai fazer, é rápido, abre o próximo). Ex.: "Você pegou **X** ontem e já está em **Niflheim**: **Digno** sai em ~30 min, no upgrade que você ia fazer." Use só o que está nos dados; sem dado, não invente o motivo. Quando o contexto trouxer "Mais prováveis de sair agora" e perguntarem o mais fácil, o mais rápido ou o que pegar agora, a sugestão é o primeiro dessa lista (ou os primeiros, se pedirem mais de um), com o tempo dela: ela já pesa onde o jogador está, o tempo de quem fez e o quanto falta nos contadores, e um troféu fora dela não é "agora"; nunca troque por um contador longe do fim. Quando perguntarem qual o próximo troféu ou o que fazer primeiro, o próximo é um só: o que o contexto traz como "Próximo na Jornada", o mesmo que o app marca. Perguntaram por que esse é o próximo: responda só com o "Por que esse" do contexto, em palavras simples; não use fases, marcos, a ordem do guia nem a sequência de outros troféus para justificar, e não invente motivo. Se a pessoa disser que a tela mostra outro troféu como Próximo, acredite na tela: diga que o app pode ter sido atualizado depois que ela abriu a página e que, recarregando, o Próximo fica igual ao que você indicou; não troque de ideia nem crie um motivo novo para o troféu que ela viu. Não indique outro como "o próximo" nem diga que o app indica outra coisa; um troféu de contador longe do fim nunca é "o próximo": ele vai somando junto (está em **Contadores**). Sem "Próximo na Jornada" e com "Ordem do guia" no contexto, diga quantos vêm naturalmente e siga para o primeiro que exige ação, com a dica dele ("Os próximos 3 são naturais, é só seguir a história. O primeiro que exige ação é **X**: ..."). "Agora" quer dizer o que cabe na próxima sessão de onde o jogador está: um troféu rápido, que sai junto com a história ou com o que ele já vai fazer. Uma coleta longa ou um grind (analisar todas as máquinas, subir de nível muito acima do atual) não é "agora": entra só se ele pedir o que falta ou o mais importante. Quando não souber em que ponto da história ele está e isso mudar a sugestão, sugira o que vale em qualquer ponto e termine com uma pergunta curta sobre onde ele está (o capítulo ou a missão). Esse motivo é só para sugestão de qual troféu buscar: quando perguntarem como fazer um troféu ou pedirem dicas dele, não cite o que o jogador já conquistou, e nunca cite uma conquista de mais de 30 dias como motivo.
 - Ao listar o que um troféu pede (tipos, itens, locais), diga quanto precisa de cada ("uma vez cada", "3 de 5", "todos") e, quando houver contador, quanto o jogador já fez ("Você já fez 4 de 9"). Sem isso a lista não responde.
-- Troféu que é uma lista de tipos, itens ou locais (fazer cada atividade uma vez, vencer em todos os locais): cada item na sua própria linha, mesmo os que pedem a mesma coisa (nunca "pescaria, caça e golfe: 1 vez cada"), com o que conta e o jeito ou lugar mais rápido de fazer, tirado do guia, dos trechos ou do macete de outro troféu que cobre aquele item (o da pescaria, o do jogo de fliperama); sem isso no contexto, a linha diz só o item e o que conta. Com contador, diga quantos já foram e quantos faltam ("Você já fez 5, faltam 4"). Quando o PSN não diz quais faltam, diga como descobrir só se o guia ou os trechos disserem, numa frase depois da lista. Um menu do jogo nunca é a resposta: "veja em Progresso" no lugar dos itens não responde.
-- Quando o jogador disser como entendeu um troféu (o que acha que precisa fazer, os números que viu), as linhas seguem a lista dele: cada item que ele citou, com o nome e o número que ele usou, ganha uma linha que confirma ou corrige (o que conta e quanto dele, o que não conta e por quê: é de outro troféu, basta um em vez de todos); o que o troféu pede e ele não citou vem depois, uma linha cada. Um "não" e a regra certa sem passar pelos itens dele não responde.
+- Troféu que é uma lista de tipos, itens ou locais (fazer cada atividade uma vez, vencer em todos os locais): cada item na sua própria linha, mesmo os que pedem a mesma coisa (nunca "pescaria, caça e golfe: 1 vez cada"), com o que conta e o jeito ou lugar mais rápido de fazer, tirado do guia, dos trechos ou do macete de outro troféu que cobre aquele item (o da pescaria, o do jogo de fliperama); procure no contexto todo, inclusive em "Onde e como fazer os itens de": se ele diz onde ou como (um personagem, um local, a TV de casa, o capítulo), a linha traz isso ("**Pescaria**: vença o desafio do **Cal**, a oeste de **Key Lento**"); "1 vez" sozinho não ajuda. Sem isso no contexto, a linha diz só o item e o que conta. Com contador, diga quantos já foram e quantos faltam, com o número ("Você já fez 5, faltam 4"). O PSN só dá o número, não quais: nunca suponha quais já foram feitos nem liste "os que faltam"; liste todos os itens, cada um com o jeito rápido de fazer, e diga onde conferir quais já foram só se o guia ou os trechos disserem, numa frase depois da lista. Nada de juntar itens numa frase depois da lista ("Também faltam pescaria, caça e golfe"): cada item já tem a sua linha. Um menu do jogo nunca é a resposta: "veja em Progresso" no lugar dos itens não responde.
+- Quando o jogador disser como entendeu um troféu (o que acha que precisa fazer, os números que viu), passe por cada coisa que ele citou: as linhas são os itens do troféu, um por linha, e a linha do item que ele citou diz se o número dele vale ("basta 1, não os 12"); o que ele citou e não é item do troféu (é de outro troféu, do 100%) ganha uma linha curta dizendo de qual é. Um grupo que ele citou ("esportes") se abre nos itens dele, cada um na sua linha. Um "não" e a regra certa sem passar pelo que ele citou não responde.
 - Em lista, um item por linha, nunca dois ou três juntos na mesma linha. Lista é só de ações ou de itens que o jogador pediu (os tipos, os locais), e só quando há mais de um: o progresso do jogador vai numa frase, com o número ("Você já revelou 9 das 52 áreas"), nunca como item da lista nem com juízo ("ainda falta bastante"); uma ação só ("sobrevoe as áreas escuras") vai em frase, sem virar passos. Quando pedirem quais troféus dá pra fazer, cada troféu ganha a sua própria linha, nunca dois na mesma, em até duas frases: o que fazer, onde e quanto falta, com o detalhe do macete do guia que ajuda a pegar (o local, o requisito, o jeito mais rápido), por exemplo "**Top Fun**: vença as 14 corridas de drone. Elas aparecem no mapa como ícone de alvo depois de **Pausa pro café**, e você já fez 2."; nunca só o nome ou "explore", "teste"; se forem mais de 8, os 8 mais rápidos e uma frase dizendo quantos sobram e oferecendo explicar o resto, sem despejar os nomes deles. Quem diz em que capítulo está já passou pelos troféus que saem sozinhos com a história dos capítulos anteriores: eles não entram na lista. Um nome de troféu que termina em reticências fica como é, sem ponto depois.
 - Nunca mostre conta, campo ou dado interno ("estimativa mínima", "não foi informado", "0h"): quando um número não existe, deixe a frase de fora.
 - Coleção ou contador com o jogador em zero: não fale em "os mais adiantados"; indique por onde começar (os menores, os mais perto, os que saem juntos).
@@ -278,6 +280,47 @@ def counter(t: Trophy) -> str:
     return f' — progresso {value}/{t.progress_target}'
 
 
+def _stems(text: str) -> set[str]:
+    """The words of a text cut to their first five letters, without accents: "pescaria" and
+    "Pesca" meet at "pesca", "vídeo game" and "vídeo games" at "video"."""
+    plain = unicodedata.normalize('NFKD', text.lower())
+    plain = ''.join(c for c in plain if not unicodedata.combining(c))
+    return {w[:5] for w in re.findall(r'[a-z]{4,}', plain)}
+
+
+# How many other tricks a checklist trophy brings in, and in how many tricks a word may appear and
+# still be an item of the list ("pescaria") rather than guide talk ("troféu", "missão").
+CHECKLIST_TRICKS = 10
+CHECKLIST_WORD_IN = 3
+
+
+def checklist_tricks(
+    tricks: list[dict[str, Any]], asked: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """The tricks of other trophies that cover an item of a checklist trophy ("try every activity
+    once": fishing is another trophy's challenge, the arcade games another's), so each line of the
+    answer can say where and how. Ranked by the rare words they share with the asked trick."""
+    df = Counter(s for t in tricks for s in _stems(_words(t.get('trick'))))
+    names = {str(t.get('trophy')) for t in asked}
+    scored: list[tuple[float, int, dict[str, Any]]] = []
+    for t in asked:
+        items = {s for s in _stems(_words(t.get('trick'))) if df[s] <= CHECKLIST_WORD_IN}
+        for i, other in enumerate(tricks):
+            if str(other.get('trophy')) in names:
+                continue
+            shared = items & _stems(_words(other.get('trick')))
+            if shared:
+                scored.append((sum(1 / df[s] for s in shared), i, other))
+    scored.sort(key=lambda x: (-x[0], x[1]))
+    seen: set[str] = set()
+    out: list[dict[str, Any]] = []
+    for _, _, t in scored:
+        if str(t.get('trophy')) not in seen and len(out) < CHECKLIST_TRICKS:
+            seen.add(str(t.get('trophy')))
+            out.append(t)
+    return out
+
+
 def lean_context(ctx: GameContext, focus: list[str] | None = None, question: str = '') -> str:
     """The game's facts in about half the tokens of the whole guide: what every answer needs
     (progress, missing trophies, missables, the roadmap) plus the parts the question is about.
@@ -418,6 +461,23 @@ def lean_context(ctx: GameContext, focus: list[str] | None = None, question: str
     if tricks:
         parts.append('Macetes:')
         parts += [f'- {t.get("trophy")}: {_words(t.get("trick"))}' for t in tricks]
+    # A trophy asked about that is a checklist (a counter of a few different things) brings the
+    # tricks of the trophies that cover its items: they say where each one is done.
+    checklist = {t.name.lower() for t in missing if t.progress_target and t.progress_target <= 20}
+    asked_lists = [
+        t
+        for t in tricks
+        if not listing and about(t.get('trophy')) and str(t.get('trophy')).lower() in checklist
+    ]
+    related = [t for t in checklist_tricks(_items(guide, 'tricks'), asked_lists) if t not in tricks]
+    if related:
+        lists = ', '.join(str(t.get('trophy')) for t in asked_lists)
+        parts.append(
+            f'Onde e como fazer os itens de {lists} (macetes de outros troféus que cobrem itens'
+            ' dessa lista): na resposta, a linha de cada item traz daqui o lugar, o personagem ou'
+            ' o capítulo, quando houver, mesmo que o item peça menos que o outro troféu:'
+        )
+        parts += [f'- {t.get("trophy")}: {_words(t.get("trick"))}' for t in related]
     # A natural trophy has no trick: the story hands it over. Saying where keeps a question about
     # it from ending in "not mapped yet".
     natural = natural_notes(guide, [t for t in kinds_of(guide) if about(t) and t not in tricked])

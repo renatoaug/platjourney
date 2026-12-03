@@ -766,7 +766,10 @@ def test_the_progress_summary_is_only_for_what_is_left():
     # Any other question opens with its own answer, and hours need the time played.
     assert 'A primeira frase responde o que o jogador perguntou' in nexo.SYSTEM
     assert 'nada de resumo de progresso' in nexo.SYSTEM
-    assert 'tempo jogado estiver nos dados' in nexo.SYSTEM
+    assert 'com o guia estimando as horas e o tempo jogado nos dados' in nexo.SYSTEM
+    # Without the time played, the whole platinum's estimate still comes, then the roadmap.
+    assert 'a estimativa da platina inteira ("a platina leva umas 30h")' in nexo.SYSTEM
+    assert 'as linhas seguem o roadmap do guia' in nexo.SYSTEM
 
 
 def test_a_missing_detail_is_only_said_when_the_player_asked_for_it():
@@ -1322,6 +1325,7 @@ def test_a_trophy_that_is_a_checklist_gets_one_line_per_item_with_where() -> Non
     assert 'cada item na sua própria linha, mesmo os que pedem a mesma coisa' in nexo.SYSTEM
     assert 'com o que conta e o jeito ou lugar mais rápido de fazer' in nexo.SYSTEM
     assert 'do macete de outro troféu que cobre aquele item' in nexo.SYSTEM
+    assert '"1 vez" sozinho não ajuda' in nexo.SYSTEM
     assert '("Você já fez 5, faltam 4")' in nexo.SYSTEM
     assert 'Um menu do jogo nunca é a resposta' in nexo.SYSTEM
     # The length rule makes room for the list.
@@ -1337,9 +1341,44 @@ def test_a_player_who_got_it_wrong_is_helped_not_corrected_from_above() -> None:
     assert 'Não empurre dica que ninguém pediu' in nexo.SYSTEM
 
 
+def test_a_checklist_counter_says_how_many_are_left_and_never_guesses_which() -> None:
+    assert 'nunca suponha quais já foram feitos' in nexo.SYSTEM
+    assert 'liste todos os itens, cada um com o jeito rápido de fazer' in nexo.SYSTEM
+    assert 'Nada de juntar itens numa frase depois da lista' in nexo.SYSTEM
+
+
+def test_a_checklist_trophy_brings_the_tricks_of_the_trophies_that_cover_its_items() -> None:
+    guide: dict[str, Any] = {
+        'tricks': [
+            {
+                'trophy': 'Sobrevivente',
+                'trick': 'Tente cada atividade uma vez: pescaria, fliperama e golfe.',
+            },
+            {'trophy': 'Pescador', 'trick': 'Vença o desafio de pescaria no Lago Azul.'},
+            {'trophy': 'Fliperama', 'trick': 'Zere um jogo de fliperama no bar do Porto.'},
+            {'trophy': 'Chefão', 'trick': 'Derrote o chefe no Capítulo 9.'},
+        ],
+    }
+    trophies = [
+        trophy(id=2, progressValue=1, progressTarget=3),
+        trophy(id=4, name='Pescador', nameEn='Fisher'),
+        trophy(id=5, name='Fliperama', nameEn='Arcade'),
+        trophy(id=6, name='Chefão', nameEn='Boss'),
+    ]
+    text = nexo.lean_context(context(guide=guide, trophies=trophies), ['Survivor'])
+    assert 'Onde e como fazer os itens de Sobrevivente' in text
+    assert '- Pescador: Vença o desafio de pescaria no Lago Azul.' in text
+    assert '- Fliperama: Zere um jogo de fliperama no bar do Porto.' in text
+    assert 'Chefão: Derrote' not in text
+    # A trophy without a counter is not a checklist: only its own trick comes.
+    plain = nexo.lean_context(context(guide=guide, trophies=trophies), ['Boss'])
+    assert 'Onde e como fazer os itens' not in plain and 'Pescador: Vença' not in plain
+
+
 def test_the_players_own_reading_of_a_trophy_is_checked_item_by_item() -> None:
-    assert 'as linhas seguem a lista dele' in nexo.SYSTEM
-    assert 'Um "não" e a regra certa sem passar pelos itens dele não responde' in nexo.SYSTEM
+    assert 'passe por cada coisa que ele citou: as linhas são os itens do troféu' in nexo.SYSTEM
+    assert 'Um grupo que ele citou ("esportes") se abre nos itens dele' in nexo.SYSTEM
+    assert 'Um "não" e a regra certa sem passar pelo que ele citou não responde' in nexo.SYSTEM
 
 
 def test_asked_if_there_is_a_map_the_answer_says_the_app_has_it() -> None:
