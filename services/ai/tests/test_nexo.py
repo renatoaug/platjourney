@@ -807,6 +807,13 @@ def test_the_closing_has_its_limits() -> None:
     assert 'se despedir' in nexo.CLOSING
 
 
+def test_a_route_asked_for_comes_in_the_answer_not_as_an_offer() -> None:
+    # "Tem como criar um guia por região?" was answered with the regions' names and "posso
+    # começar pela rota de Mariana County?": the route is the answer, never an offer.
+    assert 'monte já nesta resposta' in nexo.SYSTEM
+    assert 'Nunca feche oferecendo fazer o que o jogador já pediu' in nexo.CLOSING
+
+
 def test_a_resume_names_the_trophies_and_when() -> None:
     assert nexo.resume_note(None) == ''
     note = nexo.resume_note(nexo.Resume(hours_ago=8, open=['Discreta']))
