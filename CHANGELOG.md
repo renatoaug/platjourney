@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.123.1](https://github.com/renatoaug/platjourney/compare/v0.123.0...v0.123.1) (2026-12-03)
+
+### Bug Fixes
+
+* **web:** room on the journey road, a solid conversations sheet and real links in answers ([#293](https://github.com/renatoaug/platjourney/issues/293)) ([6417829](https://github.com/renatoaug/platjourney/commit/64178292b7c4aa4a47c0e4454977cf03968ba5e6))
+
 ## [0.123.0](https://github.com/renatoaug/platjourney/compare/v0.122.4...v0.123.0) (2026-12-03)
 
 ### Features
