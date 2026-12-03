@@ -59,7 +59,8 @@ function dismissed(): boolean {
 function usePush(variant: 'card' | 'row') {
   const { me } = useApp()
   const t = useMessages(messages)
-  const available = !me.demo && (isNativePush() ? nativePushAvailable(me) : !!me.pushKey)
+  // Only the native app invites: in a browser, notices stay a switch in Settings.
+  const available = !me.demo && isNativePush() && nativePushAvailable(me)
   const [state, setState] = useState<PushState | 'loading'>('loading')
   const [busy, setBusy] = useState(false)
   useEffect(() => {

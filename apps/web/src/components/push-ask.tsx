@@ -14,7 +14,6 @@ import type { AppStateData, Me, Tip } from '../lib/types'
 import { Icon } from '../ui/icon'
 import { toast } from '../ui/toast'
 import { TrophyMedal } from '../ui/trophy-medal'
-import { installed } from './install-guide'
 import './push-ask.css'
 
 const messages = defineMessages({
@@ -113,11 +112,10 @@ export function usePushAsking(): boolean {
   return useSyncExternalStore(subscribe, () => asking)
 }
 
-/** Where the bar may ask: the native app with its push, or PlatJourney installed from the browser
- * with Web Push. A browser tab is left to the Home card and the bell. */
+/** Where the bar may ask: the native app with its push. A browser is pointed to the app instead
+ * (app-ask), and its notices stay a switch in Settings. */
 function canAsk(me: Me): boolean {
-  if (isNativePush()) return nativePushAvailable(me)
-  return installed() && !!me.pushKey
+  return isNativePush() && nativePushAvailable(me)
 }
 
 /** Mounted in the shell: decides whether this device has to be asked now. */

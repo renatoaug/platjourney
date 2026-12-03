@@ -1,7 +1,8 @@
 /** Notices as push notifications on this device (Web Push): what the device can do, and turning it
  * on and off. The service worker in public/sw.js shows each notice. */
-import { installed, installPlatform } from '../components/install-guide'
+
 import { api, del } from './api'
+import { installed, phonePlatform } from './install'
 import { isNative } from './native'
 import { disableNativePush, enableNativePush, isNativePush, nativePushState } from './native-push'
 
@@ -20,7 +21,7 @@ function support(): PushState | null {
   if (isNative() && !isNativePush()) return 'native'
   const capable =
     'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
-  if (!capable) return installPlatform() === 'ios' && !installed() ? 'install' : 'unsupported'
+  if (!capable) return phonePlatform() === 'ios' && !installed() ? 'install' : 'unsupported'
   return null
 }
 
@@ -30,7 +31,9 @@ async function subscription(): Promise<PushSubscription | null> {
 }
 
 // The server stores a device as its endpoint and keys, exactly what toJSON() gives.
-const save = (sub: PushSubscription) => api('/api/push/subscription', sub.toJSON())
+// Saved with whether this is a phone: there, the native app's notices take over when it has them on.
+const save = (sub: PushSubscription) =>
+  api('/api/push/subscription', { ...sub.toJSON(), phone: phonePlatform() !== null })
 
 /** Where this device stands. A device already on is saved again, in case the server dropped it. */
 export async function pushState(): Promise<PushState> {
@@ -96,4 +99,12 @@ export function reportPushInvite(where: PushInviteWhere, result: PushInviteResul
   document.dispatchEvent(
     new CustomEvent<PushInviteDetail>(PUSH_INVITE_EVENT, { detail: { where, result } }),
   )
+}
+
+/** On opening, a browser that already has notices on tells the server again what it is, so a
+ * device saved before it said whether it is a phone gets that now. Quiet when anything fails. */
+export async function refreshPush(): Promise<void> {
+  if (isNative() || support() || Notification.permission !== 'granted') return
+  const sub = await subscription().catch(() => null)
+  if (sub) await save(sub).catch(() => {})
 }

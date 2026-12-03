@@ -125,7 +125,7 @@ async function saveTrophyVisibility({ req, res, me }: Api) {
 // A device turns push on: the browser's subscription, with the keys that encrypt for it.
 async function savePush({ req, res, me }: Api) {
   if (!pushEnabled()) return json(res, 404, { error: 'push_off' })
-  const { endpoint, keys } = await readBody(req)
+  const { endpoint, keys, phone } = await readBody(req)
   const { p256dh, auth } = (keys ?? {}) as Record<string, unknown>
   if (
     typeof endpoint !== 'string' ||
@@ -134,7 +134,12 @@ async function savePush({ req, res, me }: Api) {
     typeof auth !== 'string'
   )
     return json(res, 400, { error: 'invalid' })
-  await savePushSubscription(me.id, { endpoint, p256dh, auth })
+  await savePushSubscription(me.id, {
+    endpoint,
+    p256dh,
+    auth,
+    ...(typeof phone === 'boolean' ? { phone } : {}),
+  })
   return json(res, 200, { ok: true })
 }
 

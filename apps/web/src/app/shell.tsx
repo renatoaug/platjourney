@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { Link, type Location, Navigate, NavLink, Route, Routes, useLocation } from 'react-router'
 import { AccountMenu, signOut } from '../components/account-menu'
+import { AppAsk } from '../components/app-ask'
 import { CommandPalette } from '../components/command-palette'
 import { connectAccount, DemoBanner } from '../components/demo'
 import { JourneyChat } from '../components/journey-chat'
@@ -28,6 +29,7 @@ import {
   useMessages,
 } from '../i18n/i18n'
 import { keepBottomBarOnScreen } from '../lib/native'
+import { refreshPush } from '../lib/push'
 import { Community } from '../pages/community'
 import { Game } from '../pages/game'
 import { Games } from '../pages/games'
@@ -435,6 +437,12 @@ export function Shell() {
     if (!isTitle) document.title = label
   }, [label, isTitle])
 
+  // A browser with notices on says again whether it is a phone (see refreshPush).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once per page load, for a player
+  useEffect(() => {
+    if (!me.demo && !me.visitor) refreshPush().catch(() => {})
+  }, [])
+
   useEffect(() => {
     const show = () => setPrivateProfile(true)
     document.addEventListener('api:private-profile', show)
@@ -481,6 +489,7 @@ export function Shell() {
         {me.demo && !me.visitor && <DemoBanner />}
         <Onboarding />
         <PushAsk />
+        <AppAsk />
         {privateProfile && <PrivateNotice />}
         <Routes location={modal ? background : location}>
           <Route path="/" element={me.visitor ? <PublicHome /> : <Home />} />

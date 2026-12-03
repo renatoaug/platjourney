@@ -52,6 +52,23 @@
     height: 16px;
   }
 
+  /* The app's own icon on the bar that points to the store. */
+  .push-ask .app-ask-icon {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-control);
+  }
+
+  /* The store bar's title: one line, the icon beside it already says whose app it is. */
+  .push-ask .app-ask-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
   .push-ask .push-ask-trophy {
     flex: none;
     width: 40px;

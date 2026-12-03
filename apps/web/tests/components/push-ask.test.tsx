@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MockAppState, SAMPLE_DATA, SAMPLE_ME } from '../../src/app/app-state'
-import * as installGuide from '../../src/components/install-guide'
 import { ASK_AGAIN_MS, askReason, MAX_ASKS, PushAsk } from '../../src/components/push-ask'
+import * as install from '../../src/lib/install'
 import * as nativePush from '../../src/lib/native-push'
 import * as push from '../../src/lib/push'
 import type { Me, Tip } from '../../src/lib/types'
@@ -107,13 +107,10 @@ test('it waits for the introduction, and a browser or the demo never sees it', a
   expect(screen.queryByRole('button', { name: 'Ativar' })).toBeNull()
 })
 
-test('PlatJourney installed from the browser asks too, with Web Push; a browser tab does not', async () => {
+test('PlatJourney installed from the browser does not ask: the browser is pointed to the app', async () => {
   device('off', false)
-  spyOn(installGuide, 'installed').mockReturnValue(true)
+  spyOn(install, 'installed').mockReturnValue(true)
   show({ ...player, pushKey: 'AQID' })
-  expect(await screen.findByRole('button', { name: 'Ativar' })).toBeTruthy()
-  cleanup()
-  show({ ...player, pushKey: undefined })
   await settle()
   expect(screen.queryByRole('button', { name: 'Ativar' })).toBeNull()
 })

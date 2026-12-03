@@ -1,14 +1,34 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MockAppState, SAMPLE_ME } from '../../src/app/app-state'
 import { PushInvite } from '../../src/components/push-invite'
+import * as nativePush from '../../src/lib/native-push'
+import * as push from '../../src/lib/push'
 import { PUSH_INVITE_EVENT } from '../../src/lib/push'
 import type { Me } from '../../src/lib/types'
 import { ToastHost } from '../../src/ui/toast'
 import { mockApi } from '../support/web'
 
-// A browser with push and no subscription yet, the permission as given.
+// The native app with push, the system's permission as given; "Turn on" asks the system.
 let permission: NotificationPermission
+function native(
+  start: NotificationPermission,
+  answer: NotificationPermission = 'granted',
+  on = true,
+) {
+  permission = start
+  spyOn(nativePush, 'isNativePush').mockReturnValue(on)
+  spyOn(nativePush, 'nativePushAvailable').mockReturnValue(on)
+  spyOn(push, 'pushState').mockImplementation(async () =>
+    permission === 'granted' ? 'on' : permission === 'denied' ? 'denied' : 'off',
+  )
+  spyOn(push, 'enablePush').mockImplementation(async () => {
+    permission = answer
+    return answer === 'granted' ? 'on' : 'denied'
+  })
+}
+
+// A browser with push and no subscription yet, the permission as given.
 function browser(start: NotificationPermission, answer: NotificationPermission = 'granted') {
   permission = start
   const sub = {
@@ -57,11 +77,14 @@ const show = (variant: 'card' | 'row', me: Me = player) =>
   )
 
 beforeEach(() => localStorage.removeItem('pj.push-invite.done'))
-afterEach(() => localStorage.removeItem('pj.push-invite.done'))
+afterEach(() => {
+  localStorage.removeItem('pj.push-invite.done')
+  mock.restore()
+})
 
 test('the card asks only after the tap, then goes away once notices are on', async () => {
-  browser('default')
-  const calls = mockApi({ 'POST /api/push/subscription': { ok: true } })
+  native('default')
+  mockApi({})
   show('card')
   const enable = await screen.findByRole('button', { name: 'Ativar' }, { timeout: 5000 })
   expect(permission).toBe('default')
@@ -70,11 +93,10 @@ test('the card asks only after the tap, then goes away once notices are on', asy
     timeout: 5000,
   })
   expect(permission).toBe('granted')
-  expect(calls.some((c) => c.method === 'POST')).toBe(true)
 })
 
 test('dismissed, the card stays away on this device', async () => {
-  browser('default')
+  native('default')
   mockApi({})
   const events: unknown[] = []
   document.addEventListener(PUSH_INVITE_EVENT, (e) => events.push((e as CustomEvent).detail))
@@ -89,7 +111,7 @@ test('dismissed, the card stays away on this device', async () => {
 })
 
 test('blocked, the bell explains where to allow it and the card says nothing', async () => {
-  browser('denied')
+  native('denied')
   mockApi({})
   const { unmount } = show('card')
   await new Promise((done) => setTimeout(done, 0))
@@ -103,9 +125,21 @@ test('blocked, the bell explains where to allow it and the card says nothing', a
 })
 
 test('the demo never offers notices', async () => {
-  browser('default')
+  native('default')
   mockApi({})
   show('row', { ...player, demo: true })
+  await new Promise((done) => setTimeout(done, 0))
+  expect(screen.queryByText(/neste aparelho/)).toBeNull()
+})
+
+test('a browser never invites: notices there stay a switch in Settings', async () => {
+  browser('default')
+  mockApi({})
+  show('card')
+  await new Promise((done) => setTimeout(done, 0))
+  expect(screen.queryByText(/Quer que o Nexo/)).toBeNull()
+  cleanup()
+  show('row')
   await new Promise((done) => setTimeout(done, 0))
   expect(screen.queryByText(/neste aparelho/)).toBeNull()
 })

@@ -6,22 +6,30 @@ export interface PushSubscription {
   endpoint: string
   p256dh: string
   auth: string
+  /** A phone's browser or the app installed from it; unknown on devices saved before. */
+  phone?: boolean
 }
 
 /** Saves a device for the user. The same endpoint signed in to another account moves to it. */
 export async function savePushSubscription(user: string, sub: PushSubscription): Promise<void> {
   await q(
     // $auth is SurrealDB's own variable (the signed-in record), so the secret travels as $secret.
-    `UPSERT push_subscription SET transport = 'webpush', user = $user, endpoint = $endpoint, p256dh = $p256dh, auth = $secret
+    `UPSERT push_subscription SET transport = 'webpush', user = $user, endpoint = $endpoint, p256dh = $p256dh, auth = $secret, phone = $phone
      WHERE transport = 'webpush' AND endpoint = $endpoint`,
-    { user: userRef(user), endpoint: sub.endpoint, p256dh: sub.p256dh, secret: sub.auth },
+    {
+      user: userRef(user),
+      endpoint: sub.endpoint,
+      p256dh: sub.p256dh,
+      secret: sub.auth,
+      phone: sub.phone,
+    },
   )
 }
 
 export async function pushSubscriptions(user: string): Promise<PushSubscription[]> {
   return (
     (await q<PushSubscription[]>(
-      "SELECT endpoint, p256dh, auth FROM push_subscription WHERE transport = 'webpush' AND user = $user",
+      "SELECT endpoint, p256dh, auth, phone FROM push_subscription WHERE transport = 'webpush' AND user = $user",
       { user: userRef(user) },
     )) ?? []
   )
