@@ -55,3 +55,11 @@ test('the bar links to the store and both answers close it', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Agora não' }))
   expect([got, later]).toEqual([1, 1])
 })
+
+test("the browser's own install banner is held back", async () => {
+  const { blockInstallBanner } = await import('../../src/lib/install')
+  blockInstallBanner()
+  const e = new Event('beforeinstallprompt', { cancelable: true })
+  window.dispatchEvent(e)
+  expect(e.defaultPrevented).toBe(true)
+})
