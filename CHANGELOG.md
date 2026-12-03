@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.123.5](https://github.com/renatoaug/platjourney/compare/v0.123.4...v0.123.5) (2026-12-03)
+
+### Bug Fixes
+
+* **web:** center the tablet menu's icons ([#297](https://github.com/renatoaug/platjourney/issues/297)) ([60270b2](https://github.com/renatoaug/platjourney/commit/60270b22250f44d0b872524f8537a26ffe22e7de))
+
 ## [0.123.4](https://github.com/renatoaug/platjourney/compare/v0.123.3...v0.123.4) (2026-12-03)
 
 ### Bug Fixes
