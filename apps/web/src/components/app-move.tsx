@@ -18,7 +18,7 @@ const messages = defineMessages({
     leaveLabel: 'Você já tem o app',
     leaveTitle: 'Agora você tem o app do PlatJourney',
     leaveBody:
-      'Este atalho da tela inicial não é mais necessário: o app faz tudo e ainda avisa cada troféu na hora. Para remover, segure o ícone e toque em Remover.',
+      'O atalho que você criou na tela inicial não é mais necessário: o app faz tudo e ainda avisa cada troféu na hora. Para remover, segure o ícone e toque em Remover.',
     close: 'Fechar',
     welcomeLabel: 'Bem-vindo ao app',
     welcomeEyebrow: 'APP DO PLATJOURNEY',
@@ -31,7 +31,7 @@ const messages = defineMessages({
     leaveLabel: 'You have the app',
     leaveTitle: 'You have the PlatJourney app now',
     leaveBody:
-      'This home screen shortcut is no longer needed: the app does everything and tells you about each trophy right away. To remove it, hold the icon and tap Remove.',
+      'The shortcut you made on your home screen is no longer needed: the app does everything and tells you about each trophy right away. To remove it, hold the icon and tap Remove.',
     close: 'Close',
     welcomeLabel: 'Welcome to the app',
     welcomeEyebrow: 'PLATJOURNEY APP',
