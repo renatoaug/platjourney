@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.123.3](https://github.com/renatoaug/platjourney/compare/v0.123.2...v0.123.3) (2026-12-03)
+
+### Bug Fixes
+
+* **web:** hold back the browser's own install banner ([#295](https://github.com/renatoaug/platjourney/issues/295)) ([a683d5c](https://github.com/renatoaug/platjourney/commit/a683d5c37f36614f15b0a3e6105593fda9aabc8a))
+
 ## [0.123.2](https://github.com/renatoaug/platjourney/compare/v0.123.1...v0.123.2) (2026-12-03)
 
 ### Bug Fixes
