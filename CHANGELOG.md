@@ -1,5 +1,7 @@
 # Changelog
 
+## [0.123.6](https://github.com/renatoaug/platjourney/compare/v0.123.5...v0.123.6) (2026-12-03)
+
 ## [0.123.5](https://github.com/renatoaug/platjourney/compare/v0.123.4...v0.123.5) (2026-12-03)
 
 ### Bug Fixes
