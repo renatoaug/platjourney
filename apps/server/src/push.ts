@@ -11,7 +11,6 @@ import {
 } from 'node:crypto'
 import { nativePushTo } from './apns.ts'
 import { config } from './config.ts'
-import { nativeDevices } from './repository/native-push.ts'
 import {
   deletePushSubscription,
   type PushSubscription,
@@ -130,8 +129,9 @@ export async function pushTo(user: { id: string }, message: PushMessage): Promis
     return 0
   })
   if (!pushEnabled()) return sent
-  // With the native app's notices on, a phone's browser stays quiet: one notice, one phone.
-  const app = (await nativeDevices(user.id).catch(() => [])).length > 0
+  // When the native app took the notice, a phone's browser stays quiet: one notice, one phone. If
+  // no native delivery was accepted (no app, or it failed), the phone's browser still gets it.
+  const app = sent > 0
   for (const sub of await pushSubscriptions(user.id)) {
     if (app && onPhone(sub)) continue
     const status = await sendPush(sub, message).catch((e) => {

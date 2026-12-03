@@ -38,7 +38,7 @@ flowchart LR
 
 A notice counts as read once the player opens the bell on any device, or writes anything to Nexo on Telegram (a bot never learns when a message is read, so writing is the closest sign).
 
-Web Push encrypts each message for the browser and signs it with the instance's VAPID key. It works in desktop browsers, on Android and, on iPhone, with PlatJourney added to the home screen (iOS 16.4 or later); in a Safari tab the settings point to the native app on the App Store instead. The native iOS app uses APNs independently of VAPID. Both transports share `push_subscription` and the delivery dispatcher. When the player has the native app's notices on, a phone's Web Push (its browser, or PlatJourney installed from it) is skipped, so the same notice does not arrive twice on one phone; a computer still gets it. A channel that fails never stops the others, nor the sweep.
+Web Push encrypts each message for the browser and signs it with the instance's VAPID key. It works in desktop browsers, on Android and, on iPhone, with PlatJourney added to the home screen (iOS 16.4 or later); in a Safari tab the settings point to the native app on the App Store instead. The native iOS app uses APNs independently of VAPID. Both transports share `push_subscription` and the delivery dispatcher. When the native app accepted the notice on at least one device, a phone's Web Push (its browser, or PlatJourney installed from it) is skipped, so the same notice does not arrive twice on one phone; if no native delivery was accepted, the phone's browser still gets it, and a computer always does. A channel that fails never stops the others, nor the sweep.
 
 ## Kinds of notice
 
