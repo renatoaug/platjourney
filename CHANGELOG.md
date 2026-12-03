@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.123.0](https://github.com/renatoaug/platjourney/compare/v0.122.4...v0.123.0) (2026-12-03)
+
+### Features
+
+* **web:** point phone browsers to the native app, and invite to notices only in it ([#292](https://github.com/renatoaug/platjourney/issues/292)) ([c50ee07](https://github.com/renatoaug/platjourney/commit/c50ee07ef38ba6f4adbff29bd4f8ef7a8dd05d61))
+
 ## [0.122.4](https://github.com/renatoaug/platjourney/compare/v0.122.3...v0.122.4) (2026-12-02)
 
 ### Bug Fixes
