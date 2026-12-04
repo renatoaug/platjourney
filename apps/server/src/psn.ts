@@ -119,13 +119,24 @@ async function findProfile(onlineId: string): Promise<PsnProfile | null> {
   }
 }
 
-// The profile's "About me" text, or null when the profile cannot be read.
-export async function aboutMe(accountId: string): Promise<string | null> {
+// The profile's "About me" text, or null when the profile cannot be read. Read by account first;
+// for some profiles that endpoint returns an empty "About me" while the one by PSN ID returns the
+// text, so an empty answer is checked again by name before it counts as empty.
+export async function aboutMe(accountId: string, onlineId?: string): Promise<string | null> {
+  let byAccount: string | null
   try {
-    const p = await getProfileFromAccountId(await auth(), accountId)
-    return p.aboutMe ?? ''
+    byAccount = (await getProfileFromAccountId(await auth(), accountId)).aboutMe ?? ''
   } catch {
-    return null
+    byAccount = null
+  }
+  if (byAccount || !onlineId) return byAccount
+  try {
+    const { profile } = await getProfileFromUserName(await auth(), onlineId)
+    // Only the same account counts: a PSN ID can change hands.
+    if (profile.accountId !== accountId) return byAccount
+    return profile.aboutMe || byAccount
+  } catch {
+    return byAccount
   }
 }
 

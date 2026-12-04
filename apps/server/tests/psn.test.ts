@@ -178,6 +178,22 @@ test('about me is the text, empty when unset, null when unreadable', async () =>
   expect(await aboutMe('acc')).toBeNull()
 })
 
+test('an empty about me by account is read again by PSN ID, for the same account only', async () => {
+  spyOn(api, 'getProfileFromAccountId').mockResolvedValue({ aboutMe: '' } as never)
+  const byName = spyOn(api, 'getProfileFromUserName').mockResolvedValue({
+    profile: { accountId: 'acc', aboutMe: 'TC-PQS8XB' },
+  } as never)
+  expect(await aboutMe('acc', 'Kratos')).toBe('TC-PQS8XB')
+  expect(byName).toHaveBeenCalledWith(expect.anything(), 'Kratos')
+  // Another account now holding that PSN ID does not count.
+  byName.mockResolvedValue({ profile: { accountId: 'other', aboutMe: 'TC-PQS8XB' } } as never)
+  expect(await aboutMe('acc', 'Kratos')).toBe('')
+  // Without the PSN ID, or when the name lookup fails, the account's answer stands.
+  expect(await aboutMe('acc')).toBe('')
+  byName.mockRejectedValue(new Error('Not Found'))
+  expect(await aboutMe('acc', 'Kratos')).toBe('')
+})
+
 const def = (id: number, over: Record<string, unknown> = {}) => ({
   trophyId: id,
   trophyName: `Troféu ${id}`,
