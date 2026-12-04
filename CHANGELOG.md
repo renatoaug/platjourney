@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.123.16](https://github.com/renatoaug/platjourney/compare/v0.123.15...v0.123.16) (2026-12-04)
+
+### Bug Fixes
+
+* **server:** account recovery also reads About me by PSN ID ([#310](https://github.com/renatoaug/platjourney/issues/310)) ([5addfbe](https://github.com/renatoaug/platjourney/commit/5addfbe8300a83d163f6822096af36d4667e9ee1))
+
 ## [0.123.15](https://github.com/renatoaug/platjourney/compare/v0.123.14...v0.123.15) (2026-12-04)
 
 ### Bug Fixes
