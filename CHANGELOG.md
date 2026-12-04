@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.123.10](https://github.com/renatoaug/platjourney/compare/v0.123.9...v0.123.10) (2026-12-04)
+
+### Bug Fixes
+
+* **ai:** nexo says the counter comes without names, not that the player can't see ([#302](https://github.com/renatoaug/platjourney/issues/302)) ([93b17f4](https://github.com/renatoaug/platjourney/commit/93b17f4ef92440cc7d86917cd8d71fecb7e545ac))
+
 ## [0.123.9](https://github.com/renatoaug/platjourney/compare/v0.123.8...v0.123.9) (2026-12-04)
 
 ### Bug Fixes
