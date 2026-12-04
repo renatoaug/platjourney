@@ -564,12 +564,6 @@ export function ProfileView({
               </ol>
             </div>
           )}
-          {/* One's own profile only: where plugins add their card (the plan); nothing on the public one. */}
-          {!publicView && (
-            <div className="profile-band-side">
-              <RarestPlatinum />
-            </div>
-          )}
         </div>
         <PlatinumCollection
           platinums={d.platinums}
@@ -623,12 +617,6 @@ function ProfileYearPace({
  * the medal. */
 function CollectionEnd({ share }: { share: boolean }) {
   return share ? <ShareCollection /> : <TrophyMedal type="platinum" className="collection-medal" />
-}
-
-/** The anchor under the profile's numbers where plugins add a card (the subscription plan). The
- * rarest platinum it used to show now leads the trophy room, so it draws nothing of its own. */
-function RarestPlatinum() {
-  return null
 }
 
 /** The collection's own words: speaking to the player on their profile, neutral on the public one. */
