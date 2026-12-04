@@ -330,6 +330,11 @@
     font-weight: var(--weight-medium);
   }
 
+  /* One colour for the four numbers: the platinum's own tint made the strip look uneven. */
+  .home-stats > .tile.stat-tile.plat b {
+    color: var(--color-fg);
+  }
+
   .home-stats > .tile.stat-tile b span {
     color: var(--color-fg-muted);
     font-size: var(--text-lg);
@@ -463,16 +468,19 @@
       padding: 10px 12px;
     }
 
-    .home-stats > .tile.stat-tile + .tile.stat-tile {
+    /* Two by two: a line between the columns and one between the rows. The pair selector keeps
+       the strip's own specificity, or the desktop's left border wins over these. */
+    .home-stats > .tile.stat-tile + .tile.stat-tile:nth-child(odd) {
       border-left: 0;
     }
 
-    .home-stats > .tile.stat-tile:nth-child(even) {
-      border-left: 1px solid var(--color-border);
+    .home-stats > .tile.stat-tile + .tile.stat-tile:nth-child(n + 3) {
+      border-top: 1px solid var(--color-border);
     }
 
-    .home-stats > .tile.stat-tile:nth-child(n + 3) {
-      border-top: 1px solid var(--color-border);
+    /* Only two of the four have a bar: on a phone none do, so the cells line up. */
+    .home-stats .stat-tile .stat-bar {
+      display: none;
     }
 
     .home-stats > .tile.stat-tile b {
