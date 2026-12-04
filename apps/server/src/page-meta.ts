@@ -196,7 +196,11 @@ async function profilePage(t: T, name: string): Promise<PageMeta | null> {
   const player = await userByOnlineId(name)
   if (!player || player.demo || player.community_visible === false) return null
   const shown = player.psn_online_id ?? name
+  // A profile has its preview for a shared link, but stays out of search: its content only
+  // appears once the app loads (a crawler gets an empty page, a "soft 404"), and a player's
+  // page is not something to find on Google.
   return {
+    noindex: true,
     canonical: `/profiles/${encodeURIComponent(shown)}`,
     title: t('profileTitle', { name: shown }),
     description: t('profileDescription', { name: shown }),
