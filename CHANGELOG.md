@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.123.17](https://github.com/renatoaug/platjourney/compare/v0.123.16...v0.123.17) (2026-12-04)
+
+### Bug Fixes
+
+* **ai:** nexo answers a bare app download question with the store links ([#311](https://github.com/renatoaug/platjourney/issues/311)) ([2252ad9](https://github.com/renatoaug/platjourney/commit/2252ad98aad5965dd1588706a6ff7863d66c2e8e))
+
 ## [0.123.16](https://github.com/renatoaug/platjourney/compare/v0.123.15...v0.123.16) (2026-12-04)
 
 ### Bug Fixes
