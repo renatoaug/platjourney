@@ -1156,6 +1156,44 @@ def hook_said(hook: str, history: Sequence[Turn]) -> bool:
     return False
 
 
+def explained(
+    focus: Sequence[str], history: Sequence[Turn], ctx: GameContext | None = None
+) -> list[str]:
+    """The trophies in focus that an earlier answer in this chat already covered: an answer of
+    Nexo's (not an automatic notice) that names the trophy. The trophy button opens every
+    question with "Sobre o troféu X:", so without this the checklist rules rebuild the same list
+    each time."""
+    said = [
+        t.content.lower()
+        for t in history[-TOPIC_TURNS * 2 :]
+        if t.role == 'assistant' and not t.content.startswith(NOTICE)
+    ]
+    # Focus holds the names the guides use (often English); answers use the player's language.
+    names = {t.name_en: t.name for t in ctx.trophies} if ctx else {}
+    return [
+        names.get(name, name)
+        for name in focus
+        if any(n.lower() in s for s in said for n in {name, names.get(name, name)})
+    ]
+
+
+def explained_note(
+    focus: Sequence[str], history: Sequence[Turn], ctx: GameContext | None = None
+) -> str:
+    """Tells the model the chat above already has this trophy's explanation."""
+    names = explained(focus, history, ctx)
+    if not names:
+        return ''
+    which = ', '.join(f'**{n}**' for n in names)
+    return (
+        f'\n\nJá explicado nesta conversa: {which}. A sua resposta anterior, acima, já tem o que '
+        'o troféu pede e como fazer cada item. Não liste os itens nem o passo a passo de novo, e '
+        'não repita o que já disse: responda só a pergunta nova, partindo do que a pessoa contou '
+        '(ex.: "já fiz tudo e não caiu" pede o motivo provável e como conferir; "como sei qual '
+        'falta" pede só onde conferir). Se precisar retomar algo, uma frase basta.'
+    )
+
+
 def hook_note(hook: str | None, history: Sequence[Turn] = ()) -> str:
     """A reason for the player to come back, said once at the end of a full answer."""
     if not hook or hook_said(hook, history):
@@ -1446,7 +1484,8 @@ async def _reply(
     context = (
         f'Contexto PSN do jogo atual:\n{lean_context(ctx, focus, text)}'
         f'{await likely_note(ctx, journey)}{resume_note(resume)}'
-        f'{hook_note(hook, history)}{map_note(game_map)}{found}'
+        f'{explained_note(focus, history, ctx)}{hook_note(hook, history)}'
+        f'{map_note(game_map)}{found}'
     )
     if found:
         answered = await ask(text, context, history, ctx.locale, conversation=True)

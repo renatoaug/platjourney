@@ -1759,3 +1759,31 @@ def test_a_counter_without_items_is_about_what_nexo_gets_not_the_game() -> None:
         nexo.SYSTEM
     )
     assert 'não quais você já roubou. Pra descobrir, abra **Progresso**' in nexo.SYSTEM
+
+
+def test_a_trophy_already_explained_in_the_chat_is_not_listed_again() -> None:
+    first = nexo.Turn(
+        role='user', content='Sobre o troféu Pau pra toda obra: Como eu sei qual falta?'
+    )
+    answer = nexo.Turn(
+        role='assistant',
+        content='Veja em **Progresso** > **Atividades**: a que estiver com 0 é a que falta para '
+        '**Pau pra toda obra**.\n- **Pescaria**: pesque uma vez.',
+    )
+    assert nexo.explained(['Pau pra toda obra'], [first, answer]) == ['Pau pra toda obra']
+    note = nexo.explained_note(['Pau pra toda obra'], [first, answer])
+    assert 'Já explicado nesta conversa: **Pau pra toda obra**' in note
+    assert 'Não liste os itens nem o passo a passo de novo' in note
+    # Only Nexo's own answers count: the player naming it, or a notice, is not an explanation.
+    assert nexo.explained(['Pau pra toda obra'], [first]) == []
+    notice = nexo.Turn(role='assistant', content='(Aviso automático) Pau pra toda obra caiu!')
+    assert nexo.explained(['Pau pra toda obra'], [notice]) == []
+    assert nexo.explained_note(['Strike'], [first, answer]) == ''
+
+
+def test_an_explained_trophy_is_found_by_its_player_language_name() -> None:
+    ctx = context()
+    said = [nexo.Turn(role='assistant', content='Para **Colecionador**, ache tudo no mapa.')]
+    # The focus holds the guide's (English) name; the answer used the Portuguese one.
+    assert nexo.explained(['Collector'], said, ctx) == ['Colecionador']
+    assert '**Colecionador**' in nexo.explained_note(['Collector'], said, ctx)
