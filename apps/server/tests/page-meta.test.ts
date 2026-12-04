@@ -66,6 +66,8 @@ test('a game without a guide still names it, and an unknown one keeps the genera
 
 test('a profile is previewed only for someone who shows up in the community', async () => {
   expect((await pageMeta(req(), '/profiles/kratos_br'))?.title).toBe('Kratos_BR · PlatJourney')
+  // Shared links get the preview; search engines leave it out.
+  expect((await pageMeta(req(), '/profiles/kratos_br'))?.noindex).toBe(true)
   spyOn(users, 'userByOnlineId').mockResolvedValue(makeUser({ community_visible: false }))
   expect(await pageMeta(req(), '/profiles/kratos_br')).toBeNull()
 })
