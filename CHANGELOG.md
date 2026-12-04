@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.123.11](https://github.com/renatoaug/platjourney/compare/v0.123.10...v0.123.11) (2026-12-04)
+
+### Bug Fixes
+
+* **ai:** nexo does not rebuild a trophy it already explained in the chat ([#303](https://github.com/renatoaug/platjourney/issues/303)) ([66d4ca1](https://github.com/renatoaug/platjourney/commit/66d4ca148201be18d345f86d09dd0bf1fe385fa2))
+
 ## [0.123.10](https://github.com/renatoaug/platjourney/compare/v0.123.9...v0.123.10) (2026-12-04)
 
 ### Bug Fixes
