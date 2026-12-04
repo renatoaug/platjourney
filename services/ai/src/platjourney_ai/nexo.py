@@ -1211,8 +1211,11 @@ def explained_note(
         'o troféu pede e como fazer cada item. Não liste os itens nem o passo a passo de novo, e '
         'não repita o que já disse: responda só a pergunta nova, partindo do que a pessoa contou '
         '(ex.: "já fiz tudo e não caiu" pede o motivo provável e como conferir; "como sei qual '
-        'falta" pede só onde conferir). Se precisar retomar algo, uma frase basta, sem dizer '
-        'que já explicou ("é o que já te passei", "como eu disse" soam como bronca).'
+        'falta" pede só onde conferir). Se a pergunta é a mesma de antes ("Como pegar?" de novo), '
+        'a pessoa não achou ou não lembra a resposta: dê o essencial em duas ou três frases, sem '
+        'lista, com o que o troféu pede e os itens citados por nome numa frase corrida (ex.: "São '
+        'os 9 tipos, uma vez cada: pescaria, caça, golfe, ..."), o progresso e onde conferir. '
+        'Nunca diga que já explicou ("é o que já te passei", "como eu disse" soam como bronca).'
     )
 
 

@@ -1815,3 +1815,11 @@ def test_a_recap_never_points_out_the_player_asked_before() -> None:
     assert 'at' not in nexo.Turn(role='user', content='x', at='2026-12-01').model_dump(
         exclude={'at'}
     )
+
+
+def test_the_same_question_again_gets_the_gist_in_running_text() -> None:
+    said = [nexo.Turn(role='assistant', content='Para **Colecionador**, ache tudo.')]
+    note = nexo.explained_note(['Collector'], said, context())
+    assert 'Se a pergunta é a mesma de antes ("Como pegar?" de novo)' in note
+    assert 'dê o essencial em duas ou três frases, sem lista' in note
+    assert 'os itens citados por nome numa frase corrida' in note
