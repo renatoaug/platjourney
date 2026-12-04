@@ -6,6 +6,8 @@ Every table has `created_at`, set once by the database. Tables whose rows change
 
 SurrealDB 3 reads an index for `field = $value` but scans the whole table for `field IN $list` and `CONTAINSANY`, even on an indexed field. A lookup by a list of values goes through `qEach` (`apps/server/src/db.ts`), which asks one `=` subquery per value in a single round trip. On an indexed array field, `=` matches a row holding the value among others (`np_communication_ids = $np`), because each element is an index entry.
 
+A table counted over a date range (`WHERE created_at >= $from`, the operator panel's numbers) has an index on that date, or every count reads all its rows whatever the range: `message`, `tip`, `notification`, `interest`, `auth_session`, `dismissal`, `reaction`, `follow`, `session_plan`, `guide_request` and `llm_call` on `created_at`, `medal` on `earned_at` and `title` on `last_updated_at`. `title` is also indexed on `np_communication_id`, for a game's players by its trophy list (`db/migrations/033_query_indexes.surql`).
+
 ## Why SurrealDB
 
 The data is a graph with vectors in it: players, games, trophy lists, guides and passages point at each other, and Nexo and the recommendations search by meaning. SurrealDB holds both in one place ([ADR-002](../decisions/ADR-002-surrealdb.md)):

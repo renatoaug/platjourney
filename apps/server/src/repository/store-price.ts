@@ -1,4 +1,4 @@
-import { plain, q } from '../db.ts'
+import { plain, q, qEach } from '../db.ts'
 import type { PlusTier, StorePrice } from '../psstore.ts'
 import { gameRef } from './game.ts'
 
@@ -10,21 +10,21 @@ export interface StoredPrice extends StorePrice {
 export async function pricesFor(games: string[], region = 'BR'): Promise<Map<string, StoredPrice>> {
   if (!games.length) return new Map()
   const rows = plain(
-    await q<
-      {
-        game: string
-        base: number
-        price: number
-        discount: number
-        ends_at: string | null
-        plus: boolean
-        plus_price: number | null
-        plus_tier: PlusTier | null
-        currency: string
-      }[]
-    >(
-      'SELECT game, base, price, discount, ends_at, plus, plus_price, plus_tier, currency FROM store_price WHERE game IN $games AND region = $region',
-      { games: games.map(gameRef), region },
+    await qEach<{
+      game: string
+      base: number
+      price: number
+      discount: number
+      ends_at: string | null
+      plus: boolean
+      plus_price: number | null
+      plus_tier: PlusTier | null
+      currency: string
+    }>(
+      // One `=` per game: SurrealDB reads the whole table for `IN $list` (docs/design/04-database.md).
+      'SELECT game, base, price, discount, ends_at, plus, plus_price, plus_tier, currency FROM store_price WHERE game = $each AND region = $region',
+      games.map(gameRef),
+      { region },
     ),
   )
   return new Map(
@@ -77,9 +77,9 @@ export async function interestsWithStore(): Promise<
     ),
   )
   const owned = plain(
-    await q<{ game: string; users: string[] }[]>(
-      'SELECT game, array::group(user) AS users FROM title WHERE game IN $games GROUP BY game',
-      { games: saved.map((r) => r.game) },
+    await qEach<{ game: string; users: string[] }>(
+      'SELECT game, array::group(user) AS users FROM title WHERE game = $each GROUP BY game',
+      saved.map((r) => r.game),
     ),
   )
   const owners = new Map(owned.map((r) => [String(r.game), new Set(r.users.map(String))]))

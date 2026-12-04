@@ -1,5 +1,5 @@
 import jpeg from 'jpeg-js'
-import { plain, q, rid } from './db.ts'
+import { plain, q, qEach, rid } from './db.ts'
 import { type Game, gameRef } from './repository/game.ts'
 
 // A game's color: the strongest hue of its cover, as a light color the pages tint their background
@@ -90,9 +90,10 @@ export async function tints(games: Tinted[]): Promise<Map<string, string>> {
   const unique = [...new Map(games.map((g) => [g.id, g])).values()]
   if (!unique.length) return new Map()
   // The color only decorates the page: a failed read sends it without one, and reads nothing new.
-  const rows = await q<{ game: string; color: string; picture: string }[]>(
-    'SELECT game, color, picture FROM game_tint WHERE game IN $games',
-    { games: unique.map((g) => gameRef(g.id)) },
+  // One `=` per game: SurrealDB reads the whole table for `IN $list`.
+  const rows = await qEach<{ game: string; color: string; picture: string }>(
+    'SELECT game, color, picture FROM game_tint WHERE game = $each',
+    unique.map((g) => gameRef(g.id)),
   )
     .then(plain)
     .catch(() => null)

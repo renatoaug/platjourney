@@ -1,4 +1,4 @@
-import { plain, q } from '../db.ts'
+import { plain, q, qEach } from '../db.ts'
 import { userRef } from './user.ts'
 
 /** A player who shows up in the community: everyone but the demo and who turned it off. */
@@ -31,6 +31,10 @@ export async function members(): Promise<Member[]> {
 
 const ids = (users: string[]) => users.map(userRef)
 
+// The lookups below take a list (the members, their lists): SurrealDB reads an index for
+// `field = $value` but the whole table for `field IN $list`, so each goes as one `=` per value
+// (qEach). With `IN`, every rebuild of the community read the whole unlock table twice.
+
 export interface PlatinumEvent {
   user: string
   np: string
@@ -42,18 +46,17 @@ export interface PlatinumEvent {
 
 export async function platinumsSince(users: string[], since: Date): Promise<PlatinumEvent[]> {
   const rows = plain(
-    await q<
-      {
-        user: string
-        np_communication_id: string
-        game: string | null
-        trophy_name: string
-        earned_at: string
-        rarity_rate: number
-      }[]
-    >(
-      'SELECT record::id(user) AS user, np_communication_id, record::id(game) AS game, trophy_name, earned_at, rarity_rate FROM platinum WHERE user IN $users AND earned_at > $since',
-      { users: ids(users), since },
+    await qEach<{
+      user: string
+      np_communication_id: string
+      game: string | null
+      trophy_name: string
+      earned_at: string
+      rarity_rate: number
+    }>(
+      'SELECT record::id(user) AS user, np_communication_id, record::id(game) AS game, trophy_name, earned_at, rarity_rate FROM platinum WHERE user = $each AND earned_at > $since',
+      ids(users),
+      { since },
     ),
   )
   return rows.map((r) => ({
@@ -75,9 +78,15 @@ export interface UnlockRow {
 
 export async function unlocksSince(users: string[], since: Date): Promise<UnlockRow[]> {
   const rows = plain(
-    await q<{ user: string; np_communication_id: string; trophy_id: number; earned_at: string }[]>(
-      'SELECT record::id(user) AS user, np_communication_id, trophy_id, earned_at FROM unlock WHERE user IN $users AND earned_at > $since',
-      { users: ids(users), since },
+    await qEach<{
+      user: string
+      np_communication_id: string
+      trophy_id: number
+      earned_at: string
+    }>(
+      'SELECT record::id(user) AS user, np_communication_id, trophy_id, earned_at FROM unlock WHERE user = $each AND earned_at > $since',
+      ids(users),
+      { since },
     ),
   )
   return rows.map((r) => ({
@@ -95,9 +104,10 @@ const TROPHIES_BEGAN = new Date('2008-01-01T00:00:00Z')
 export async function firstUnlocks(users: string[], nps: string[]): Promise<Map<string, string>> {
   if (!users.length || !nps.length) return new Map()
   const rows = plain(
-    await q<{ user: string; np_communication_id: string; first: string }[]>(
-      'SELECT record::id(user) AS user, np_communication_id, time::min(earned_at) AS first FROM unlock WHERE user IN $users AND np_communication_id IN $nps AND earned_at > $since GROUP BY user, np_communication_id',
-      { users: ids(users), nps, since: TROPHIES_BEGAN },
+    await qEach<{ user: string; np_communication_id: string; first: string }>(
+      'SELECT record::id(user) AS user, np_communication_id, time::min(earned_at) AS first FROM unlock WHERE user = $each AND np_communication_id IN $nps AND earned_at > $since GROUP BY user, np_communication_id',
+      ids(users),
+      { nps, since: TROPHIES_BEGAN },
     ),
   )
   // A list whose only unlocks are placeholders has no first date: it is left out.
@@ -120,18 +130,16 @@ export interface Rarity {
 export async function raritiesOn(nps: string[]): Promise<Map<string, Rarity>> {
   if (!nps.length) return new Map()
   const rows = plain(
-    await q<
-      {
-        np_communication_id: string
-        trophy_id: number
-        type: string
-        name: string
-        name_en: string
-        earned_rate: number
-      }[]
-    >(
-      'SELECT np_communication_id, trophy_id, type, name, name_en, earned_rate FROM trophy_rarity WHERE np_communication_id IN $nps',
-      { nps },
+    await qEach<{
+      np_communication_id: string
+      trophy_id: number
+      type: string
+      name: string
+      name_en: string
+      earned_rate: number
+    }>(
+      'SELECT np_communication_id, trophy_id, type, name, name_en, earned_rate FROM trophy_rarity WHERE np_communication_id = $each',
+      nps,
     ),
   )
   return new Map(
@@ -183,18 +191,16 @@ export interface GameOn {
 export async function gamesOn(nps: string[]): Promise<Map<string, GameOn>> {
   if (!nps.length) return new Map()
   const rows = plain(
-    await q<
-      {
-        np_communication_id: string
-        name: string
-        icon_url: string | null
-        game: string | null
-        cover_url: string | null
-        art_url: string | null
-      }[]
-    >(
-      'SELECT np_communication_id, name, icon_url, record::id(game) AS game, game.cover_url AS cover_url, game.art_url AS art_url FROM title WHERE np_communication_id IN $nps',
-      { nps },
+    await qEach<{
+      np_communication_id: string
+      name: string
+      icon_url: string | null
+      game: string | null
+      cover_url: string | null
+      art_url: string | null
+    }>(
+      'SELECT np_communication_id, name, icon_url, record::id(game) AS game, game.cover_url AS cover_url, game.art_url AS art_url FROM title WHERE np_communication_id = $each',
+      nps,
     ),
   )
   const out = new Map<string, GameOn>()
@@ -217,9 +223,9 @@ export async function medalsOf(
   users: string[],
 ): Promise<{ user: string; kind: MedalKind; at: string }[]> {
   const rows = plain(
-    await q<{ user: string; kind: MedalKind; earned_at: string }[]>(
-      'SELECT record::id(user) AS user, kind, earned_at FROM medal WHERE user IN $users',
-      { users: ids(users) },
+    await qEach<{ user: string; kind: MedalKind; earned_at: string }>(
+      'SELECT record::id(user) AS user, kind, earned_at FROM medal WHERE user = $each',
+      ids(users),
     ),
   )
   return rows.map((r) => ({
@@ -240,9 +246,9 @@ export async function awardMedal(user: string, kind: MedalKind, at: string): Pro
 
 export async function goalTargets(users: string[]): Promise<Map<string, Record<string, number>>> {
   const rows = plain(
-    await q<{ id: string; goal_targets: Record<string, number> | null }[]>(
-      'SELECT record::id(id) AS id, goal_targets FROM user WHERE id IN $users',
-      { users: ids(users) },
+    await qEach<{ id: string; goal_targets: Record<string, number> | null }>(
+      'SELECT record::id(id) AS id, goal_targets FROM $each',
+      ids(users),
     ),
   )
   return new Map(rows.map((r) => [String(r.id), r.goal_targets ?? {}]))
@@ -305,9 +311,9 @@ export async function reactionsOn(
   const out = new Map<string, { counts: Record<ReactionKind, number>; mine: ReactionKind[] }>()
   if (!events.length) return out
   const rows = plain(
-    await q<{ event: string; kind: ReactionKind; user: string }[]>(
-      'SELECT event, kind, record::id(user) AS user FROM reaction WHERE event IN $events',
-      { events },
+    await qEach<{ event: string; kind: ReactionKind; user: string }>(
+      'SELECT event, kind, record::id(user) AS user FROM reaction WHERE event = $each',
+      events,
     ),
   )
   for (const r of rows) {
@@ -331,17 +337,19 @@ export interface InterestCount {
 
 export async function mostWanted(users: string[], year: number): Promise<InterestCount[]> {
   const rows = plain(
-    await q<{ game: string; name: string; cover: string | null; players: number }[]>(
-      'SELECT record::id(game) AS game, game.name AS name, game.cover_url AS cover, count() AS players FROM interest WHERE user IN $users AND year = $year GROUP BY game, name, cover',
-      { users: ids(users), year },
+    await qEach<{ game: string; name: string; cover: string | null }>(
+      'SELECT record::id(game) AS game, game.name AS name, game.cover_url AS cover FROM interest WHERE user = $each AND year = $year',
+      ids(users),
+      { year },
     ),
   )
-  return rows
-    .map((r) => ({
-      game: String(r.game),
-      name: r.name,
-      coverUrl: r.cover ?? null,
-      players: r.players,
-    }))
-    .sort((a, b) => b.players - a.players || a.name.localeCompare(b.name))
+  // One row per player and game: the players are counted here, across the per-player lookups.
+  const counts = new Map<string, InterestCount>()
+  for (const r of rows) {
+    const key = String(r.game)
+    const seen = counts.get(key)
+    if (seen) seen.players++
+    else counts.set(key, { game: key, name: r.name, coverUrl: r.cover ?? null, players: 1 })
+  }
+  return [...counts.values()].sort((a, b) => b.players - a.players || a.name.localeCompare(b.name))
 }
