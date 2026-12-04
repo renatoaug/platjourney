@@ -1722,3 +1722,20 @@ def test_asked_which_trophies_to_do_the_missing_ones_bring_their_tricks() -> Non
 def test_a_trophy_list_question_gets_one_trophy_a_line_with_how() -> None:
     assert 'cada troféu ganha a sua própria linha, nunca dois na mesma' in nexo.SYSTEM
     assert 'nunca só o nome' in nexo.SYSTEM
+
+
+def test_answers_cut_the_obvious_not_the_detail() -> None:
+    assert 'O que encurta a resposta é cortar o óbvio, nunca o detalhe' in nexo.SYSTEM
+    assert (
+        '"pegue uma moto", "entre no prédio", "vá até lá", "repita até conseguir" não são itens'
+        in (nexo.SYSTEM)
+    )
+    # A concrete before and after, not just a rule.
+    assert 'ruim: "- Entre no prédio da **Coffee Stain Studios**.' in nexo.SYSTEM
+    assert 'bom: "Faça 10 pontos no **Flappy Goat**' in nexo.SYSTEM
+    assert 'Lista só quando há 3 ou mais passos que a pessoa não adivinharia' in nexo.SYSTEM
+    assert 'A lista nunca repete a primeira frase' in nexo.SYSTEM
+    assert 'Quando a primeira frase já resolve, não há lista.' in nexo.SYSTEM
+    assert 'se pergunta um detalhe (onde fica um item), responda só esse detalhe' in nexo.SYSTEM
+    # The length cap stays gone.
+    assert 'Não existe limite de palavras ou de linhas' in nexo.SYSTEM
