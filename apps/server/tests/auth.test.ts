@@ -295,6 +295,24 @@ test('finishing a claim needs a pending code found in "About me"', async () => {
   ).toBe('code_not_found')
 })
 
+test('each failed claim is logged with why, so support can tell the player', async () => {
+  const log = spyOn(console, 'log').mockImplementation(() => {})
+  await finishClaim('Kratos', 'long enough', false, 'claim-secret').catch(() => {})
+  spyOn(sessions, 'getVerification').mockResolvedValue(pending)
+  await finishClaim('Kratos', 'long enough', false, 'someone-else').catch(() => {})
+  spyOn(psn, 'aboutMe').mockResolvedValueOnce('')
+  await finishClaim('Kratos', 'long enough', false, 'claim-secret').catch(() => {})
+  spyOn(psn, 'aboutMe').mockResolvedValueOnce('nothing here')
+  await finishClaim('Kratos', 'long enough', false, 'claim-secret').catch(() => {})
+  expect(log.mock.calls.map(([line]) => line)).toEqual([
+    'claim failed: Kratos no_pending_verification (expired or never started)',
+    'claim failed: Kratos no_pending_verification (another device or browser)',
+    'claim failed: Kratos code_not_found (about me empty)',
+    'claim failed: Kratos code_not_found (about me has other text)',
+  ])
+  log.mockRestore()
+})
+
 test('a claimed account nobody had is created', async () => {
   spyOn(sessions, 'getVerification').mockResolvedValue(pending)
   spyOn(psn, 'aboutMe').mockResolvedValue('meu código: tc-abcdef')

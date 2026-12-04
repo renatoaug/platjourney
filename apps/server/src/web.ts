@@ -43,9 +43,10 @@ const messages = defineMessages({
     confirmationMismatch: 'O PSN ID digitado não confere.',
     trophiesPrivate:
       'Seus troféus estão privados na PSN. Deixe "Troféus" visível para "Qualquer pessoa" nas configurações de privacidade e tente de novo.',
-    noPendingVerification: 'O código expirou. Comece de novo.',
+    noPendingVerification:
+      'O código expirou ou foi gerado em outro aparelho ou navegador. Comece de novo e termine no mesmo lugar.',
     codeNotFound:
-      'Ainda não encontramos o código no seu "Sobre mim". Salve o perfil na PSN e tente de novo em alguns segundos.',
+      'Ainda não encontramos o código no seu "Sobre mim". Confira se ele está salvo no perfil da PSN e se o perfil está visível para "Qualquer pessoa" nas configurações de privacidade, e tente de novo em um minuto.',
     profilePrivate:
       'Não conseguimos ler seu perfil. Deixe o perfil visível para "Todos" nas configurações de privacidade da PSN.',
     demoReadOnly:
@@ -62,9 +63,10 @@ const messages = defineMessages({
     confirmationMismatch: "The PSN ID you typed doesn't match.",
     trophiesPrivate:
       'Your trophies are private on PSN. Set "Trophies" to "Anyone" in the privacy settings and try again.',
-    noPendingVerification: 'The code has expired. Start over.',
+    noPendingVerification:
+      'The code has expired or was made on another device or browser. Start over and finish in the same place.',
     codeNotFound:
-      'We haven\'t found the code in your "About me" yet. Save the profile on PSN and try again in a few seconds.',
+      'We haven\'t found the code in your "About me" yet. Check that it is saved on your PSN profile and that the profile is visible to "Anyone" in the privacy settings, then try again in a minute.',
     profilePrivate:
       'We couldn\'t read your profile. Make the profile visible to "Anyone" in the PSN privacy settings.',
     demoReadOnly:
