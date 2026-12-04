@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Any, cast
 
 from . import llm
-from .schemas import GameContext, PlanHistory, PlanJourney, Trophy, TrophyReach
+from .schemas import GameContext, PlanHistory, PlanJourney, Trophy, TrophyReach, TrophyTime
 
 log = logging.getLogger(__name__)
 
@@ -196,8 +196,10 @@ def facts(
         else '',
         'It keeps going over time rather than coming at one moment.' if r and r.keeps_going else '',
         f'The guide says it {KINDS[kind]}.' if kind in KINDS else '',
-        f'Players who earned it took a median of {time.minutes} minutes from their previous trophy '
-        f'({time.players} players, {round(time.same_sitting * 100)}% within the same session).'
+        f'Players who earned it took {time.quick or time.minutes} minutes from their previous '
+        f'trophy when going straight for it (fastest quarter) and a median of {time.minutes} '
+        f'with whatever else they played in between ({time.players} players, '
+        f'{round(time.same_sitting * 100)}% within the same session).'
         if time and time.players >= MIN_PLAYERS
         else '',
         f'In earlier session plans it was earned {outcome.done} of {outcome.offered} times.'
@@ -272,12 +274,22 @@ def median_span(spans: dict[str, float]) -> float:
     return known[-1][0] if known else SPANS['45'][0]
 
 
+def held(estimate: float, real: TrophyTime | None) -> float:
+    """The model's estimate, never faster than the players' fastest quarter. The median is no
+    floor (it counts what they played in between) and no ceiling either: it only comes from the
+    players who did it in one sitting, so a trophy most leave for another day reads too short."""
+    if not real:
+        return estimate
+    return max(estimate, real.quick or real.minutes)
+
+
 def read(
     trophies: list[Trophy], answers: dict[str, Any], journey: PlanJourney | None
 ) -> list[Odds]:
     """The answers as odds. A trophy without both answers is left out. The minutes are the median
-    span (`median_span`). Real times, when enough players have them, are a floor for the minutes:
-    the model never makes a trophy faster than the players who earned it."""
+    span (`median_span`), never faster than the fastest quarter of the players who earned it
+    (going straight for it), when enough have. The median was the floor before, and a trophy done
+    on the way (a drink at a bar) came out at 45 minutes."""
     times = {x.trophy: x for x in (journey.times if journey else []) if x.players >= MIN_PLAYERS}
     out: list[Odds] = []
     for i, t in enumerate(trophies):
@@ -291,7 +303,7 @@ def read(
             Odds(
                 trophy=t.name,
                 chance=round(yes, 2),
-                minutes=max(5, round(max(median_span(spans), real.minutes if real else 0))),
+                minutes=max(5, round(held(median_span(spans), real))),
                 order=i,
             )
         )

@@ -257,12 +257,15 @@ def test_the_journey_gives_the_route_the_position_and_the_real_times() -> None:
     text = planner.plan_input(ctx(), 120, today='2026-10-29', journey=journey)
     assert 'Posição do jogador na história: mission 12 de 35.' in text
     assert 'Rota da jornada, do mais próximo ao mais distante: Coletor; Extra.' in text
-    assert 'Coletor ~40 min (6 jogadores, 50% na mesma sessão)' in text
+    assert 'Coletor: ~40 min indo direto, mediana 40 min (6 jogadores, 50% na mesma sessão)' in text
     assert 'Recente ~5 min' not in text
     assert text.endswith('Tempo disponível nesta sessão: 120 minutos.')
     assert 'Rota da jornada' not in planner.plan_input(ctx(), 120, today='2026-10-29')
     assert 'o primeiro passo é o primeiro troféu da rota' in planner.INSTRUCTIONS
-    assert 'nunca estime menos do que ele' in planner.INSTRUCTIONS
+    assert 'o "indo direto" (o quarto mais rápido) é o mínimo' in planner.INSTRUCTIONS
+    assert 'Nunca aumente os minutos de um passo para encher a sessão' in planner.INSTRUCTIONS
+    assert 'os bônus chegam perto disso, com troféus de verdade' in planner.INSTRUCTIONS
+    assert 'nunca só "abra o menu e descubra qual falta"' in planner.INSTRUCTIONS
 
 
 def test_the_route_history_names_only_missing_trophies_with_enough_routes() -> None:

@@ -10,7 +10,7 @@ import pytest
 
 from platjourney_ai import llm, nexo, odds, planner
 from platjourney_ai.config import settings
-from platjourney_ai.schemas import GameContext, PlanHistory, PlanJourney
+from platjourney_ai.schemas import GameContext, PlanHistory, PlanJourney, TrophyTime
 
 
 def trophy(**over: Any) -> dict[str, Any]:
@@ -133,7 +133,7 @@ def test_each_trophy_carries_what_is_known_about_it() -> None:
     assert 'long grind' in text
     assert 'earned 0 of 5 times' in text
     near = next(t for t in c.trophies if t.name == 'Perto')
-    assert 'median of 25 minutes' in odds.facts(near, c, journey(), None)
+    assert 'a median of 25' in odds.facts(near, c, journey(), None)
 
 
 def test_answers_become_chances_and_minutes_with_real_times_as_a_floor() -> None:
@@ -379,3 +379,14 @@ async def test_nexo_gets_the_likeliest_trophies_for_a_what_now_question(
     asked.clear()
     assert await nexo.likely_note(ctx(), None) == ''
     assert asked == []
+
+
+def test_a_trophy_done_on_the_way_is_not_stretched_to_the_players_median() -> None:
+    real = TrophyTime(trophy='Drinque', minutes=45, players=20, quick=8)
+    # The model says ~10 minutes: the fastest quarter (8) is the floor, not the median (45).
+    assert odds.held(10, real) == 10
+    assert odds.held(5, real) == 8
+    # A long trophy the model times above the median stays as it is.
+    assert odds.held(90, real) == 90
+    # An older server without the fastest quarter: the median stands in, as before.
+    assert odds.held(10, TrophyTime(trophy='X', minutes=30, players=5)) == 30

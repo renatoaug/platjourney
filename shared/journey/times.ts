@@ -11,13 +11,18 @@ const MIN_PLAYERS = 3
 
 export interface TrophyTime {
   trophyId: number
-  /** The median minutes after the trophy before it, among the players who got both in one sitting. */
+  /** The median minutes after the trophy before it, among the players who got both in one sitting.
+   * It counts whatever else they played in between, so for a trophy done on the way it runs long. */
   minutes: number
+  /** The fastest quarter of those players (25th percentile): close to going straight for it. */
+  quick: number
   /** How many players that median comes from. */
   players: number
   /** Of the players who earned it after another trophy, the share that did within the sitting. */
   sameSitting: number
 }
+
+const quantile = (sorted: number[], q: number) => sorted[Math.floor(q * (sorted.length - 1))]
 
 const median = (sorted: number[]) => {
   const mid = Math.floor(sorted.length / 2)
@@ -51,6 +56,7 @@ export function trophyTimes(unlocks: Unlock[]): TrophyTime[] {
     .map(([trophyId, minutes]) => ({
       trophyId,
       minutes: Math.max(1, Math.round(median(minutes.sort((a, b) => a - b)))),
+      quick: Math.max(1, Math.round(quantile(minutes, 0.25))),
       players: minutes.length,
       sameSitting: minutes.length / (after.get(trophyId) ?? minutes.length),
     }))
