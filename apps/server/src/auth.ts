@@ -250,7 +250,7 @@ async function verifiedClaim(onlineId: string, heldSecret?: string): Promise<Ver
   if (!holds(heldSecret, pending))
     throw fail('no_pending_verification', 'another device or browser')
   if (config.auth.skipVerification) return pending
-  const about = await aboutMe(pending.psn_account_id)
+  const about = await aboutMe(pending.psn_account_id, pending.psn_online_id)
   if (about === null) throw fail('profile_private')
   if (!about.toUpperCase().includes(pending.code))
     throw fail('code_not_found', about.trim() ? 'about me has other text' : 'about me empty')
