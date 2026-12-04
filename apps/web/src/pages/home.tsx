@@ -1,4 +1,6 @@
-/** Home: the console (the games, the one played first, on their art), stats, the radar, the annual goal and recent activity. */
+/** Home: a greeting with the player's numbers beside it, the console (the games, the one played
+ * first, on their art), then the radar and Nexo's latest beside the year's goal and the community,
+ * and the releases. On a phone and a tablet it is one column in the same order as the markup. */
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useApp } from '../app/app-state'
@@ -12,7 +14,7 @@ import { Releases } from '../components/releases'
 import { SkinsInvite } from '../components/skins-invite'
 import { StatTiles, StatTilesSkeleton } from '../components/stat-tiles'
 import { TipItem, TipSkeleton } from '../components/tip'
-import { defineMessages, Language, type Translator, useMessages } from '../i18n/i18n'
+import { defineMessages, getLocale, Language, type Translator, useMessages } from '../i18n/i18n'
 import type { ProfileSummary } from '../lib/types'
 import { Icon } from '../ui/icon'
 import { repeat } from '../ui/skeleton'
@@ -85,77 +87,97 @@ export function Home({
   const profile = data?.profile as ProfileSummary | null | undefined
   const tips = data?.tips.filter((tip) => tip.kind !== 'chat').slice(0, 3)
 
+  const today = new Date().toLocaleDateString(getLocale(), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
+
   return (
     <Page path="/">
-      <h1 className="sr-only" id="home-title">
-        {profile ? greeting(t, profile.onlineId) : t('titleFallback')}
-      </h1>
-      <div id="home-hero">{data ? <Console data={data} /> : <ConsoleSkeleton />}</div>
-      {data && <PushInvite variant="card" />}
-      {data && <SkinsInvite />}
-      <section className="tiles" id="tiles" aria-label={t('tilesLabel')}>
-        {data ? <StatTiles profile={profile ?? null} goals={data.goals} /> : <StatTilesSkeleton />}
-      </section>
-      <div className="dashboard-bottom">
-        <section className="library-section">
+      <div className="home">
+        <header className="home-head">
+          <span className="eyebrow home-date">{today}</span>
+          <h1 id="home-title">{profile ? greeting(t, profile.onlineId) : t('titleFallback')}</h1>
+        </header>
+        <div id="home-hero" className="home-hero">
+          {data ? <Console data={data} /> : <ConsoleSkeleton />}
+        </div>
+        {/* Invites come and go: an empty box takes no room. */}
+        <div className="home-invites">
+          {data && <PushInvite variant="card" />}
+          {data && <SkinsInvite />}
+        </div>
+        <section className="tiles home-stats" id="tiles" aria-label={t('tilesLabel')}>
+          {data ? (
+            <StatTiles profile={profile ?? null} goals={data.goals} />
+          ) : (
+            <StatTilesSkeleton />
+          )}
+        </section>
+        <div className="dashboard-bottom">
+          <section className="library-section">
+            <div className="section-head">
+              <div>
+                <span className="eyebrow">{t('radarEyebrow')}</span>
+                <h2>{t('radarTitle')}</h2>
+              </div>
+              <Link to="/games" className="text-link">
+                {t('seeLibrary')} <Icon name="arrow" />
+              </Link>
+            </div>
+            <div id="home-ranking" className="game-grid">
+              {!data ? (
+                <GameCardsSkeleton />
+              ) : data.ranking.length ? (
+                data.ranking
+                  .slice(0, 3)
+                  .map((r, i) => <RadarCard key={r.game} item={r} index={i} />)
+              ) : (
+                <EmptyState
+                  className="empty-panel"
+                  icon="gamepad"
+                  title={t('radarEmptyTitle')}
+                  action={
+                    <Link className="button ghost sm" to="/guides">
+                      <Icon name="search" /> {t('findGame')}
+                    </Link>
+                  }
+                >
+                  {t('radarEmpty')}
+                </EmptyState>
+              )}
+            </div>
+          </section>
+          <div className="card annual-goal" id="home-goal">
+            {data ? <AnnualGoal goals={data.goals} /> : <AnnualGoalSkeleton />}
+          </div>
+        </div>
+        <div className="home-releases">{releases}</div>
+        <div className="home-community">{community}</div>
+        <section className="activity-section">
           <div className="section-head">
             <div>
-              <span className="eyebrow">{t('radarEyebrow')}</span>
-              <h2>{t('radarTitle')}</h2>
+              <span className="eyebrow">{t('tipsEyebrow')}</span>
+              <h2>{t('tipsTitle')}</h2>
             </div>
-            <Link to="/games" className="text-link">
-              {t('seeLibrary')} <Icon name="arrow" />
+            <Link to="/history" className="text-link">
+              {t('seeHistory')} <Icon name="arrow" />
             </Link>
           </div>
-          <div id="home-ranking" className="game-grid">
-            {!data ? (
-              <GameCardsSkeleton />
-            ) : data.ranking.length ? (
-              data.ranking.slice(0, 3).map((r, i) => <RadarCard key={r.game} item={r} index={i} />)
+          <div id="home-tips" className="activity-grid">
+            {!tips ? (
+              repeat(3, () => <TipSkeleton compact />)
+            ) : tips.length ? (
+              tips.map((tip, i) => <TipItem key={tip.id ?? i} tip={tip} compact />)
             ) : (
-              <EmptyState
-                className="empty-panel"
-                icon="gamepad"
-                title={t('radarEmptyTitle')}
-                action={
-                  <Link className="button ghost sm" to="/guides">
-                    <Icon name="search" /> {t('findGame')}
-                  </Link>
-                }
-              >
-                {t('radarEmpty')}
+              <EmptyState className="empty-panel" icon="nexo" title={t('tipsEmptyTitle')}>
+                {t('tipsEmpty')}
               </EmptyState>
             )}
           </div>
         </section>
-        <div className="card annual-goal" id="home-goal">
-          {data ? <AnnualGoal goals={data.goals} /> : <AnnualGoalSkeleton />}
-        </div>
       </div>
-      {releases}
-      {community}
-      <section className="activity-section">
-        <div className="section-head">
-          <div>
-            <span className="eyebrow">{t('tipsEyebrow')}</span>
-            <h2>{t('tipsTitle')}</h2>
-          </div>
-          <Link to="/history" className="text-link">
-            {t('seeHistory')} <Icon name="arrow" />
-          </Link>
-        </div>
-        <div id="home-tips" className="activity-grid">
-          {!tips ? (
-            repeat(3, () => <TipSkeleton compact />)
-          ) : tips.length ? (
-            tips.map((tip, i) => <TipItem key={tip.id ?? i} tip={tip} compact />)
-          ) : (
-            <EmptyState className="empty-panel" icon="nexo" title={t('tipsEmptyTitle')}>
-              {t('tipsEmpty')}
-            </EmptyState>
-          )}
-        </div>
-      </section>
     </Page>
   )
 }
