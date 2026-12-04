@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.123.12](https://github.com/renatoaug/platjourney/compare/v0.123.11...v0.123.12) (2026-12-04)
+
+### Bug Fixes
+
+* **server:** profiles stay out of search ([#304](https://github.com/renatoaug/platjourney/issues/304)) ([c014f11](https://github.com/renatoaug/platjourney/commit/c014f113cf74f21bc87c41e16689de14a580d9be))
+
 ## [0.123.11](https://github.com/renatoaug/platjourney/compare/v0.123.10...v0.123.11) (2026-12-04)
 
 ### Bug Fixes
