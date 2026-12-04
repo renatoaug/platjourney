@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Language } from '../i18n/i18n'
-import { STORE } from '../lib/install'
 import { AppAskView } from './app-ask'
 
 const meta: Meta = { title: 'Components/AppAsk', parameters: { layout: 'fullscreen' } }
@@ -24,7 +23,7 @@ export const Story: Story = {
   render: () => (
     <>
       <Behind />
-      <AppAskView store={STORE.android} onGet={() => {}} onLater={() => {}} />
+      <AppAskView store="https://play.example/app" onGet={() => {}} onLater={() => {}} />
     </>
   ),
 }
@@ -34,7 +33,7 @@ export const IPhone: Story = {
   render: () => (
     <>
       <Behind />
-      <AppAskView store={STORE.ios} onGet={() => {}} onLater={() => {}} />
+      <AppAskView store="https://apps.example/app" onGet={() => {}} onLater={() => {}} />
     </>
   ),
 }

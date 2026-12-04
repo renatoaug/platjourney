@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { defineMessages, Language, useMessages } from '../i18n/i18n'
 import { ApiError, api } from '../lib/api'
-import { STORE } from '../lib/install'
 import { isNativePush, nativePushAvailable } from '../lib/native-push'
 import { disablePush, enablePush, type PushState, pushState } from '../lib/push'
 import type { Me } from '../lib/types'
@@ -78,6 +77,8 @@ interface ViewProps {
   pushAvailable: boolean
   busy: boolean
   demo?: boolean
+  /** The app's App Store page, from the instance's settings; without it there is no link. */
+  appStore?: string | null
   onPush: (on: boolean) => void
   onRetry: () => void
   onTest: () => void
@@ -89,6 +90,7 @@ export function NotificationSettingsView({
   pushAvailable,
   busy,
   demo,
+  appStore,
   onPush,
   onRetry,
   onTest,
@@ -122,8 +124,8 @@ export function NotificationSettingsView({
                   >
                     {t('test')}
                   </button>
-                ) : push === 'install' ? (
-                  <a className="text-link setting-action" id="push-get-app" href={STORE.ios}>
+                ) : push === 'install' && appStore ? (
+                  <a className="text-link setting-action" id="push-get-app" href={appStore}>
                     {t('getApp')}
                   </a>
                 ) : null
@@ -223,6 +225,7 @@ export function NotificationSettings({ user }: { user: Me }) {
       pushAvailable={pushAvailable}
       busy={busy}
       demo={user.demo}
+      appStore={user.appLinks?.ios}
       onPush={changePush}
       onRetry={() => run(async () => setPush(await pushState()))}
       onTest={test}
