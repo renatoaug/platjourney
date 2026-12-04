@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.123.13](https://github.com/renatoaug/platjourney/compare/v0.123.12...v0.123.13) (2026-12-04)
+
+### Bug Fixes
+
+* **ai:** a question asked again gets a kind answer that fits when it was asked ([#305](https://github.com/renatoaug/platjourney/issues/305)) ([061bdbc](https://github.com/renatoaug/platjourney/commit/061bdbcac14a635a59d5fe94e2358d1e01022fa6))
+
 ## [0.123.12](https://github.com/renatoaug/platjourney/compare/v0.123.11...v0.123.12) (2026-12-04)
 
 ### Bug Fixes
