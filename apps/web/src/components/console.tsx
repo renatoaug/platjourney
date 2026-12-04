@@ -122,9 +122,20 @@ const bigCover = (url?: string | null) => url?.replace('/t_cover_big/', '/t_1080
 const isCover = (art?: string | null, cover?: string | null) =>
   !art || (!!cover && art === bigCover(cover)) || art.includes('/t_cover')
 
-function focusLine(c: CurrentGame, note?: string) {
+// A notice opens with the trophies it is about ("🏆 Name! 🏆 Other"): a header for the notice,
+// not something to say on the card.
+const TROPHY_HEADER = /^\s*(?:🏆|🥇|🥈|🥉|💎)/u
+
+/** The line under the game: the next trophy to go for, else the first paragraph of Nexo's last
+ * note that is its own words. A finished list gets none: the card says it is complete. */
+function focusLine(c: CurrentGame, done: boolean, note?: string) {
+  if (done) return undefined
   const next = c.focus?.trophy
-  return next ? `${trophyName(next)}: ${trophyDetail(next)}` : note?.split(/\n\s*\n/)[0]
+  if (next) return `${trophyName(next)}: ${trophyDetail(next)}`
+  return note
+    ?.split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .find((p) => p && !TROPHY_HEADER.test(p))
 }
 
 function items(data: AppStateData, platinums: Platinum[] | null, includeDlc: boolean): Item[] {
@@ -155,7 +166,7 @@ function items(data: AppStateData, platinums: Platinum[] | null, includeDlc: boo
       hours: c.hoursPlayed,
       guideHours: c.guide?.hours,
       platform: c.platform,
-      tip: focusLine(c, tip?.content),
+      tip: focusLine(c, progress.progress >= 100, tip?.content),
       context: c.np,
       target: c.focus?.trophy && trophyName(c.focus.trophy),
     })
