@@ -56,7 +56,8 @@ export interface GameContext {
   unlisted?: boolean
 }
 
-type Turn = { role: 'user' | 'assistant'; content: string }
+// `at` lets the AI service tell this sitting from a question asked again days later.
+type Turn = { role: 'user' | 'assistant'; content: string; at: string }
 
 // The chat so far plus the latest automatic notices, in order, so a reply like
 // "e o próximo?" to a trophy notice has what it refers to. Notices are not chat
@@ -76,7 +77,7 @@ async function conversation(user: User, game?: string): Promise<Turn[]> {
     })),
   ]
     .sort((a, b) => a.at.localeCompare(b.at))
-    .map(({ role, content }) => ({ role, content }))
+    .map(({ role, content, at }) => ({ role, content, at }))
 }
 
 // Every call here is model work the plugins may refuse (see plugins.ts). With `remember`, the
