@@ -220,6 +220,8 @@ test('a question about what to go for now carries the journey, for Nexo to weigh
 test('what counts as asking what to go for now', () => {
   for (const q of [
     'qual o mais fácil?',
+    'Qual o mais tranquilo?',
+    'qual o mais de boa',
     'Qual o próximo troféu?',
     'o que eu faço agora',
     'o que pego agora?',

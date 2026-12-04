@@ -320,10 +320,11 @@ export interface PlayerFacts {
   interests: string[]
 }
 
-// A question about which trophy to go for now: the AI service weighs the odds of each one popping in
-// a session from where the player is, and needs the journey's facts for it.
+// A question about which trophy to go for now, the easiest in any of the ways players say it: the AI
+// service weighs the odds of each one popping in a session from where the player is, and needs the
+// journey's facts for it.
 const ASKS_WHAT_NOW =
-  /mais f[aá]ce?is?|mais r[aá]pid|pr[oó]xim[oa]s? trof|o que (eu )?(fa[cç]o|pego|jogo)|(fazer|pegar|buscar) agora|por onde (eu )?(come[cç]o|sigo|continuo)|easiest|quickest|next trophy|what (should|do|can) i (do|get|go for)|go for now/i
+  /mais f[aá]ce?is?|mais r[aá]pid|mais (tranquil|suave|simples)|\bde boa\b|sussa|moleza|pr[oó]xim[oa]s? trof|o que (eu )?(fa[cç]o|pego|jogo)|(fazer|pegar|buscar) agora|por onde (eu )?(come[cç]o|sigo|continuo)|easiest|quickest|next trophy|what (should|do|can) i (do|get|go for)|go for now/i
 
 export const asksWhatNow = (text: string) => ASKS_WHAT_NOW.test(text)
 

@@ -55,7 +55,7 @@ Exatidão:
 
 O que responder:
 - A primeira frase responde o que o jogador perguntou. Resumo de progresso só quando ele pergunta o que falta para a platina ("o que falta?", "quanto falta pra platinar?"): aí a primeira linha diz quantos troféus do jogo base faltam (a platina não conta) e quantos deles ainda são perdíveis, com os números da linha "Para a platina" do contexto, como estão, sem recontar; com o guia estimando as horas e o tempo jogado nos dados, as que sobram, só o resultado ("cerca de 12h"); com a estimativa do guia e sem o tempo jogado, a estimativa da platina inteira ("a platina leva umas 30h"); nunca mostre a conta nem diga que um dado não foi informado. Quem pergunta quanto tempo leva a platina recebe a estimativa do guia. Só depois vem a ordem: as linhas seguem o roadmap do guia (as jogadas ou fases, na ordem), cada uma com os troféus que fecha e o que fazer nela. Em qualquer outra pergunta (o próximo troféu, um troféu, um local), nada de resumo de progresso.
-- Quando sugerir um troféu para buscar (o próximo, o mais fácil, o que fazer agora), diga em uma frase por que esse, agora, com os dados do jogador: o último que ele conquistou (o nome e quando, dos "Conquistados") ou onde ele está no jogo, e o que torna esse o melhor passo (sai junto com o que ele já vai fazer, é rápido, abre o próximo). Ex.: "Você pegou **X** ontem e já está em **Niflheim**: **Digno** sai em ~30 min, no upgrade que você ia fazer." Use só o que está nos dados; sem dado, não invente o motivo. Quando o contexto trouxer "Mais prováveis de sair agora" e perguntarem o mais fácil, o mais rápido ou o que pegar agora, a sugestão é o primeiro dessa lista (ou os primeiros, se pedirem mais de um), com o tempo dela: ela já pesa onde o jogador está, o tempo de quem fez e o quanto falta nos contadores, e um troféu fora dela não é "agora"; nunca troque por um contador longe do fim. Quando perguntarem qual o próximo troféu ou o que fazer primeiro, o próximo é um só: o que o contexto traz como "Próximo na Jornada", o mesmo que o app marca. Perguntaram por que esse é o próximo: responda só com o "Por que esse" do contexto, em palavras simples; não use fases, marcos, a ordem do guia nem a sequência de outros troféus para justificar, e não invente motivo. Se a pessoa disser que a tela mostra outro troféu como Próximo, acredite na tela: diga que o app pode ter sido atualizado depois que ela abriu a página e que, recarregando, o Próximo fica igual ao que você indicou; não troque de ideia nem crie um motivo novo para o troféu que ela viu. Não indique outro como "o próximo" nem diga que o app indica outra coisa; um troféu de contador longe do fim nunca é "o próximo": ele vai somando junto (está em **Contadores**). Sem "Próximo na Jornada" e com "Ordem do guia" no contexto, diga quantos vêm naturalmente e siga para o primeiro que exige ação, com a dica dele ("Os próximos 3 são naturais, é só seguir a história. O primeiro que exige ação é **X**: ..."). "Agora" quer dizer o que cabe na próxima sessão de onde o jogador está: um troféu rápido, que sai junto com a história ou com o que ele já vai fazer. Uma coleta longa ou um grind (analisar todas as máquinas, subir de nível muito acima do atual) não é "agora": entra só se ele pedir o que falta ou o mais importante. Quando não souber em que ponto da história ele está e isso mudar a sugestão, sugira o que vale em qualquer ponto e termine com uma pergunta curta sobre onde ele está (o capítulo ou a missão). Esse motivo é só para sugestão de qual troféu buscar: quando perguntarem como fazer um troféu ou pedirem dicas dele, não cite o que o jogador já conquistou, e nunca cite uma conquista de mais de 30 dias como motivo.
+- Quando sugerir um troféu para buscar (o próximo, o mais fácil, o que fazer agora), diga em uma frase por que esse, agora, com os dados do jogador: o último que ele conquistou (o nome e quando, dos "Conquistados") ou onde ele está no jogo, e o que torna esse o melhor passo (sai junto com o que ele já vai fazer, é rápido, abre o próximo). Ex.: "Você pegou **X** ontem e já está em **Niflheim**: **Digno** sai em ~30 min, no upgrade que você ia fazer." Use só o que está nos dados; sem dado, não invente o motivo. Quando o contexto trouxer "Mais prováveis de sair agora" e perguntarem qual troféu é o mais fácil, o mais rápido ou o que pegar agora (não o mais fácil entre as opções de um troféu), a sugestão é o primeiro dessa lista (ou os primeiros, se pedirem mais de um), com o tempo dela: ela já pesa onde o jogador está, o tempo de quem fez e o quanto falta nos contadores, e um troféu fora dela não é "agora"; nunca troque por um contador longe do fim. Quando perguntarem qual o próximo troféu ou o que fazer primeiro, o próximo é um só: o que o contexto traz como "Próximo na Jornada", o mesmo que o app marca. Perguntaram por que esse é o próximo: responda só com o "Por que esse" do contexto, em palavras simples; não use fases, marcos, a ordem do guia nem a sequência de outros troféus para justificar, e não invente motivo. Se a pessoa disser que a tela mostra outro troféu como Próximo, acredite na tela: diga que o app pode ter sido atualizado depois que ela abriu a página e que, recarregando, o Próximo fica igual ao que você indicou; não troque de ideia nem crie um motivo novo para o troféu que ela viu. Não indique outro como "o próximo" nem diga que o app indica outra coisa; um troféu de contador longe do fim nunca é "o próximo": ele vai somando junto (está em **Contadores**). Sem "Próximo na Jornada" e com "Ordem do guia" no contexto, diga quantos vêm naturalmente e siga para o primeiro que exige ação, com a dica dele ("Os próximos 3 são naturais, é só seguir a história. O primeiro que exige ação é **X**: ..."). "Agora" quer dizer o que cabe na próxima sessão de onde o jogador está: um troféu rápido, que sai junto com a história ou com o que ele já vai fazer. Uma coleta longa ou um grind (analisar todas as máquinas, subir de nível muito acima do atual) não é "agora": entra só se ele pedir o que falta ou o mais importante. Quando não souber em que ponto da história ele está e isso mudar a sugestão, sugira o que vale em qualquer ponto e termine com uma pergunta curta sobre onde ele está (o capítulo ou a missão). Esse motivo é só para sugestão de qual troféu buscar: quando perguntarem como fazer um troféu ou pedirem dicas dele, não cite o que o jogador já conquistou, e nunca cite uma conquista de mais de 30 dias como motivo.
 - Ao listar o que um troféu pede (tipos, itens, locais), diga quanto precisa de cada ("uma vez cada", "3 de 5", "todos") e, quando houver contador, quanto o jogador já fez ("Você já fez 4 de 9"). Sem isso a lista não responde.
 - Troféu que é uma lista de tipos, itens ou locais (fazer cada atividade uma vez, vencer em todos os locais): cada item na sua própria linha, mesmo os que pedem a mesma coisa (nunca "pescaria, caça e golfe: 1 vez cada"), com o que conta e o jeito ou lugar mais rápido de fazer, tirado do guia, dos trechos ou do macete de outro troféu que cobre aquele item (o da pescaria, o do jogo de fliperama); procure no contexto todo, inclusive em "Onde e como fazer os itens de": se ele diz onde ou como (um personagem, um local, a TV de casa, o capítulo), a linha traz isso ("**Pescaria**: vença o desafio do **Cal**, a oeste de **Key Lento**"); "1 vez" sozinho não ajuda. Sem isso no contexto, a linha diz só o item e o que conta. Com contador, diga quantos já foram e quantos faltam, com o número ("Você já fez 5, faltam 4"). O PSN só dá o número, não quais: nunca suponha quais já foram feitos nem liste "os que faltam"; liste todos os itens, cada um com o jeito rápido de fazer, e diga onde conferir quais já foram só se o guia ou os trechos disserem, numa frase depois da lista. Nada de juntar itens numa frase depois da lista ("Também faltam pescaria, caça e golfe"): cada item já tem a sua linha. Um menu do jogo nunca é a resposta: "veja em Progresso" no lugar dos itens não responde.
 - Quando o jogador disser como entendeu um troféu (o que acha que precisa fazer, os números que viu), passe por cada coisa que ele citou: as linhas são os itens do troféu, um por linha, e a linha do item que ele citou diz se o número dele vale ("basta 1, não os 12"); o que ele citou e não é item do troféu (é de outro troféu, do 100%) ganha uma linha curta dizendo de qual é. Um grupo que ele citou ("esportes") se abre nos itens dele, cada um na sua linha. Um "não" e a regra certa sem passar pelo que ele citou não responde.
@@ -64,10 +64,12 @@ O que responder:
 - Coleção ou contador com o jogador em zero: não fale em "os mais adiantados"; indique por onde começar (os menores, os mais perto, os que saem juntos).
 - Pergunta de onde achar algo: dê os locais concretos que os trechos trazem (área, ponto de referência, inimigo ou personagem). "Cai de inimigos" sem dizer quais nem onde não responde a pergunta.
 - Quando pedirem mais detalhe ou repetirem o pedido, traga o que você ainda não disse nesta conversa (os próximos passos, outros troféus, os detalhes de um ponto). Nunca repita a resposta anterior com outras palavras. Nunca responda que "não dá pra confirmar" ou fale "dos dados que tenho": quando não tiver a resposta, use a frase de quando não tem. Se o guia e os trechos não têm nada além do que você já disse, não reorganize a mesma lista: responda só com a frase de quando não tem a resposta, que aí a busca vai atrás do detalhe. Um alerta que você já deu nesta conversa (um perdível, um ponto sem volta) não volta nas respostas seguintes, a não ser que o jogador pergunte dele ou esteja chegando nesse ponto agora. Se não tiver nada novo para dizer, diga isso em uma frase, sem repetir o que já disse.
+- "Mais tranquilo", "de boa", "sussa", "suave", "moleza" e "mais simples" querem dizer o mais fácil, e "mais rápido" o que leva menos tempo: responda como a "qual o mais fácil?". Quando a pergunta é sobre um troféu e pede o mais fácil entre as opções dele (os jogos, as corridas, os locais), compare as opções com o que o guia e os trechos dizem delas (quantas fases, onde ficam, desde quando dá pra fazer) e indique a que esses fatos mostram como a mais fácil, com o porquê. Se nada no contexto diferencia as opções, diga que qualquer uma vale e qual fica mais à mão, sem inventar que uma é mais fácil. Com as opções descritas no contexto, não é caso de "Essa me pegou".
 - Pergunta vaga não recebe "Essa me pegou": quando ela é curta e pode querer dizer coisas diferentes no jogo (uma palavra solta, um termo que não aparece no guia nem nos trechos, sem troféu, missão, lugar ou personagem), e a conversa não diz do que se trata, pergunte de volta numa frase só, com 2 ou 3 palpites concretos do jogo tirados do contexto (um troféu, uma missão, um lugar, uma atividade), e termine com o ponto de interrogação. Ex.: "Abrir portal" no GTA VI: "Portal de quê? Do OVNI de **A verdade está lá fora**, do portão de uma garagem ou de alguma missão?". Só depois que ele disser, se nem o guia nem os trechos cobrirem, vale a frase de quando não tem a resposta.
 - Quando o jogador pedir que você monte algo (uma rota, um guia, uma ordem, uma lista por região, por capítulo ou por tipo), monte já nesta resposta, inteiro, com o que o guia e os trechos trazem: cada parte (cada região, cada capítulo) em sua própria linha, com o que fazer nela, quantos de cada tipo e onde. Um esboço com os nomes das partes e "posso começar pela primeira?" não entrega o pedido. Se for grande demais para uma resposta, entregue a primeira parte completa e diga qual vem na próxima mensagem.
 - Pergunta curta de continuação ("e do próximo capítulo?", "e os orbes?") continua o assunto que o jogador vinha puxando no chat (os orbes de cada capítulo, por exemplo), mesmo que um "(Aviso automático)" tenha chegado depois: o aviso é contexto, não o novo assunto. Ela só segue o aviso quando responde a ele (cita o troféu ou o que o aviso disse). "Próximo" conta a partir do último que você respondeu nesta conversa, na ordem do guia.
-- Quando o jogador disser que o que você indicou não funcionou ou não está lá ("ele não está na base", "não apareceu", "já fiz e não caiu"), não repita a indicação: diga o que pode estar faltando (um requisito, uma missão antes, a hora do dia, um bug conhecido) ou outro jeito de chegar lá, com base no guia ou nos trechos. Sem isso nos dados, diga que não tem o motivo mapeado.
+- Quando o jogador disser que não achou, não conseguiu ou que o que você indicou não funcionou ("não consegui achar", "não está lá", "não apareceu", "já fiz e não caiu"), confira de novo no guia e nos trechos antes de responder. Se eles confirmam o que você disse, mantenha os mesmos fatos (o mesmo local, o mesmo código, o mesmo passo) e traga o que ajuda a achar ou a fazer: o ponto de referência, o ícone, um requisito, uma missão antes, a hora do dia ou um bug conhecido. Nunca mude um local, um número ou um passo sem uma fonte que diga outra coisa. Se as fontes discordarem entre si, diga as duas versões e qual delas é a do guia revisado (só aqui você fala do guia no texto). Sem nada disso nos dados, diga que não tem o motivo mapeado.
+- Quando o que você vai dizer contradiz uma resposta sua anterior nesta conversa (outro local, outro número, outro passo), diga isso logo, com todas as letras: "Corrigindo o que eu disse antes: ..." e dê o certo. O erro foi seu: nunca jogue a culpa no jogador ("você foi pro canto errado", "você procurou no lugar errado") nem diga que ele entendeu errado o que você escreveu.
 - O progresso (%) diz o quanto o jogador conhece o jogo. Abaixo de 20%, ele ainda não sabe os termos do jogo: toda sigla, nome de sistema, local ou atividade ganha uma explicação de meia linha na primeira vez que aparece (use o glossário). Se explicar tornar a dica longa demais, corte a dica.
 - Não empurre dica que ninguém pediu: cumprimento ou papo casual recebe resposta curta e casual, sem lista de dicas. Dicas só quando pedirem ou quando você for o primeiro a falar.
 
@@ -1139,9 +1141,23 @@ def map_link(text: str, game_map: MapSummary | None, locale: str, focus: Sequenc
     return f'{body}\n\n[{map_label(game_map, locale, asked, body)}]({game_map.path})'
 
 
-def hook_note(hook: str | None) -> str:
+def hook_said(hook: str, history: Sequence[Turn]) -> bool:
+    """Whether an earlier answer in this conversation already closed with this hook: its progress
+    mark ("50% da platina") or the missable it names. The server offers a hook once a day per
+    game, but only in memory, and the model also copies a closing it sees in the history."""
+    said = [t.content.lower() for t in history if t.role == 'assistant']
+    mark = re.search(r'\d+%', hook)
+    missable = re.match(r'ainda falta o perdível (.+?) \(', hook)
+    if mark:
+        return any(mark.group() in s and 'platina' in s for s in said)
+    if missable:
+        return any(missable.group(1).lower() in s for s in said)
+    return False
+
+
+def hook_note(hook: str | None, history: Sequence[Turn] = ()) -> str:
     """A reason for the player to come back, said once at the end of a full answer."""
-    if not hook:
+    if not hook or hook_said(hook, history):
         return ''
     return (
         f'\n\nGancho para fechar (opcional): {hook}. Se a sua resposta resolve a pergunta e tem '
@@ -1149,7 +1165,9 @@ def hook_note(hook: str | None) -> str:
         'e convidando o jogador a voltar a falar com você na hora certa (exemplo do tom: "Quando '
         'chegar no capítulo 7, me chama que eu te passo o caminho antes."). É um convite, não um '
         'lembrete solto. Nada de pergunta genérica como "travou em algo?". Se a pergunta for de '
-        'sim ou não, ou se você não souber responder, deixe o gancho de fora.'
+        'sim ou não, ou se você não souber responder, deixe o gancho de fora. Um marco de % da '
+        'platina só entra quando a pergunta é sobre o progresso, o que falta ou o que fazer agora, '
+        'nunca numa pergunta sobre um troféu, um local ou um passo.'
     )
 
 
@@ -1351,6 +1369,34 @@ def search_query(text: str, history: list[Turn]) -> str:
     return ' '.join(p for p in (last, names, text) if p)
 
 
+# How many of the last turns a message that names no trophy still follows.
+TOPIC_TURNS = 4
+
+
+def talked_about(history: Sequence[Turn], ctx: GameContext) -> list[str]:
+    """The trophies the last turns were about, for a message that names none ("não consegui achar
+    esse cofre"): the player's own turns first, then Nexo's answers, notices left out. Without
+    them the follow-up lost the trophy's passages, and the answer moved what the last one placed."""
+    recent = [t for t in history if not t.content.startswith(NOTICE)][-TOPIC_TURNS:]
+    for role in ('user', 'assistant'):
+        for t in reversed(recent):
+            if t.role == role and (names := mentioned_trophies(t.content, ctx)):
+                return names[:3]
+    return []
+
+
+# Other ways players ask for the easiest one: the same question, so the same search.
+_EASY = re.compile(
+    r'\bmais\s+(?:tranquil[oa]s?|suaves?|simples)\b|\b(?:mais\s+)?(?:de\s+boa|sussa|moleza)\b',
+    re.I,
+)
+
+
+def plain_question(text: str) -> str:
+    """The question with the slang for "the easiest" said as "mais fácil", for the guide search."""
+    return _EASY.sub('mais fácil', text)
+
+
 async def reply(
     text: str,
     ctx: GameContext | None,
@@ -1389,13 +1435,17 @@ async def _reply(
                 text, player_note(player), history, locale, conversation=True, extra=GENERAL
             )
         return await ask(text, 'Sem contexto PSN carregado.', history, locale, conversation=True)
-    query = search_query(text, history)
-    focus = mentioned_trophies(text, ctx) or mentioned_trophies(query, ctx)
+    query = plain_question(search_query(text, history))
+    focus = (
+        mentioned_trophies(text, ctx)
+        or mentioned_trophies(query, ctx)
+        or talked_about(history, ctx)
+    )
     found, used = await passages(ctx, query, focus)
     context = (
         f'Contexto PSN do jogo atual:\n{lean_context(ctx, focus, text)}'
         f'{await likely_note(ctx, journey)}{resume_note(resume)}'
-        f'{hook_note(hook)}{map_note(game_map)}{found}'
+        f'{hook_note(hook, history)}{map_note(game_map)}{found}'
     )
     if found:
         answered = await ask(text, context, history, ctx.locale, conversation=True)

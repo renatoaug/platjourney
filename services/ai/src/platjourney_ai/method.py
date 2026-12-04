@@ -17,13 +17,19 @@ PICK = (
     'or difficulty.'
 )
 
-# Game names the player will look for on screen, all in Portuguese as the journey's tips write them:
-# the official name when a Portuguese source has it, otherwise a translation, never the English one.
+# Game names the player will look for on screen, the same in every answer: the Portuguese guide's
+# own name (it keeps some missions in English), and a name it does not have localized once, with the
+# original beside it the first time.
 NAMES = (
-    'Missões, locais, itens, inimigos e personagens sempre em português: o nome oficial quando uma '
-    'fonte em português traz, senão uma tradução sua. Nunca escreva o nome em inglês, nem entre '
-    'parênteses. Nome de troféu nunca é traduzido: use o da lista. Responda sempre o que o jogador '
-    'perguntou; se não der para fazer o que ele pediu, diga por quê.'
+    'Missões, locais, itens, inimigos e personagens: escreva o nome exatamente como o guia da '
+    'platina (o guia em português do contexto) escreve, mesmo quando ele deixou em inglês; não '
+    'traduza o que ele deixou em inglês nem troque o que ele traduziu. Um nome que o guia não '
+    'traz: o oficial em português quando uma fonte em português traz, senão uma tradução sua, '
+    'com o original entre parênteses só na primeira vez em que aparece (**Pausa pro café** (Coffee '
+    'Break)); depois, só o nome em português. Um nome que você já escreveu nesta conversa volta '
+    'igual, nunca na outra língua nem com outra tradução. Nome de troféu nunca é traduzido: use o '
+    'da lista. Responda sempre o que o jogador perguntou; se não der para fazer o que ele pediu, '
+    'diga por quê.'
 )
 
 # One play session: which missing trophies, in which order, within the time the player has.
