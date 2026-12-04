@@ -1,6 +1,7 @@
-/** Home: a greeting with the player's numbers beside it, the console (the games, the one played
- * first, on their art), then the radar and Nexo's latest beside the year's goal and the community,
- * and the releases. On a phone and a tablet it is one column in the same order as the markup. */
+/** Home: a greeting with the player's numbers, the console (the games, the one played first, on
+ * their art), the radar, the year's goal, Nexo's latest, the community, the invites and the
+ * releases. A wide screen sets the numbers beside the greeting and the goal and the community in a
+ * rail; a phone and a tablet read the markup's order in one column. */
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useApp } from '../app/app-state'
@@ -103,11 +104,6 @@ export function Home({
         <div id="home-hero" className="home-hero">
           {data ? <Console data={data} /> : <ConsoleSkeleton />}
         </div>
-        {/* Invites come and go: an empty box takes no room. */}
-        <div className="home-invites">
-          {data && <PushInvite variant="card" />}
-          {data && <SkinsInvite />}
-        </div>
         <section className="tiles home-stats" id="tiles" aria-label={t('tilesLabel')}>
           {data ? (
             <StatTiles profile={profile ?? null} goals={data.goals} />
@@ -153,8 +149,6 @@ export function Home({
             {data ? <AnnualGoal goals={data.goals} /> : <AnnualGoalSkeleton />}
           </div>
         </div>
-        <div className="home-releases">{releases}</div>
-        <div className="home-community">{community}</div>
         <section className="activity-section">
           <div className="section-head">
             <div>
@@ -177,6 +171,13 @@ export function Home({
             )}
           </div>
         </section>
+        <div className="home-community">{community}</div>
+        {/* Invites come and go: an empty box takes no room. */}
+        <div className="home-invites">
+          {data && <PushInvite variant="card" />}
+          {data && <SkinsInvite />}
+        </div>
+        <div className="home-releases">{releases}</div>
       </div>
     </Page>
   )

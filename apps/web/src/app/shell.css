@@ -1123,4 +1123,27 @@
       color: color-mix(in srgb, var(--color-fg-subtle) var(--alpha-dim), transparent);
     }
   }
+
+  /* The phone's bottom bar speaks the sidebar's language: the active tab in a soft wash of the
+     accent, a short lit bar on its top edge, the icon in the accent and the name in white. */
+  @media (max-width: 760px) {
+    .nav.journey-nav a.active,
+    .nav.journey-nav a.active:hover {
+      background: color-mix(in srgb, var(--color-accent) var(--alpha-tint), transparent);
+      color: var(--color-fg);
+    }
+
+    .nav.journey-nav a.active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 22px;
+      height: 3px;
+      border-radius: var(--radius-pill);
+      background: var(--color-accent);
+      box-shadow: 0 0 10px var(--color-accent);
+      translate: -50% 0;
+    }
+  }
 }

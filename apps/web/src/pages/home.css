@@ -253,20 +253,319 @@
     display: none;
   }
 
-  /* Below a wide screen the greeting is for screen readers only and the page keeps its single column. */
+  /* The greeting: the day in the accent, the player's name under it. */
+  .home-head {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .home-head > .home-date {
+    color: var(--color-accent);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+  }
+
+  .home-head > h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-4xl);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    overflow-wrap: anywhere;
+  }
+
+  /* The numbers as one strip of cells in a single frame, the details left to the profile. */
+  .home > .tiles.home-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: linear-gradient(145deg, var(--color-surface-raised), var(--color-surface));
+  }
+
+  .home-stats > .tile.stat-tile {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    padding: 12px 14px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .home-stats > .tile.stat-tile + .tile.stat-tile {
+    border-left: 1px solid var(--color-border);
+  }
+
+  .home-stats > .tile.stat-tile.empty {
+    grid-column: 1 / -1;
+    color: var(--color-fg-muted);
+    font-size: var(--text-sm);
+  }
+
+  .home-stats .stat-tile .tile-label {
+    min-height: 0;
+    gap: 5px;
+    overflow: hidden;
+    color: var(--color-fg-muted);
+    font-size: var(--text-xs);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .home-stats .stat-tile .stat-icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .home-stats > .tile.stat-tile b {
+    margin: 2px 0 0;
+    font-family: var(--font-display);
+    font-size: var(--text-3xl);
+    font-weight: var(--weight-medium);
+  }
+
+  .home-stats > .tile.stat-tile b span {
+    color: var(--color-fg-muted);
+    font-size: var(--text-lg);
+  }
+
+  .home-stats .stat-tile .stat-bar {
+    height: 3px;
+    margin: 6px 0 0;
+  }
+
+  .home-stats .stat-tile :is(.sub, .stat-tiers) {
+    display: none;
+  }
+
+  /* Section titles one size down: the console is the headline. */
+  .home .section-head {
+    margin-bottom: 14px;
+  }
+
+  .home .section-head h2 {
+    font-size: var(--text-xl);
+  }
+
+  .home-community .section-head {
+    flex-wrap: wrap;
+    align-items: flex-end;
+    row-gap: 6px;
+  }
+
+  .home-community .community-highlights {
+    gap: 0;
+  }
+
+  .home-community .community-highlight-list {
+    gap: 8px;
+  }
+
+  .home-community .community-highlight-list > li {
+    margin: 0;
+  }
+
+  /* Nexo's latest as a feed: the kind and the game on one line with the time at its end, the
+     note under them. */
+  .home .activity-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .home .activity-grid > .tip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 6px 16px;
+    padding: 14px 16px;
+    border-radius: var(--radius-card);
+    background: linear-gradient(145deg, var(--color-surface-raised), var(--color-surface));
+  }
+
+  .home .activity-grid > .tip > b {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .home .activity-grid > .tip > .tip-content {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .home .activity-grid > .tip > time {
+    grid-row: 1;
+    grid-column: 2;
+    margin: 0;
+  }
+
+  /* Up to a tablet: one column in the markup's order, every block spaced from the one above. */
   @media (max-width: 1199px) {
-    .home-head > .home-date {
-      display: none;
+    .home > * + * {
+      margin-top: 28px;
+    }
+
+    .home > .home-hero {
+      margin-top: 16px;
+    }
+
+    .home > .tiles.home-stats {
+      margin-top: 12px;
+      margin-bottom: 0;
+    }
+
+    /* A row that scrolls inside must not widen the column it sits in. */
+    .dashboard-bottom {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+
+    .dashboard-bottom > * {
+      min-width: 0;
     }
 
     .home-head > h1 {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      margin: -1px;
+      font-size: var(--text-2xl);
+    }
+
+    .home-invites > *,
+    .home-releases > .releases,
+    .home-community > .community-highlights {
+      margin-top: 0;
+      margin-bottom: 0;
+    }
+
+    .home > .home-invites {
+      display: grid;
+      gap: 12px;
+    }
+  }
+
+  /* A phone: the numbers two by two; the radar as a row of cards to swipe, one and a half in view,
+     the page's side padding given back so they run to the edge; the year's goal tighter. */
+  @media (max-width: 760px) {
+    .home {
+      --home-edge: 22px;
+    }
+
+    .home > .tiles.home-stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .home-stats > .tile.stat-tile {
+      padding: 10px 12px;
+    }
+
+    .home-stats > .tile.stat-tile + .tile.stat-tile {
+      border-left: 0;
+    }
+
+    .home-stats > .tile.stat-tile:nth-child(even) {
+      border-left: 1px solid var(--color-border);
+    }
+
+    .home-stats > .tile.stat-tile:nth-child(n + 3) {
+      border-top: 1px solid var(--color-border);
+    }
+
+    .home-stats > .tile.stat-tile b {
+      font-size: var(--text-2xl);
+    }
+
+    .home #home-ranking.game-grid {
+      display: flex;
+      gap: 10px;
+      margin: 0 calc(var(--home-edge) * -1);
+      padding: 2px var(--home-edge) 6px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--home-edge);
+      scrollbar-width: none;
+    }
+
+    .home #home-ranking.game-grid::-webkit-scrollbar {
+      display: none;
+    }
+
+    .home #home-ranking > .game-card {
+      display: flex;
+      flex: 0 0 64%;
+      flex-direction: column;
+      scroll-snap-align: start;
+    }
+
+    .home #home-ranking > .empty-panel {
+      flex: 1 0 100%;
+    }
+
+    .home #home-ranking .game-art {
+      height: 92px;
+      min-height: 0;
+    }
+
+    .home #home-ranking .game-info {
+      padding: 12px;
+    }
+
+    .home #home-ranking .game-info h3 {
       overflow: hidden;
-      clip-path: inset(50%);
+      margin-bottom: 8px;
       white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .home #home-ranking .game-info > small {
+      margin-top: 8px;
+    }
+
+    .dashboard-bottom > .annual-goal.card {
+      padding: 16px 18px;
+    }
+
+    .home .annual-goal h2 {
+      margin: 4px 0 10px;
+      font-size: var(--text-md);
+    }
+
+    .home .annual-goal .goal-emblem {
+      top: 16px;
+      right: 16px;
+      width: 52px;
+      height: 52px;
+    }
+
+    .home .annual-goal .goal-big {
+      font-size: var(--text-4xl);
+    }
+
+    .home .annual-goal .goal-big span {
+      font-size: var(--text-xl);
+    }
+
+    .home .annual-goal > small {
+      margin-bottom: 10px;
+    }
+
+    .home .annual-goal .bar {
+      margin: 0 0 8px;
+    }
+
+    .home .annual-goal .text-link {
+      padding-top: 10px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .home {
+      --home-edge: 16px;
     }
   }
 
@@ -294,26 +593,13 @@
       grid-row: 1;
       grid-column: 1;
       align-self: end;
-      display: grid;
-      gap: 6px;
-      min-width: 0;
     }
 
-    .home-head > .home-date {
-      color: var(--color-accent);
-      font-size: var(--text-xs);
-      letter-spacing: var(--tracking-caps);
-      text-transform: uppercase;
-    }
-
-    .home-head > h1 {
+    .home > .tiles.home-stats {
+      grid-row: 1;
+      grid-column: 2 / -1;
+      align-self: end;
       margin: 0;
-      font-family: var(--font-display);
-      font-size: var(--text-4xl);
-      font-weight: var(--weight-medium);
-      line-height: var(--leading-tight);
-      letter-spacing: var(--tracking-tight);
-      overflow-wrap: anywhere;
     }
 
     .home-hero {
@@ -370,139 +656,6 @@
     .home-community > .community-highlights {
       margin-top: 0;
       margin-bottom: 0;
-    }
-
-    /* The numbers as one strip of four cells, level with the greeting's foot. */
-    .home > .tiles.home-stats {
-      grid-row: 1;
-      grid-column: 2 / -1;
-      align-self: end;
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 0;
-      margin: 0;
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-card);
-      background: linear-gradient(145deg, var(--color-surface-raised), var(--color-surface));
-    }
-
-    .home-stats > .tile.stat-tile {
-      display: grid;
-      align-content: start;
-      gap: 2px;
-      padding: 12px 14px;
-      border: 0;
-      border-radius: 0;
-      background: none;
-    }
-
-    .home-stats > .tile.stat-tile + .tile.stat-tile {
-      border-left: 1px solid var(--color-border);
-    }
-
-    .home-stats > .tile.stat-tile.empty {
-      grid-column: 1 / -1;
-      color: var(--color-fg-muted);
-      font-size: var(--text-sm);
-    }
-
-    .home-stats .stat-tile .tile-label {
-      min-height: 0;
-      gap: 5px;
-      overflow: hidden;
-      color: var(--color-fg-muted);
-      font-size: var(--text-xs);
-      white-space: nowrap;
-      text-overflow: ellipsis;
-    }
-
-    .home-stats .stat-tile .stat-icon {
-      width: 14px;
-      height: 14px;
-    }
-
-    .home-stats > .tile.stat-tile b {
-      margin: 2px 0 0;
-      font-family: var(--font-display);
-      font-size: var(--text-3xl);
-      font-weight: var(--weight-medium);
-    }
-
-    .home-stats > .tile.stat-tile b span {
-      color: var(--color-fg-muted);
-      font-size: var(--text-lg);
-    }
-
-    .home-stats .stat-tile .stat-bar {
-      height: 3px;
-      margin: 6px 0 0;
-    }
-
-    .home-stats .stat-tile :is(.sub, .stat-tiers) {
-      display: none;
-    }
-
-    /* Section titles one size down: the console is the headline. */
-    .home .section-head {
-      margin-bottom: 14px;
-    }
-
-    .home .section-head h2 {
-      font-size: var(--text-xl);
-    }
-
-    /* The rail is narrow: its title and link may take two lines. */
-    .home-community .section-head {
-      flex-wrap: wrap;
-      align-items: flex-end;
-      row-gap: 6px;
-    }
-
-    .home-community .community-highlights {
-      gap: 0;
-    }
-
-    .home-community .community-highlight-list {
-      gap: 8px;
-    }
-
-    .home-community .community-highlight-list > li {
-      margin: 0;
-    }
-
-    /* Nexo's latest as a feed: the kind and the game on one line with the time at its end, the
-       note under them. */
-    .home .activity-grid {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 8px;
-    }
-
-    .home .activity-grid > .tip {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: baseline;
-      gap: 6px 16px;
-      padding: 14px 16px;
-      border-radius: var(--radius-card);
-      background: linear-gradient(145deg, var(--color-surface-raised), var(--color-surface));
-    }
-
-    .home .activity-grid > .tip > b {
-      min-width: 0;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-    }
-
-    .home .activity-grid > .tip > .tip-content {
-      grid-row: 2;
-      grid-column: 1 / -1;
-    }
-
-    .home .activity-grid > .tip > time {
-      grid-row: 1;
-      grid-column: 2;
-      margin: 0;
     }
   }
 
