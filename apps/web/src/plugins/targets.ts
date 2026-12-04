@@ -88,6 +88,7 @@ export type Target =
   | 'ConnectedAppsCard'
   | 'ConnectedAppsSkeleton'
   | 'Console'
+  | 'ConsoleProgress'
   | 'ConsoleSkeleton'
   | 'CopyValue'
   | 'CountUp'

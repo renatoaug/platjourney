@@ -36,6 +36,7 @@ const messages = defineMessages({
     },
     ofTotal: '<b>{earned}</b> de {total} troféus',
     platinumAhead: 'Platina no fim da barra',
+    complete: 'Tudo conquistado',
     played: '{hours} jogadas',
     guideTime: '~{time} até a platina',
     rarity: 'Platina de {rate}% dos jogadores',
@@ -47,6 +48,7 @@ const messages = defineMessages({
       },
       platinum: 'Sua <b>{ordinal}ª platina</b>, de {count}.',
       noTip: 'Abra o jogo para ver o caminho até a platina, fase por fase.',
+      complete: 'Lista completa. Hora de escolher a próxima platina.',
     },
     open: 'Abrir jogo',
     askNexo: 'Perguntar ao Nexo',
@@ -64,6 +66,7 @@ const messages = defineMessages({
     },
     ofTotal: '<b>{earned}</b> of {total} trophies',
     platinumAhead: 'Platinum at the end of the bar',
+    complete: 'All earned',
     played: '{hours} played',
     guideTime: '~{time} to the platinum',
     rarity: 'Platinum held by {rate}% of players',
@@ -75,6 +78,7 @@ const messages = defineMessages({
       },
       platinum: 'Your <b>platinum #{ordinal}</b> of {count}.',
       noTip: 'Open the game to see the road to the platinum, phase by phase.',
+      complete: 'List complete. Time to pick the next platinum.',
     },
     open: 'Open game',
     askNexo: 'Ask Nexo',
@@ -242,7 +246,7 @@ function NexoLine({ item, platinums }: { item: Item; platinums: number }) {
   const t = useMessages(messages)
   return (
     <p className="console-nexo">
-      <span className="dot" aria-hidden="true" />
+      <BuddyAvatar className="console-nexo-avatar" />
       <span>
         <b>
           <BuddyName />:
@@ -256,6 +260,8 @@ function NexoLine({ item, platinums }: { item: Item; platinums: number }) {
               count: platinums,
             })}
           />
+        ) : item.progress >= 100 ? (
+          t('nexo.complete')
         ) : item.remaining > 0 ? (
           <BoldText text={t('nexo.remaining', { count: item.remaining })} />
         ) : (
@@ -266,7 +272,35 @@ function NexoLine({ item, platinums }: { item: Item; platinums: number }) {
   )
 }
 
-/** What the stage says about the focused game, replayed in when the focus moves. */
+/** The trophies earned on a thin bar with the platinum at its end; a full list lights up. */
+function ConsoleProgress({ item }: { item: Item }) {
+  const t = useMessages(messages)
+  const complete = item.progress >= 100
+  return (
+    <div className={`console-progress${complete ? ' is-complete' : ''}`}>
+      <div className="console-progress-label">
+        <span>
+          <BoldText text={t('ofTotal', { earned: item.earned, total: item.total })} />
+        </span>
+        <span className="console-percent">
+          {complete && <span className="console-complete">{t('complete')}</span>}
+          {item.progress}%
+        </span>
+      </div>
+      <div className="bar-row">
+        <div className="bar">
+          <i style={{ width: `${pct(item.progress)}%` }} />
+        </div>
+        <span className="plat-mark" title={t('platinumAhead')}>
+          <TrophyMedal type="platinum" />
+        </span>
+      </div>
+    </div>
+  )
+}
+
+/** What the stage says about the focused game, replayed in when the focus moves: the title, one
+ * line of facts, the progress, Nexo's word and the two ways on, with no frame around any of them. */
 function Focus({
   item,
   platinums,
@@ -292,24 +326,7 @@ function Focus({
         {item.name}
       </h2>
       <Meta item={item} />
-      {item.kind !== 'platinum' && (
-        <div className="console-progress">
-          <div className="console-progress-label">
-            <span>
-              <BoldText text={t('ofTotal', { earned: item.earned, total: item.total })} />
-            </span>
-            <span>{item.progress}%</span>
-          </div>
-          <div className="bar-row">
-            <div className="bar">
-              <i style={{ width: `${pct(item.progress)}%` }} />
-            </div>
-            <span className="plat-mark" title={t('platinumAhead')}>
-              <TrophyMedal type="platinum" />
-            </span>
-          </div>
-        </div>
-      )}
+      {item.kind !== 'platinum' && <ConsoleProgress item={item} />}
       <NexoLine item={item} platinums={platinums} />
       <div className="console-actions">
         <button className="button" type="button" onClick={onOpen}>
@@ -487,8 +504,8 @@ export function ConsoleSkeleton() {
           <Sk w="90%" h={16} />
         </p>
         <div className="console-actions">
-          <Sk w="100%" h={44} />
-          <Sk w="100%" h={44} />
+          <Sk w="140px" h={40} />
+          <Sk w="170px" h={40} />
         </div>
       </div>
       <section className="console-shelf">
