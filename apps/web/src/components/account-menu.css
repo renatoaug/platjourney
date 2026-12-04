@@ -54,17 +54,24 @@
     height: 11px;
   }
 
-  /* A small card under the photo that grows out of it. */
+  /* A small card under the photo that grows out of it: the player's card on top, the account's
+     pages under it, signing out apart at the foot. */
   .account-menu-panel {
     position: absolute;
     z-index: 30;
     top: calc(100% + 10px);
     right: 0;
-    width: 248px;
+    width: min(288px, calc(100vw - 24px));
     display: grid;
     gap: 2px;
-    padding: 6px;
-    background: var(--color-surface);
+    padding: 8px;
+    background:
+      radial-gradient(
+        120% 60% at 100% 0%,
+        color-mix(in srgb, var(--color-accent) var(--alpha-wash), transparent),
+        transparent 70%
+      ),
+      var(--color-surface);
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-popover);
@@ -76,22 +83,38 @@
     animation: account-menu-out 0.14s ease forwards;
   }
 
-  .account-menu-who {
-    display: flex;
+  /* The player's card, the same as the sidebar's: a ring on the photo, the name, the level and its
+     bar, a small arrow to the profile. */
+  a.account-menu-who {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 10px;
-    padding: 10px 10px 12px;
-    margin-bottom: 4px;
-    border-bottom: 1px solid var(--color-border);
+    gap: 12px;
+    margin-bottom: 6px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: linear-gradient(145deg, var(--color-surface-raised), var(--color-surface));
+    color: inherit;
+    transition:
+      border-color 0.15s ease,
+      background 0.15s ease;
+  }
+
+  a.account-menu-who:hover,
+  a.account-menu-who[aria-current="page"] {
+    border-color: color-mix(in srgb, var(--color-accent) var(--alpha-line), var(--color-border));
   }
 
   .account-menu-who img,
-  .account-menu-who > .icon {
-    flex: none;
-    width: 38px;
-    height: 38px;
+  .account-menu-who > .icon:first-child {
+    width: 40px;
+    height: 40px;
     border-radius: var(--radius-round);
     object-fit: cover;
+    box-shadow:
+      0 0 0 2px var(--color-surface),
+      0 0 0 3px color-mix(in srgb, var(--color-accent) var(--alpha-glow), transparent);
   }
 
   .account-menu-who div {
@@ -102,23 +125,59 @@
 
   .account-menu-who b {
     overflow: hidden;
+    font-size: var(--text-md);
+    font-weight: var(--weight-semibold);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .account-menu-who small {
+    overflow: hidden;
     color: var(--color-fg-muted);
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
+  .account-menu-xp {
+    display: block;
+    height: 3px;
+    margin-top: 6px;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: var(--color-border);
+  }
+
+  .account-menu-xp i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--color-accent-dim), var(--color-accent));
+  }
+
+  .account-menu-who > .account-menu-chevron {
+    width: 16px;
+    height: 16px;
+    color: var(--color-fg-subtle);
+    transition: transform 0.15s ease;
+  }
+
+  a.account-menu-who:hover > .account-menu-chevron {
+    color: var(--color-accent);
+    transform: translateX(2px);
+  }
+
+  /* The account's pages: rows of one height, the icon muted until the row is pointed at; the open
+     page in the accent's wash with a short lit bar on its left. */
   .account-menu-item {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 10px;
+    gap: 12px;
     width: 100%;
-    min-height: 40px;
-    padding: 8px 10px;
+    min-height: 44px;
+    padding: 8px 12px;
     border: 0;
     border-radius: var(--radius-control);
     background: transparent;
@@ -126,28 +185,68 @@
     font-size: var(--text-md);
     font-weight: var(--weight-medium);
     text-align: left;
+    transition:
+      background 0.15s ease,
+      color 0.15s ease;
   }
 
   .account-menu-item:hover {
-    background: var(--color-surface-raised);
+    background: color-mix(in srgb, var(--color-overlay) var(--alpha-wash), transparent);
     color: var(--color-fg);
+  }
+
+  .account-menu-item:active {
+    background: color-mix(in srgb, var(--color-overlay) var(--alpha-tint), transparent);
   }
 
   .account-menu-item .icon {
     flex: none;
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     color: var(--color-fg-muted);
+    transition: color 0.15s ease;
   }
 
-  .account-menu-logout,
-  .account-menu-logout .icon {
+  .account-menu-item:hover .icon {
+    color: var(--color-fg);
+  }
+
+  .account-menu-item[aria-current="page"] {
+    background: color-mix(in srgb, var(--color-accent) var(--alpha-tint), transparent);
+    color: var(--color-fg);
+  }
+
+  .account-menu-item[aria-current="page"] .icon {
+    color: var(--color-accent);
+  }
+
+  .account-menu-item[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    top: 25%;
+    bottom: 25%;
+    left: 0;
+    width: 3px;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    box-shadow: 0 0 10px var(--color-accent);
+  }
+
+  .account-menu-sep {
+    height: 1px;
+    border: 0;
+    margin: 6px 4px;
+    background: var(--color-border);
+  }
+
+  /* Signing out: red in its words and icon only, a faint red wash under the pointer. */
+  .account-menu-item.account-menu-logout,
+  .account-menu-item.account-menu-logout .icon {
     color: var(--color-danger);
   }
 
-  .account-menu-logout:hover {
-    background: color-mix(in srgb, var(--color-danger) var(--alpha-tint), transparent);
-    color: var(--color-danger);
+  .account-menu-item.account-menu-logout:hover {
+    background: color-mix(in srgb, var(--color-danger) var(--alpha-wash), transparent);
   }
 
   .account-menu-logout:disabled {
@@ -166,9 +265,20 @@
   }
 
   .account-menu-error {
-    margin: 4px 10px 6px;
+    margin: 4px 12px 6px;
     color: var(--color-danger);
     font-size: var(--text-sm);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .account-menu-panel,
+    .account-menu-panel.is-closing {
+      animation: none;
+    }
+
+    a.account-menu-who:hover > .account-menu-chevron {
+      transform: none;
+    }
   }
 
   @keyframes account-menu-in {
@@ -183,26 +293,5 @@
       opacity: 0;
       transform: translateY(-4px) scale(0.97);
     }
-  }
-}
-
-/* The player's card opens the profile; signing out is always red. */
-@layer screens {
-  a.account-menu-who {
-    color: inherit;
-    border-radius: var(--radius-control);
-  }
-
-  a.account-menu-who:hover {
-    background: color-mix(in srgb, var(--color-overlay) var(--alpha-faint), transparent);
-  }
-
-  a.account-menu-who > .icon:last-child {
-    margin-left: auto;
-    color: var(--color-fg-subtle);
-  }
-
-  .account-menu-item.account-menu-logout {
-    color: var(--color-danger);
   }
 }
