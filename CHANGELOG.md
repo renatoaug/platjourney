@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.124.0](https://github.com/renatoaug/platjourney/compare/v0.123.18...v0.124.0) (2026-12-04)
+
+### Features
+
+* **web:** a calmer home, sidebar and account menu on desktop and phone ([#313](https://github.com/renatoaug/platjourney/issues/313)) ([dafffcf](https://github.com/renatoaug/platjourney/commit/dafffcf408f193bbdad69097c3fe4035d3ca992d))
+
 ## [0.123.18](https://github.com/renatoaug/platjourney/compare/v0.123.17...v0.123.18) (2026-12-04)
 
 ### Performance Improvements
