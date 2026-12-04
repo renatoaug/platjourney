@@ -188,11 +188,16 @@ test('a reply carries the conversation with notices in time order', async () => 
   expect(ai).toHaveBeenCalledWith('/nexo/reply', {
     text: 'e agora?',
     context,
+    // Each turn keeps its time, so a question asked again days later is not "the chat above".
     history: [
-      { role: 'assistant', content: '(Aviso automático) Servidor' },
-      { role: 'user', content: 'oi' },
-      { role: 'assistant', content: '(Aviso automático sobre Days Gone) Troféu!' },
-      { role: 'assistant', content: 'olá' },
+      { role: 'assistant', content: '(Aviso automático) Servidor', at: '2026-01-01T09:00:00Z' },
+      { role: 'user', content: 'oi', at: '2026-01-01T10:00:00Z' },
+      {
+        role: 'assistant',
+        content: '(Aviso automático sobre Days Gone) Troféu!',
+        at: '2026-01-01T10:01:00Z',
+      },
+      { role: 'assistant', content: 'olá', at: '2026-01-01T10:02:00Z' },
     ],
     locale: 'pt-BR',
     // The game's one reason to come back today; the next answer goes without it.
