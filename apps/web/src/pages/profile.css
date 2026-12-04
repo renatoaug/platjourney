@@ -169,19 +169,12 @@
     gap: 8px;
   }
 
-  /* Above the platinums: the yearly rhythm, the most played games and the rarest platinum, side by
-     side and the same height. */
+  /* Above the platinums: the yearly rhythm and the most played games, side by side and the same
+     height. */
   .profile-band {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
-  }
-
-  /* The public profile has no side column: on a wide screen the two cards share the row. */
-  @media (min-width: 1101px) {
-    .profile-band:not(:has(> .profile-band-side)) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
   }
 
   .profile-band .card {
@@ -198,12 +191,6 @@
     height: 168px;
     margin-top: auto;
     padding-top: 12px;
-  }
-
-  .profile-band-side h2 {
-    display: flex;
-    gap: 8px;
-    align-items: center;
   }
 
   .profile-rarest {
@@ -239,18 +226,9 @@
     color: var(--color-accent);
   }
 
-  .profile-band-side {
-    display: grid;
-    gap: 20px;
-  }
-
   @media (max-width: 1100px) {
     .profile-band {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .profile-band > .card:first-child {
-      grid-column: 1 / -1;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 

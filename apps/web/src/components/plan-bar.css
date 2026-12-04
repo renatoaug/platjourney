@@ -9,7 +9,7 @@
     z-index: 20;
     display: flex;
     align-items: center;
-    margin: -33px calc(var(--edge) * -1) 16px;
+    margin: calc(var(--topbar-gap, 33px) * -1) calc(var(--edge) * -1) 16px;
     padding: 0 calc(var(--edge) - 10px);
     border-bottom: 1px solid color-mix(in srgb, var(--color-accent) var(--alpha-glow), transparent);
     background: color-mix(in srgb, var(--color-surface-float) var(--alpha-dim), transparent);

@@ -229,7 +229,7 @@ function SignOut() {
   )
 }
 
-/** The whole menu, in two groups: playing (the bottom bar on a phone) and the account, with the plugins' pages before the settings. A pill slides under the active link. */
+/** The whole menu, in two groups: playing (the bottom bar on a phone) and the account, with the plugins' pages before the settings. A soft highlight slides under the active link. */
 export function Nav() {
   const { pathname } = useLocation()
   const visitor = useApp().me.visitor === true
@@ -467,11 +467,11 @@ export function Shell() {
         </Link>
         <div className="sidebar-scroll">
           <Nav />
-          <span className="app-version">v{__APP_VERSION__}</span>
         </div>
         <div className="sidebar-account">
           <SidebarAccount />
         </div>
+        <span className="app-version">v{__APP_VERSION__}</span>
       </aside>
 
       <main className="content" id="main-content" tabIndex={-1}>

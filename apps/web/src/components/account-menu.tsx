@@ -1,12 +1,13 @@
-/** The player's photo in the top bar. A tap opens a small menu: who is signed in, the profile, and
- * signing out, which stays busy until the page reloads into the sign-in screen. */
+/** The player's photo in the top bar. A tap opens a small menu: the player's card (the way to the
+ * profile, with the level's bar), the account's pages with the open one marked, and, apart, signing
+ * out, which stays busy until the page reloads into the sign-in screen. */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { useApp } from '../app/app-state'
 import { defineMessages, Language, useLocale, useMessages } from '../i18n/i18n'
 import { api } from '../lib/api'
 import { number } from '../lib/format'
-import { menuPages } from '../plugins'
+import { menuPages, type PluginPage } from '../plugins'
 import { Icon } from '../ui/icon'
 import { connectAccount } from './demo'
 import './account-menu.css'
@@ -16,6 +17,7 @@ const messages = defineMessages({
   [Language.PtBR]: {
     open: 'Abrir o menu da conta',
     line: 'Nível {level} · {platinums} platinas',
+    xp: 'Progresso do nível {level}: {progress}%',
     profile: 'Meu perfil',
     settings: 'Configurações',
     logout: 'Sair',
@@ -26,6 +28,7 @@ const messages = defineMessages({
   [Language.En]: {
     open: 'Open the account menu',
     line: 'Level {level} · {platinums} platinums',
+    xp: 'Level {level} progress: {progress}%',
     profile: 'My profile',
     settings: 'Settings',
     logout: 'Sign out',
@@ -48,12 +51,16 @@ export async function signOut(): Promise<void> {
 export function AccountMenu({
   onLogout,
   initiallyOpen = false,
+  pages = menuPages(),
 }: {
   onLogout?: () => Promise<void>
   initiallyOpen?: boolean
+  /** The plugins' pages listed before the settings (stories pass their own). */
+  pages?: PluginPage[]
 }) {
   const t = useMessages(messages)
   const locale = useLocale()
+  const { pathname } = useLocation()
   const { me, data } = useApp()
   const p = data?.profile
   const [state, setState] = useState<'closed' | 'open' | 'closing'>(
@@ -101,6 +108,11 @@ export function AccountMenu({
   }
 
   const avatar = p?.avatarUrl
+  const links = [
+    ...pages.map((page) => ({ to: page.path, label: page.label[locale], icon: page.icon })),
+    { to: '/settings', label: t('settings'), icon: 'settings' },
+  ]
+  const xp = p ? Math.round(Math.max(0, Math.min(100, p.levelProgress))) : 0
   return (
     <>
       {/* Dims and blurs the page behind the open menu, the same as the notifications panel. */}
@@ -140,6 +152,7 @@ export function AccountMenu({
                 role="menuitem"
                 className="account-menu-who"
                 aria-label={t('profile')}
+                aria-current={pathname === '/profile' ? 'page' : undefined}
                 onClick={close}
               >
                 {avatar ? <img src={avatar} alt="" /> : <Icon name="circle" />}
@@ -148,26 +161,30 @@ export function AccountMenu({
                   <small>
                     {t('line', { level: p.level, platinums: number(p.earned.platinum) })}
                   </small>
+                  <span
+                    className="account-menu-xp"
+                    title={t('xp', { level: p.level, progress: xp })}
+                  >
+                    <i style={{ width: `${xp}%` }} />
+                  </span>
                 </div>
-                <Icon name="chevron-right" />
+                <Icon name="chevron-right" className="account-menu-chevron" />
               </Link>
             )}
-            {menuPages().map((p) => (
+            {links.map((l) => (
               <Link
-                key={p.path}
-                to={p.path}
+                key={l.to}
+                to={l.to}
                 role="menuitem"
                 className="account-menu-item"
+                aria-current={pathname === l.to ? 'page' : undefined}
                 onClick={close}
               >
-                <Icon name={p.icon} />
-                {p.label[locale]}
+                <Icon name={l.icon} />
+                {l.label}
               </Link>
             ))}
-            <Link to="/settings" role="menuitem" className="account-menu-item" onClick={close}>
-              <Icon name="settings" />
-              {t('settings')}
-            </Link>
+            <hr className="account-menu-sep" />
             <button
               type="button"
               role="menuitem"

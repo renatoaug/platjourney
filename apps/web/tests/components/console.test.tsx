@@ -83,3 +83,40 @@ test('a player who never wrote to Nexo gets questions to start with, on the game
   renderApp(<Console data={{ ...data, askedNexo: true }} />)
   expect(screen.queryByRole('link', { name: 'Próximo troféu fácil' })).toBeNull()
 })
+
+const { focus: _focus, ...playing } = currentData
+const note = {
+  ...SAMPLE_DATA.tips[0],
+  id: 'n1',
+  kind: 'unlock' as const,
+  game: { ...currentData.game },
+  content: '🏆 Meu Precioso! 🏆 Coaching é pura besteira\n\nSó falta o capítulo final.',
+}
+
+test("Nexo's line is its own words, never the trophy list a notice opens with", () => {
+  renderApp(
+    <Console
+      data={{
+        ...data,
+        current: { ...playing, groups: undefined, earned: 10, total: 39, progress: 26 },
+        tips: [note],
+      }}
+    />,
+  )
+  expect(screen.getByText('Só falta o capítulo final.')).toBeTruthy()
+  expect(screen.queryByText(/Meu Precioso/)).toBeNull()
+})
+
+test('a full list shows no old note: it says the list is complete', () => {
+  renderApp(
+    <Console
+      data={{
+        ...data,
+        current: { ...playing, groups: undefined, earned: 39, total: 39, progress: 100 },
+        tips: [note],
+      }}
+    />,
+  )
+  expect(screen.queryByText(/Meu Precioso|capítulo final/)).toBeNull()
+  expect(screen.getByText(/Lista completa/)).toBeTruthy()
+})
