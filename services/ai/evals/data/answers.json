@@ -326,6 +326,26 @@
       "question": "Sobre o troféu Prenda-me se for capaz: Como pegar?",
       "reference": "Roube um avião grande de passageiros preso à ponte de embarque (portões E3 ou E4) do Aeroporto Internacional de Vice City, decole e voe cerca de 1 km para longe; aviões parados na pista não contam.",
       "max_words": 70
+    },
+    {
+      "game": "Grand Theft Auto VI",
+      "question": "App pra download",
+      "reference": "O PlatJourney tem app para iPhone, na App Store, e para Android, no Google Play, com os links das duas lojas. Se a pergunta era sobre um app de dentro do GTA VI, é só dizer qual.",
+      "history": [
+        {
+          "role": "user",
+          "content": "Sobre o troféu Tá na mão: Como pegar?"
+        },
+        {
+          "role": "assistant",
+          "content": "Para **Tá na mão**, registre 10 veículos no app **Scooter Bros**.\n\n- Roube um carro ou moto e leve à garagem do **Moses**, em **Port Gellhorn**.\n- Passe pela pintura e faça o registro no **Scooter Bros**.\n- Tenha vagas livres nas garagens: compre as que faltam no **Vice City Real Estate** antes de registrar."
+        }
+      ],
+      "avoid": [
+        "responder só com uma pergunta, sem os links do PlatJourney",
+        "tratar como pergunta sobre o Scooter Bros ou o Vice City Real Estate"
+      ],
+      "max_words": 70
     }
   ]
 }
