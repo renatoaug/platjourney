@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.123.18](https://github.com/renatoaug/platjourney/compare/v0.123.17...v0.123.18) (2026-12-04)
+
+### Performance Improvements
+
+* **db:** index lookups by date and stop reading whole tables for lists ([#312](https://github.com/renatoaug/platjourney/issues/312)) ([ab2e317](https://github.com/renatoaug/platjourney/commit/ab2e317c6deac6046667d9659d56039b737eca9b))
+
 ## [0.123.17](https://github.com/renatoaug/platjourney/compare/v0.123.16...v0.123.17) (2026-12-04)
 
 ### Bug Fixes
