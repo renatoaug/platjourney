@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.123.9](https://github.com/renatoaug/platjourney/compare/v0.123.8...v0.123.9) (2026-12-04)
+
+### Bug Fixes
+
+* **ai:** nexo cuts obvious steps and does not repeat itself ([#301](https://github.com/renatoaug/platjourney/issues/301)) ([4c87041](https://github.com/renatoaug/platjourney/commit/4c87041377346827c71bd699e93b9428a0963d3e))
+
 ## [0.123.8](https://github.com/renatoaug/platjourney/compare/v0.123.7...v0.123.8) (2026-12-04)
 
 ### Bug Fixes
