@@ -14,6 +14,7 @@ import {
   getVerification,
   saveVerification,
   sessionUser,
+  type Verification,
 } from './repository/auth.ts'
 import { detachCalls } from './repository/llm-call.ts'
 import { deleteNativeDevices } from './repository/native-push.ts'
@@ -34,21 +35,21 @@ const COOKIE = 'platjourney_session'
 const CLAIM_COOKIE = 'platjourney_claim'
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // no 0/O/1/I
 
+export type AuthFailure =
+  | 'psn_not_found'
+  | 'weak_password'
+  | 'taken'
+  | 'wrong_password'
+  | 'too_many_attempts'
+  | 'claim_pending'
+  | 'confirmation_mismatch'
+  | 'trophies_private'
+  | 'no_pending_verification'
+  | 'code_not_found'
+  | 'profile_private'
+
 export class AuthError extends Error {
-  constructor(
-    public readonly code:
-      | 'psn_not_found'
-      | 'weak_password'
-      | 'taken'
-      | 'wrong_password'
-      | 'too_many_attempts'
-      | 'claim_pending'
-      | 'confirmation_mismatch'
-      | 'trophies_private'
-      | 'no_pending_verification'
-      | 'code_not_found'
-      | 'profile_private',
-  ) {
+  constructor(public readonly code: AuthFailure) {
     super(code)
   }
 }
@@ -237,6 +238,25 @@ const minutesLeft = (expiresAt: string | Date): number => {
   return Number.isFinite(ms) ? Math.max(1, Math.ceil(ms / 60_000)) : config.auth.verificationMinutes
 }
 
+// The pending claim, once the code is on the profile. Each failure is logged with its reason, so
+// support can tell a player what went wrong.
+async function verifiedClaim(onlineId: string, heldSecret?: string): Promise<Verification> {
+  const fail = (reason: AuthFailure, detail = '') => {
+    console.log(`claim failed: ${onlineId} ${reason}${detail ? ` (${detail})` : ''}`)
+    return new AuthError(reason)
+  }
+  const pending = await getVerification(onlineId)
+  if (!pending) throw fail('no_pending_verification', 'expired or never started')
+  if (!holds(heldSecret, pending))
+    throw fail('no_pending_verification', 'another device or browser')
+  if (config.auth.skipVerification) return pending
+  const about = await aboutMe(pending.psn_account_id)
+  if (about === null) throw fail('profile_private')
+  if (!about.toUpperCase().includes(pending.code))
+    throw fail('code_not_found', about.trim() ? 'about me has other text' : 'about me empty')
+  return pending
+}
+
 // Claim, step 2: the code is on the profile, so this person controls the PSN
 // account. They get the account with a new password; every other session and the
 // Telegram link are dropped, and the data too when they ask for a clean start.
@@ -247,13 +267,7 @@ export async function finishClaim(
   heldSecret?: string,
 ): Promise<{ user: User; token: string }> {
   checkPassword(password)
-  const pending = await getVerification(onlineId.trim())
-  if (!pending || !holds(heldSecret, pending)) throw new AuthError('no_pending_verification')
-  if (!config.auth.skipVerification) {
-    const about = await aboutMe(pending.psn_account_id)
-    if (about === null) throw new AuthError('profile_private')
-    if (!about.toUpperCase().includes(pending.code)) throw new AuthError('code_not_found')
-  }
+  const pending = await verifiedClaim(onlineId.trim(), heldSecret)
   const password_hash = await Bun.password.hash(password)
   let user = await userByAccount(pending.psn_account_id)
   if (!user) {
