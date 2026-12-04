@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.123.8](https://github.com/renatoaug/platjourney/compare/v0.123.7...v0.123.8) (2026-12-04)
+
+### Bug Fixes
+
+* **ai:** nexo keeps its facts straight across a conversation ([#300](https://github.com/renatoaug/platjourney/issues/300)) ([d12b630](https://github.com/renatoaug/platjourney/commit/d12b6300eb32b7496e6cc54a3d1698552c4ba701))
+
 ## [0.123.7](https://github.com/renatoaug/platjourney/compare/v0.123.6...v0.123.7) (2026-12-03)
 
 ### Bug Fixes
