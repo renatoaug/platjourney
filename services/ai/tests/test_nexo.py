@@ -1564,6 +1564,32 @@ def test_every_answer_is_friendly_and_a_refusal_ends_with_an_offer() -> None:
     assert 'por enquanto, ele acompanha só troféus de PlayStation' in nexo.SYSTEM
 
 
+def test_a_bare_app_download_question_gets_the_store_links_first() -> None:
+    apps = [
+        ('iPhone', 'App Store', 'https://ios.example'),
+        ('Android', 'Google Play', 'https://a.example'),
+    ]
+    rule = nexo.stores_rule(apps)
+    assert 'para iPhone (App Store) e para Android (Google Play)' in rule
+    assert 'mesmo depois de uma conversa sobre um app de dentro do jogo' in rule
+    assert f'escreva {nexo.STORE_MARK} sozinho numa linha' in rule
+    # No address in the prompt: the model never writes one, the mark on its own line becomes them.
+    assert 'example' not in rule
+    assert nexo.store_links('Baixe o PlatJourney:\n[lojas]\nEra isso?', apps) == (
+        'Baixe o PlatJourney:\n'
+        '- iPhone: [App Store](https://ios.example)\n'
+        '- Android: [Google Play](https://a.example)\n'
+        'Era isso?'
+    )
+    # Mid-sentence it is just text.
+    assert nexo.store_links('o botão [lojas] do jogo', apps) == 'o botão [lojas] do jogo'
+
+
+def test_without_a_store_app_nexo_offers_no_download() -> None:
+    assert nexo.stores_rule([]) == ''
+    assert nexo.store_links('Baixe:\n[lojas]\nEra isso?', []) == 'Baixe:\nEra isso?'
+
+
 def test_the_journey_next_comes_with_the_rule_that_picked_it() -> None:
     ctx = context(
         journeyFocus='Sobrevivente',

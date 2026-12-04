@@ -120,10 +120,12 @@ test('each device state explains itself and only on and off can be switched', ()
     onRetry: () => {},
     onTest: () => {},
   }
-  const { rerender } = render(<NotificationSettingsView {...props} push="install" />)
+  const { rerender } = render(
+    <NotificationSettingsView {...props} push="install" appStore="https://apps.example/app" />,
+  )
   expect(screen.getByText(/pelo app do PlatJourney, na App Store/)).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Baixar o app' }).getAttribute('href')).toContain(
-    'apps.apple.com',
+  expect(screen.getByRole('link', { name: 'Baixar o app' }).getAttribute('href')).toBe(
+    'https://apps.example/app',
   )
   expect(
     (screen.getByRole('switch', { name: /Neste aparelho/ }) as HTMLInputElement).disabled,

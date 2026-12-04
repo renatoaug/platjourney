@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../app/app-state'
 import { defineMessages, Language, useMessages } from '../i18n/i18n'
 import { getLocale } from '../i18n/locale'
-import { installed, type PhonePlatform, phonePlatform, STORE } from '../lib/install'
+import { installed, type PhonePlatform, phonePlatform } from '../lib/install'
 import { isNative } from '../lib/native'
 import { Icon } from '../ui/icon'
 import { usePushAsking } from './push-ask'
@@ -75,6 +75,8 @@ export function AppAsk() {
   const pushAsking = usePushAsking()
   const [open, setOpen] = useState(false)
   const platform = isNative() ? null : phonePlatform()
+  // The store page comes from the instance's settings: without one for this phone, no bar.
+  const store = platform ? me.appLinks?.[platform] : null
   // After the account's first data and after the introduction, for a player of their own.
   // In the installed web app of a player who has the native app, the note to remove it shows instead.
   const ready =
@@ -83,20 +85,19 @@ export function AppAsk() {
     !me.visitor &&
     me.onboarded === true &&
     !!platform &&
+    !!store &&
     !(installed() && me.hasApp)
   // biome-ignore lint/correctness/useExhaustiveDependencies: decided once per page load, when ready
   useEffect(() => {
     if (ready && appAskDue(read(), platform, getLocale())) setOpen(true)
   }, [ready])
-  if (!open || pushAsking || !platform) return null
+  if (!open || pushAsking || !store) return null
   const answer = (got: boolean) => {
     const asked = read()
     if (asked) write({ ...asked, count: asked.count + 1, at: Date.now(), got: asked.got || got })
     setOpen(false)
   }
-  return (
-    <AppAskView store={STORE[platform]} onGet={() => answer(true)} onLater={() => answer(false)} />
-  )
+  return <AppAskView store={store} onGet={() => answer(true)} onLater={() => answer(false)} />
 }
 
 export function AppAskView({

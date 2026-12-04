@@ -66,6 +66,10 @@ class Settings(BaseSettings):
     # At least 32 characters: an empty or short token would leave the service open.
     ai_token: str = Field(min_length=32)
     ai_host: str = '127.0.0.1'
+    # PlatJourney's pages in the App Store and Google Play (the same the server shows), for Nexo to
+    # send a player who asks where to download the app. Unset, Nexo mentions no app to download.
+    app_store_ios_url: str = ''
+    app_store_android_url: str = ''
     ai_port: int = 8100
 
 

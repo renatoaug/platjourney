@@ -7,7 +7,6 @@ import {
   appAskDue,
 } from '../../src/components/app-ask'
 import { Language } from '../../src/i18n/i18n'
-import { STORE } from '../../src/lib/install'
 
 afterEach(cleanup)
 
@@ -48,9 +47,11 @@ test('an iPhone sees it only in Portuguese, where the App Store has the app', ()
 test('the bar links to the store and both answers close it', () => {
   let got = 0
   let later = 0
-  render(<AppAskView store={STORE.android} onGet={() => got++} onLater={() => later++} />)
+  render(
+    <AppAskView store="https://play.example/app" onGet={() => got++} onLater={() => later++} />,
+  )
   const link = screen.getByRole('link', { name: 'Baixar' })
-  expect(link.getAttribute('href')).toBe(STORE.android)
+  expect(link.getAttribute('href')).toBe('https://play.example/app')
   fireEvent.click(link)
   fireEvent.click(screen.getByRole('button', { name: 'Agora não' }))
   expect([got, later]).toEqual([1, 1])
