@@ -758,8 +758,9 @@ async def test_an_account_in_english_gets_the_answer_in_english(monkeypatch: pyt
     assert 'English' not in seen['input']
 
 
-def test_when_the_player_says_it_did_not_work_nexo_does_not_repeat_itself():
-    assert 'não repita a indicação' in nexo.SYSTEM
+def test_when_the_player_says_it_did_not_work_nexo_checks_again_and_helps_find_it():
+    assert 'confira de novo no guia e nos trechos antes de responder' in nexo.SYSTEM
+    assert 'traga o que ajuda a achar ou a fazer' in nexo.SYSTEM
 
 
 def test_the_progress_summary_is_only_for_what_is_left():
@@ -1207,6 +1208,130 @@ async def test_the_hook_reaches_the_answer_context(monkeypatch: pytest.MonkeyPat
     monkeypatch.setattr(nexo, 'ask_reply', answer_reply)
     await nexo.reply('onde fica o arco?', context(), [], hook='o perdível Arco ainda falta')
     assert 'Gancho para fechar (opcional): o perdível Arco ainda falta.' in seen[0]
+
+
+def test_a_hook_an_earlier_answer_already_gave_is_not_offered_again() -> None:
+    # GTA VI: "Falta só 1 troféu pra 50% da platina, me chama" closed three answers in a row.
+    mark = 'falta 1 troféu pra 50% da platina: ofereça ajudar a fechar esse marco'
+    said = [
+        nexo.Turn(role='user', content='como pego o Bora pro boliche?'),
+        nexo.Turn(
+            role='assistant', content='Faça o Kingpin. Falta só 1 troféu pra 50% da platina!'
+        ),
+    ]
+    assert nexo.hook_note(mark, said) == ''
+    assert mark in nexo.hook_note(mark, said[:1])
+    # The player saying it does not count; only Nexo's own answers do.
+    assert mark in nexo.hook_note(mark, [nexo.Turn(role='user', content='50% da platina?')])
+    missable = 'ainda falta o perdível Arco (Capítulo 3): ofereça avisar'
+    assert (
+        nexo.hook_note(missable, [nexo.Turn(role='assistant', content='O **Arco** se perde.')])
+        == ''
+    )
+    assert 'só entra quando a pergunta é sobre o progresso' in nexo.hook_note(mark)
+
+
+async def test_a_hook_already_said_stays_out_of_the_answer_context(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: list[str] = []
+
+    async def no_passages(*_: Any, **__: Any) -> list[Any]:
+        return []
+
+    async def answer_reply(_text: str, context: str, *_: Any, **__: Any) -> llm.Reply:
+        seen.append(context)
+        return llm.Reply('Fica no porão.')
+
+    async def record(*_: Any, **__: Any) -> None:
+        return None
+
+    monkeypatch.setattr(nexo.deepguide, 'retrieve', no_passages)
+    monkeypatch.setattr(nexo, 'record_gap', record)
+    monkeypatch.setattr(nexo, 'ask_reply', answer_reply)
+    history = [nexo.Turn(role='assistant', content='Falta 1 pra 50% da platina, me chama!')]
+    await nexo.reply(
+        'onde fica o arco?', context(), history, hook='falta 1 troféu pra 50% da platina'
+    )
+    assert 'Gancho para fechar' not in seen[0]
+
+
+async def test_a_follow_up_naming_no_trophy_keeps_the_trophy_of_the_conversation(
+    model: Model, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # GTA VI: "Não consegui achar esse cofre e esse relógio" after two answers about Bora pro
+    # boliche searched without the trophy, lost its passage and moved the safe somewhere else.
+    asked: list[list[str]] = []
+
+    async def retrieve(_game: Game, _question: str, terms: list[str], **_: Any) -> list[Passage]:
+        asked.append(terms)
+        return [Passage(source='S', url='u', heading='Collector', content='Map 1', position=0)]
+
+    monkeypatch.setattr(deepguide, 'retrieve', retrieve)
+    history = [
+        nexo.Turn(role='user', content='como pego o Colecionador?'),
+        nexo.Turn(role='assistant', content='O cofre fica no escritório sudeste.'),
+        nexo.Turn(role='user', content='onde está o relógio e o cofre exatamente?'),
+        nexo.Turn(role='assistant', content='O relógio fica no escritório sudeste, na mesa.'),
+    ]
+    await nexo.reply('Não consegui achar esse cofre e esse relógio', context(), history)
+    assert asked == [['Collector']]
+    content = model.calls[0]['input'][-1]['content']
+    assert '- [gold] Colecionador (Collector): Ache tudo' in content
+    # A notice is not what the player was talking about, and a message naming a trophy wins.
+    assert (
+        nexo.talked_about(
+            [nexo.Turn(role='assistant', content='(Aviso automático) Colecionador')], context()
+        )
+        == []
+    )
+    assert nexo.talked_about(history, context()) == ['Collector']
+
+
+def test_nexo_corrects_itself_out_loud_and_never_blames_the_player() -> None:
+    assert '"Corrigindo o que eu disse antes: ..."' in nexo.SYSTEM
+    assert 'nunca jogue a culpa no jogador ("você foi pro canto errado"' in nexo.SYSTEM
+    assert 'mantenha os mesmos fatos (o mesmo local, o mesmo código' in nexo.SYSTEM
+    assert 'Nunca mude um local, um número ou um passo sem uma fonte' in nexo.SYSTEM
+    assert 'qual delas é a do guia revisado' in nexo.SYSTEM
+
+
+@pytest.mark.parametrize(
+    'question',
+    [
+        'Sobre o troféu Meia-lua e soco: Qual o mais tranquilo?',
+        'Sobre o troféu Meia-lua e soco: Qual o mais fácil?',
+        'Sobre o troféu Meia-lua e soco: qual o mais de boa?',
+        'Sobre o troféu Meia-lua e soco: qual o mais sussa?',
+    ],
+)
+async def test_every_way_of_asking_the_easiest_gets_the_same_search(
+    question: str, model: Model, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # GTA VI: "Qual o mais tranquilo?" got "Essa me pegou!" and "Qual o mais fácil?", a minute
+    # later, the arcade game. Both are the same question.
+    asked: list[tuple[str, list[str]]] = []
+
+    async def retrieve(_game: Game, q: str, terms: list[str], **_: Any) -> list[Passage]:
+        asked.append((q, terms))
+        return [Passage(source='S', url='u', heading='Arcade', content='4 games', position=0)]
+
+    monkeypatch.setattr(deepguide, 'retrieve', retrieve)
+    ctx = context(trophies=[trophy(name='Meia-lua e soco', nameEn='Stick Fiddler')])
+    await nexo.reply(question, ctx, [])
+    assert [(q.lower(), terms) for q, terms in asked] == [
+        ('sobre o troféu meia-lua e soco: qual o mais fácil?', ['Stick Fiddler'])
+    ]
+    assert 'Com as opções descritas no contexto, não é caso de "Essa me pegou"' in nexo.SYSTEM
+    assert '"Mais tranquilo", "de boa", "sussa"' in nexo.SYSTEM
+
+
+def test_names_follow_the_portuguese_guide_the_same_way_every_time() -> None:
+    assert 'exatamente como o guia da platina' in nexo.SYSTEM
+    assert 'não traduza o que ele deixou em inglês nem troque o que ele traduziu' in nexo.SYSTEM
+    assert 'original entre parênteses só na primeira vez' in nexo.SYSTEM
+    assert 'nunca na outra língua nem com outra tradução' in nexo.SYSTEM
+    assert 'Nunca escreva o nome em inglês' not in nexo.SYSTEM
 
 
 def test_a_collectibles_answer_ends_with_the_link_to_the_game_map() -> None:
