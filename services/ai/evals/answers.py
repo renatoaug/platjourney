@@ -40,6 +40,17 @@ class Case(BaseModel):
     reference: str
     earned: list[str] = []
     avoid: list[str] = []
+    # The chat before the question, for a follow-up: the answer must not repeat what it said.
+    history: list[nexo.Turn] = []
+    # Most words the answer may have (links and the "Fonte:" line not counted). Over it, it fails.
+    max_words: int | None = None
+
+
+def words(answer: str) -> int:
+    """The answer's length as the player reads it: link text counts, URLs and sources do not."""
+    text = re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', answer)
+    text = re.sub(r'^Fonte:.*$', '', text, flags=re.M)
+    return len(re.findall(r'\w+', text))
 
 
 class Verdict(BaseModel):
@@ -152,7 +163,15 @@ async def judge(case: Case, answer: str) -> Verdict:
         response = await llm.respond(
             instructions=JUDGE,
             input=(
-                f'Pergunta: {case.question}\n'
+                ''
+                + (
+                    'Conversa antes da pergunta:\n'
+                    + '\n'.join(f'{t.role}: {t.content}' for t in case.history)
+                    + '\n\n'
+                    if case.history
+                    else ''
+                )
+                + f'Pergunta: {case.question}\n'
                 f'Já conquistados: {", ".join(case.earned) or "nenhum"}\n'
                 f'Referência do guia: {case.reference}\n'
                 f'Evitar: {"; ".join(case.avoid) or "nada além de contradizer a referência"}\n\n'
@@ -198,7 +217,7 @@ async def run() -> str:
             async def ask_and_grade(
                 case: Case = case, ctx: GameContext = ctx
             ) -> tuple[str, Verdict]:
-                answer = await nexo.reply(case.question, ctx, [])
+                answer = await nexo.reply(case.question, ctx, case.history)
                 return answer, await judge(case, answer)
 
             try:
@@ -212,9 +231,13 @@ async def run() -> str:
                     game=case.game,
                 )
                 continue
-            passed = verdict.score >= PASS and verdict.avoided
+            length = words(answer)
+            too_long = case.max_words is not None and length > case.max_words
+            passed = verdict.score >= PASS and verdict.avoided and not too_long
             print(
-                f'  {"ok  " if passed else "fail"} {verdict.score}/5 {case.game}: "{case.question}"'
+                f'  {"ok  " if passed else "fail"} {verdict.score}/5 {length}w'
+                f'{" (over " + str(case.max_words) + ")" if too_long else ""}'
+                f' {case.game}: "{case.question}"'
             )
             await record.case(
                 question=q['id'],
@@ -224,8 +247,14 @@ async def run() -> str:
                 output=answer,
                 passed=passed,
                 score=verdict.score,
-                reason=verdict.reason,
+                reason=verdict.reason
+                + (
+                    f' Longa demais: {length} palavras, o limite é {case.max_words}.'
+                    if too_long
+                    else ''
+                ),
                 calls=calls,
+                words=length,
                 game=case.game,
                 trophy_list=bool(ctx.trophies),
                 correct=verdict.correct,
@@ -235,9 +264,18 @@ async def run() -> str:
         scored = [c['score'] for c in record.cases if c['score'] is not None]
         passed = sum(c['passed'] for c in record.cases)
         mean = sum(scored) / len(scored) if scored else 0
-        print(f'  {passed}/{len(record.cases)} passed · mean score {mean:.2f}/5')
+        lengths = sorted(c['extra']['words'] for c in record.cases if 'words' in c.get('extra', {}))
+        median = lengths[len(lengths) // 2] if lengths else 0
+        print(
+            f'  {passed}/{len(record.cases)} passed · mean score {mean:.2f}/5'
+            f' · median {median} words'
+        )
         await record.finish(
-            {'passed': f'{passed}/{len(record.cases)}', 'mean score': f'{mean:.2f}/5'}
+            {
+                'passed': f'{passed}/{len(record.cases)}',
+                'mean score': f'{mean:.2f}/5',
+                'median words': str(median),
+            }
         )
     except Exception as e:
         await record.fail(f'{type(e).__name__}: {e}')

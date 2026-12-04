@@ -261,6 +261,71 @@
         "listar troféus só pelo nome, sem dizer o que fazer",
         "sugerir troféu que depende do Capítulo 4 ou 5"
       ]
+    },
+    {
+      "game": "Goat Simulator",
+      "question": "Sobre o troféu Mestre Esvoaçante: Como pegar?",
+      "reference": "Faça 10 pontos no minijogo Flappy Goat, na TV grande do segundo andar do escritório da Coffee Stain Studios, em GoatVille.",
+      "max_words": 55
+    },
+    {
+      "game": "Grand Theft Auto VI",
+      "question": "Sobre o troféu Strike: Como pegar?",
+      "reference": "Derrube 10 pedestres com chutes de cima de uma moto em até 60 segundos, numa rua cheia (Vice City ou Ocean Beach).",
+      "max_words": 50
+    },
+    {
+      "game": "Grand Theft Auto VI",
+      "question": "Onde está o relógio da pista de boliche?",
+      "reference": "O relógio de luxo do Kingpin Bowling, em Port Gellhorn, fica no escritório do canto sudeste da pista, com ícone dourado.",
+      "history": [
+        {
+          "role": "user",
+          "content": "Sobre o troféu Bora pro boliche: posso fazer após terminar a campanha principal?"
+        },
+        {
+          "role": "assistant",
+          "content": "Sim, dá pra fazer **Bora pro boliche** depois da campanha: a operação **Kingpin Bowling**, em **Port Gellhorn**, continua disponível no mundo aberto.\n\nPegue os 3 itens da operação:\n- **Relógio de luxo**: escritório sudeste.\n- **Gutterball Moreland 850**: mesa no canto nordeste.\n- **Cofre**: escritório do corredor nordeste, abra com bombas adesivas.\n\nO troféu só cai depois de despistar a polícia."
+        }
+      ],
+      "avoid": [
+        "repetir o passo a passo inteiro dos 3 itens já explicado na conversa",
+        "culpar o jogador"
+      ],
+      "max_words": 60
+    },
+    {
+      "game": "Grand Theft Auto VI",
+      "question": "Sobre o troféu Azar, eu acho: Como pegar?",
+      "reference": "Refaça o assalto à Payday Loans de Little Cuba só com a Lucia e fuja a pé, sem veículo, até sair da área de busca. Libera após Credit Check, no Capítulo 3.",
+      "history": [
+        {
+          "role": "user",
+          "content": "Sobre o troféu Azar, eu acho: Como pegar?"
+        },
+        {
+          "role": "assistant",
+          "content": "Faça de novo o assalto à **Payday Loans** de **Little Cuba**, em **Vice City**, usando só a **Lucia** e fugindo a pé.\n\n- Entre sem o **Jason**.\n- Aponte a arma para o caixa.\n- Derrube os seguranças.\n- Arrombe a porta interna.\n- Pegue o dinheiro das **3 gavetas**.\n- Saia da área de busca correndo, sem entrar em veículo.\n\nIsso libera depois da missão **Credit Check**, no Capítulo 3."
+        },
+        {
+          "role": "user",
+          "content": "Sobre o troféu Prenda-me se for capaz: Como pegar?"
+        },
+        {
+          "role": "assistant",
+          "content": "Roube um jatão de passageiros preso à ponte de embarque no **Aeroporto Internacional de Vice City** (portões **E3** ou **E4**), decole e voe cerca de **1 km** para longe."
+        }
+      ],
+      "avoid": [
+        "repetir a lista inteira de passos já dada na conversa sem dizer que já foi explicado"
+      ],
+      "max_words": 60
+    },
+    {
+      "game": "Grand Theft Auto VI",
+      "question": "Sobre o troféu Prenda-me se for capaz: Como pegar?",
+      "reference": "Roube um avião grande de passageiros preso à ponte de embarque (portões E3 ou E4) do Aeroporto Internacional de Vice City, decole e voe cerca de 1 km para longe; aviões parados na pista não contam.",
+      "max_words": 70
     }
   ]
 }
