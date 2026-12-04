@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.123.15](https://github.com/renatoaug/platjourney/compare/v0.123.14...v0.123.15) (2026-12-04)
+
+### Bug Fixes
+
+* **ai:** session plans time each step honestly instead of filling the session ([#308](https://github.com/renatoaug/platjourney/issues/308)) ([8f18ece](https://github.com/renatoaug/platjourney/commit/8f18ece67a2f6dcb835f8c9afd1bb626dc17e8cd))
+
 ## [0.123.14](https://github.com/renatoaug/platjourney/compare/v0.123.13...v0.123.14) (2026-12-04)
 
 ### Bug Fixes
