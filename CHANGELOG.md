@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.123.14](https://github.com/renatoaug/platjourney/compare/v0.123.13...v0.123.14) (2026-12-04)
+
+### Bug Fixes
+
+* **server:** a failed account recovery says why, to the player and in the log ([#306](https://github.com/renatoaug/platjourney/issues/306)) ([27f4d4b](https://github.com/renatoaug/platjourney/commit/27f4d4b4609153939086d3c293241c6371446513))
+
 ## [0.123.13](https://github.com/renatoaug/platjourney/compare/v0.123.12...v0.123.13) (2026-12-04)
 
 ### Bug Fixes
