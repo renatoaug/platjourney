@@ -88,6 +88,9 @@ class TrophyTime(Wire):
     minutes: int
     players: int
     same_sitting: float = 1
+    # The fastest quarter of those players: close to going straight for it. Absent (an older
+    # server), the median stands in.
+    quick: int | None = None
 
 
 class PlayerPosition(Wire):

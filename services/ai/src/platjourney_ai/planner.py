@@ -109,7 +109,9 @@ INSTRUCTIONS = (
     'O roteiro tem núcleo e bônus. O núcleo (core true) é o que a sessão promete: 2 ou 3 passos '
     '(1 só em sessões de até 30 minutos), os mais certos de sair de onde o jogador está, que somam '
     'no máximo 60% do tempo disponível; vêm primeiro. O bônus (core false) é o que ainda cabe se '
-    'sobrar tempo, depois do núcleo; núcleo e bônus juntos não passam de 85% do tempo: '
+    'sobrar tempo, depois do núcleo; núcleo e bônus juntos não passam de 85% do tempo, e '
+    'enquanto houver troféu que caiba, os bônus chegam perto disso, com troféus de verdade, não '
+    'com passos esticados: '
     'deslocamento, tentativas repetidas e cenas sempre comem o resto. Um troféu de história é '
     'estimado de onde o '
     'jogador está até ele, não pelo capítulo inteiro; se o fim do capítulo não cabe com certeza, o '
@@ -122,9 +124,15 @@ INSTRUCTIONS = (
     'dela, na ordem dela, e o primeiro passo é o primeiro troféu da rota, a menos que ele não '
     'caiba no tempo ou o histórico mostre que quase ninguém o faz; nunca ponha no núcleo um troféu '
     'que a rota deixa para depois de outro que ficou de fora. Os bônus podem vir de qualquer '
-    'ponto dela. Quando um troféu traz o tempo real dos jogadores, ele é a base do minutes: mede '
-    'do troféu anterior até este, numa mesma sessão, então nunca estime menos do que ele; se '
-    'poucos o fizeram na mesma sessão, ele costuma pedir mais de uma e só entra como bônus. Marque '
+    'ponto dela. Quando um troféu traz o tempo real dos jogadores, ele é a base do minutes: o '
+    '"indo direto" (o quarto mais rápido) é o mínimo; a mediana conta tudo o que jogaram entre '
+    'um troféu e outro, então nunca estique um passo até ela se ele é rápido de fazer (beber um '
+    'drinque, registrar um carro). Se poucos o fizeram na mesma sessão, ele '
+    'costuma pedir mais de uma e só entra como bônus. Nunca aumente os minutos de um passo para '
+    'encher a sessão: se os passos somam bem menos que o tempo, o ifTimeLeft diz quanto sobra e '
+    'o que fazer com esse tempo (progresso de um contador, preparo do próximo troféu). Um troféu '
+    'de lista (tipos, itens, locais) traz no how os itens pelo nome com o jeito rápido de cada '
+    'um, nunca só "abra o menu e descubra qual falta". Marque '
     'flexible=true só nos passos que podem ser feitos em qualquer '
     'momento da sessão (grinds, compras, contadores) e coloque-os onde atrapalham menos. Se um '
     'troféu de grind não cabe inteiro, inclua o avanço parcial e diga a meta da sessão. Explique '
@@ -226,8 +234,8 @@ def journey_lines(ctx: GameContext, journey: PlanJourney | None) -> str:
     at = journey.position
     route = [name for name in journey.route if name in missing]
     times = [
-        f'{t.trophy} ~{t.minutes} min ({t.players} jogadores, '
-        f'{round(t.same_sitting * 100)}% na mesma sessão)'
+        f'{t.trophy}: ~{t.quick or t.minutes} min indo direto, mediana {t.minutes} min '
+        f'({t.players} jogadores, {round(t.same_sitting * 100)}% na mesma sessão)'
         for t in journey.times
         if t.trophy in missing
     ]

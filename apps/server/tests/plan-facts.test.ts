@@ -27,7 +27,8 @@ test('a trophy takes the median minutes after the one before it, in the same sit
     { user: 'a', trophyId: 3, at: at(11) },
   ]
   expect(trophyTimes(unlocks)).toEqual([
-    { trophyId: 2, minutes: 30, players: 3, sameSitting: 0.75 },
+    // The fastest quarter (20) is close to going straight for it; the median counts the rest.
+    { trophyId: 2, minutes: 30, quick: 20, players: 3, sameSitting: 0.75 },
   ])
   expect(trophyTimes([])).toEqual([])
 })
@@ -91,7 +92,7 @@ test('the facts carry the real times of the trophies still open, by name', async
   )
   expect(await planFacts(ctx)).toEqual({
     route: ['B'],
-    times: [{ trophy: 'B', minutes: 45, players: 3, sameSitting: 1 }],
+    times: [{ trophy: 'B', minutes: 45, quick: 45, players: 3, sameSitting: 1 }],
     reach: [],
   })
 })

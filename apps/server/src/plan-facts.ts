@@ -39,7 +39,7 @@ export interface TrophyReach {
 export interface PlanFacts {
   route: string[]
   position?: { unit: string; at: number; total: number }
-  times: { trophy: string; minutes: number; players: number; sameSitting: number }[]
+  times: { trophy: string; minutes: number; quick: number; players: number; sameSitting: number }[]
   reach: TrophyReach[]
 }
 
@@ -63,7 +63,15 @@ export async function planFacts(ctx: GameContext): Promise<PlanFacts> {
     ? trophyTimes(await listUnlocks(np)).flatMap((t) => {
         const trophy = open.get(t.trophyId)
         return trophy
-          ? [{ trophy, minutes: t.minutes, players: t.players, sameSitting: t.sameSitting }]
+          ? [
+              {
+                trophy,
+                minutes: t.minutes,
+                quick: t.quick,
+                players: t.players,
+                sameSitting: t.sameSitting,
+              },
+            ]
           : []
       })
     : []
