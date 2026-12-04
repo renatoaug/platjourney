@@ -1749,3 +1749,8 @@ def test_guide_notes_are_raw_material_not_the_answer() -> None:
     )
     assert 'não transforme cada anotação num item da lista nem copie frases delas' in nexo.SYSTEM
     assert 'Nomes, números, lugares e ordem você mantém exatamente como estão' in nexo.SYSTEM
+
+
+def test_a_counter_without_items_is_about_what_nexo_gets_not_the_game() -> None:
+    assert '"a PlayStation só me passa o número, não quais"' in nexo.SYSTEM
+    assert 'nunca "o progresso não mostra" ou "não dá pra ver"' in nexo.SYSTEM
