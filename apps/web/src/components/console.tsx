@@ -147,7 +147,7 @@ function items(data: AppStateData, platinums: Platinum[] | null, includeDlc: boo
     const tip = data.tips.find(
       (tip) =>
         tip.game?.id === c.game.id &&
-        ['start', 'unlock', 'platinum', 'session', 'route'].includes(tip.kind),
+        ['start', 'unlock', 'platinum', 'recap', 'session', 'route'].includes(tip.kind),
     )
     list.push({
       key: `c:${c.game.id}`,

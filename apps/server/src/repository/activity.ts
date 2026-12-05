@@ -23,6 +23,8 @@ export type TipKind =
   | 'guide'
   /** A trophy notice that brings the platinum: the app offers to share it. */
   | 'platinum'
+  /** The notice that closes a sitting: every trophy earned in it, and what comes next. */
+  | 'recap'
 export interface Tip {
   id: string
   kind: TipKind

@@ -95,6 +95,7 @@ let logTip: ReturnType<typeof spyOn<typeof activity, 'logTip'>>
 let lastTip: ReturnType<typeof spyOn<typeof activity, 'lastTip'>>
 let markTip: ReturnType<typeof spyOn<typeof titles, 'markTipSent'>>
 let saveEarned: ReturnType<typeof spyOn<typeof titles, 'saveEarnedIds'>>
+let saveSitting: ReturnType<typeof spyOn<typeof titles, 'saveSitting'>>
 let getGuide: ReturnType<typeof spyOn<typeof guides, 'getGuide'>>
 let playing: ReturnType<typeof spyOn<typeof psn, 'nowPlaying'>>
 let updateUser: ReturnType<typeof spyOn<typeof users, 'updateUser'>>
@@ -132,6 +133,7 @@ beforeEach(() => {
   // An account that already had games stored: a game it starts is news.
   hasTitles = spyOn(titles, 'hasTitles').mockResolvedValue(true)
   saveEarned = spyOn(titles, 'saveEarnedIds').mockResolvedValue(undefined)
+  saveSitting = spyOn(titles, 'saveSitting').mockResolvedValue(undefined)
   markTip = spyOn(titles, 'markTipSent').mockResolvedValue(undefined)
   logTip = spyOn(activity, 'logTip').mockResolvedValue(undefined)
   lastTip = spyOn(activity, 'lastTip').mockResolvedValue(undefined)
@@ -926,7 +928,7 @@ describe('checkUser', () => {
     expect(send).toHaveBeenCalledTimes(1)
   })
 
-  test('the first trophy of a game watched with none earned gets its notice', async () => {
+  test('the first trophy of a game watched with none earned is seen: an ordinary one joins the sitting', async () => {
     getTitle.mockResolvedValue(row({ earned: 0, earned_ids: [] }))
     spyOn(psn, 'titleTrophies').mockResolvedValue([
       trophies[0],
@@ -936,8 +938,8 @@ describe('checkUser', () => {
     recent.mockResolvedValue([makeTitle({ earned: 1 })])
     const reaction = spyOn(nexo, 'unlockReaction').mockResolvedValue('Boa!')
     await checkUser(user)
-    expect(reaction.mock.calls[0][2].map((t) => t.id)).toEqual([1])
-    expect(send.mock.calls.map((c) => c[1])).toEqual(['Boa!'])
+    expect(reaction).not.toHaveBeenCalled()
+    expect(saveSitting).toHaveBeenCalledWith(user.id, 'NPWR1_00', { ids: [1], told: [] })
   })
 
   test('a title stored with trophies but no ids was never watched: its old trophies stay quiet', async () => {
@@ -1520,5 +1522,188 @@ describe('the lifecycle of a notice', () => {
         written: true,
       }),
     ])
+  })
+})
+
+describe('sittings', () => {
+  const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
+  // Ordinary trophies: the rarest of the list is one still locked, and enough are left that no
+  // progress mark is reached.
+  const base = [
+    makeTrophy({ id: 1, name: 'Primeiro', earned: true, earnedAt: hoursAgo(30) }),
+    makeTrophy({ id: 2, name: 'Segundo' }),
+    makeTrophy({ id: 3, name: 'Terceiro', earnedRate: 40 }),
+    makeTrophy({ id: 4, name: 'Difícil', earnedRate: 9 }),
+    makeTrophy({ id: 5, name: 'Piedade', earnedRate: 30 }),
+    ...Array.from({ length: 12 }, (_, i) =>
+      makeTrophy({ id: 10 + i, name: `Extra ${i}`, earnedRate: 45 }),
+    ),
+  ]
+  const plainGuide = { milestones: [] } as unknown as Guide
+  const listWith = (...over: Partial<psn.TrophyStatus>[]) =>
+    base.map((t) => ({ ...t, ...over.find((o) => o.id === t.id) }))
+  const seen = (...over: Partial<psn.TrophyStatus>[]) =>
+    spyOn(psn, 'titleTrophies').mockResolvedValue(listWith(...over))
+
+  beforeEach(() => {
+    config.automatic.notices = false
+    getGuide.mockResolvedValue(plainGuide)
+  })
+
+  test('an ordinary trophy sends no notice: it joins the sitting', async () => {
+    getTitle.mockResolvedValue(row({ earned_ids: [1] }))
+    seen({ id: 2, earned: true, earnedAt: hoursAgo(0.1) })
+    const reaction = spyOn(nexo, 'unlockReaction').mockResolvedValue('Boa!')
+    config.automatic.notices = true
+    await checkUser(user)
+    expect(reaction).not.toHaveBeenCalled()
+    expect(logTip).not.toHaveBeenCalled()
+    expect(send).not.toHaveBeenCalled()
+    expect(saveSitting).toHaveBeenCalledWith(user.id, 'NPWR1_00', { ids: [2], told: [] })
+    expect(saveEarned).toHaveBeenCalledWith(user.id, 'NPWR1_00', [1, 2])
+  })
+
+  test('once the sitting goes quiet, one notice lists every trophy of it, the told ones too', async () => {
+    getTitle.mockResolvedValue(
+      row({ earned_ids: [1, 2, 3], sitting_ids: [2, 3], sitting_told_ids: [3] }),
+    )
+    seen(
+      { id: 2, earned: true, earnedAt: hoursAgo(5) },
+      { id: 3, earned: true, earnedAt: hoursAgo(4.5), type: 'gold', earnedRate: 1 },
+    )
+    await checkUser(user)
+    const [recap] = logTip.mock.calls.filter((c) => c[1] === 'recap')
+    // A guide without a roadmap has no next trophy to name: the list alone.
+    expect(recap[2]).toBe(
+      '🎮 **Sua sessão de Days Gone**: 2 troféus\n🏆 **Segundo** (bronze, 50% de quem joga)\n🏆 **Terceiro** (ouro, 1% de quem joga)',
+    )
+    expect(recap[3]).toBe(game.id)
+    expect(send.mock.calls.map((c) => c[1])).toEqual([recap[2]])
+    expect(saveSitting).toHaveBeenCalledWith(user.id, 'NPWR1_00', { ids: [], told: [] })
+  })
+
+  test('Nexo writes the close of the sitting when notices are his, the plain one when he is down', async () => {
+    getTitle.mockResolvedValue(row({ earned_ids: [1, 2], sitting_ids: [2] }))
+    seen({ id: 2, earned: true, earnedAt: hoursAgo(5) })
+    config.automatic.notices = true
+    const recap = spyOn(nexo, 'sittingRecap').mockResolvedValue('Resumo da sessão')
+    await checkUser(user)
+    expect(recap.mock.calls[0][2].map((t) => t.id)).toEqual([2])
+    expect(send.mock.calls.map((c) => c[1])).toEqual(['Resumo da sessão'])
+    send.mockClear()
+    recap.mockRejectedValue(new Error('quota'))
+    await checkUser(user)
+    expect(send.mock.calls[0][1]).toStartWith('🎮 **Sua sessão de Days Gone**: 1 troféu')
+  })
+
+  test('in the game the sitting stays open until the gap; out of it, an hour without a trophy closes it', async () => {
+    getTitle.mockResolvedValue(row({ earned_ids: [1, 2], sitting_ids: [2] }))
+    seen({ id: 2, earned: true, earnedAt: hoursAgo(2) })
+    playing.mockResolvedValue('DAYS GONE')
+    await checkUser(user)
+    expect(logTip.mock.calls.filter((c) => c[1] === 'recap')).toEqual([])
+    expect(saveSitting).not.toHaveBeenCalled()
+    playing.mockResolvedValue(null)
+    await checkUser(user)
+    expect(logTip.mock.calls.filter((c) => c[1] === 'recap')).toHaveLength(1)
+  })
+
+  test('trophies after a long pause close the last sitting first and begin another', async () => {
+    getTitle.mockResolvedValue(row({ earned_ids: [1, 2], sitting_ids: [2] }))
+    seen(
+      { id: 2, earned: true, earnedAt: hoursAgo(9) },
+      { id: 3, earned: true, earnedAt: hoursAgo(0.2) },
+    )
+    await checkUser(user)
+    const [recap] = logTip.mock.calls.filter((c) => c[1] === 'recap')
+    expect(recap[2]).toContain('**Segundo**')
+    expect(recap[2]).not.toContain('**Terceiro**')
+    expect(saveSitting).toHaveBeenCalledWith(user.id, 'NPWR1_00', { ids: [3], told: [] })
+  })
+
+  test('a sitting whose trophies all had their own notice closes without another', async () => {
+    getTitle.mockResolvedValue(row({ earned_ids: [1, 2], sitting_ids: [2], sitting_told_ids: [2] }))
+    seen({ id: 2, earned: true, earnedAt: hoursAgo(5), type: 'platinum' })
+    await checkUser(user)
+    expect(logTip).not.toHaveBeenCalled()
+    expect(saveSitting).toHaveBeenCalledWith(user.id, 'NPWR1_00', { ids: [], told: [] })
+  })
+
+  test('a sitting left open on a game the player moved away from closes at once', async () => {
+    const other = makeTitle({ npCommunicationId: 'NPWR2_00', name: 'Astro Bot' })
+    recent.mockResolvedValue([other, makeTitle()])
+    spyOn(titles, 'upsertTitle').mockImplementation(async (_u, t) =>
+      t.npCommunicationId === 'NPWR1_00'
+        ? row({ earned_ids: [1, 2], sitting_ids: [2] })
+        : row({ np_communication_id: 'NPWR2_00', earned_ids: [1] }),
+    )
+    getTitle.mockResolvedValue(row({ np_communication_id: 'NPWR2_00', earned_ids: [1] }))
+    seen({ id: 2, earned: true, earnedAt: hoursAgo(0.5) })
+    await checkUser(user)
+    const [recap] = logTip.mock.calls.filter((c) => c[1] === 'recap')
+    expect(recap[2]).toContain('**Segundo**')
+    expect(saveSitting).toHaveBeenCalledWith(user.id, 'NPWR1_00', { ids: [], told: [] })
+  })
+
+  const notable: [string, Partial<psn.TrophyStatus>, Partial<Guide>?][] = [
+    ['the platinum', { type: 'platinum', earnedRate: 20 }],
+    ['the hardest, by rarity', { earnedRate: 1.5 }],
+    ['the hardest, by the guide', {}, { hardest: { trophy: 'Segundo', why: '' } }],
+    ['the most laborious, a long counter', { progressTarget: 30, progressValue: 30 }],
+    ['the most laborious, a grind', {}, { trophyKinds: [{ trophy: 'Segundo', kind: 'grind' }] }],
+    [
+      'the one that opens a stretch with a missable ahead',
+      {},
+      {
+        missables: [{ trophy: 'Piedade', when: 'antes do porto', how: '' }],
+        milestones: [
+          {
+            after: 'Segundo',
+            tips: [{ kind: 'missable', text: 'Não mate o guarda.', trophy: 'Piedade' }],
+          },
+        ],
+      },
+    ],
+  ]
+  for (const [what, over, guideOver] of notable)
+    test(`${what} gets its own notice right away, and counts as told`, async () => {
+      if (guideOver) getGuide.mockResolvedValue({ ...plainGuide, ...guideOver } as Guide)
+      getTitle.mockResolvedValue(row({ earned_ids: [1] }))
+      seen({ id: 2, earned: true, earnedAt: hoursAgo(0.1), ...over })
+      await checkUser(user)
+      const kind = over.type === 'platinum' ? 'platinum' : 'unlock'
+      const [told] = logTip.mock.calls.filter((c) => c[1] === kind)
+      expect(told[2]).toContain('**Segundo**')
+      expect(send).toHaveBeenCalledTimes(1)
+      expect(saveSitting).toHaveBeenCalledWith(user.id, 'NPWR1_00', { ids: [2], told: [2] })
+    })
+
+  test('only the trophies that stand out go in the notice; the ordinary ones wait', async () => {
+    getTitle.mockResolvedValue(row({ earned_ids: [1] }))
+    seen(
+      { id: 2, earned: true, earnedAt: hoursAgo(0.2) },
+      { id: 3, earned: true, earnedAt: hoursAgo(0.1), earnedRate: 1 },
+    )
+    await checkUser(user)
+    const [told] = logTip.mock.calls.filter((c) => c[1] === 'unlock')
+    expect(told[2]).toContain('**Terceiro**')
+    expect(told[2]).not.toContain('**Segundo**')
+    expect(saveSitting).toHaveBeenCalledWith(user.id, 'NPWR1_00', { ids: [2, 3], told: [3] })
+  })
+
+  test('a sitting gets one session-start notice: later checks in it send none', async () => {
+    getTitle.mockResolvedValue(row({ earned_ids: [1] }))
+    seen()
+    playing.mockResolvedValue('DAYS GONE')
+    let stored: users.User = user
+    updateUser.mockImplementation(async (_id, patch) => {
+      stored = { ...stored, ...patch } as users.User
+    })
+    getUser.mockImplementation(async () => stored)
+    await checkUser(stored)
+    await checkUser(stored)
+    seen({ id: 2, earned: true, earnedAt: hoursAgo(0.1) })
+    await checkUser(stored)
+    expect(logTip.mock.calls.filter((c) => c[1] === 'session')).toHaveLength(1)
   })
 })

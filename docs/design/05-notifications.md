@@ -4,20 +4,20 @@ What PlatJourney sends a player without being asked: when each notice is sent, w
 
 ## Overview
 
-A background job, the **watcher**, visits every player every `POLL_MINUTES` (15 by default), reads their PSN title list and compares it with the last visit. What changed decides the notice: a game started, trophies earned, a game opened. Two daily jobs add the notices about sales and about online servers shutting down.
+A background job, the **watcher**, visits every player every `POLL_MINUTES` (15 by default), reads their PSN title list and compares it with the last visit. What changed decides the notice: a game started, a trophy that stands out, a sitting that ended, a game opened. Two daily jobs add the notices about sales and about online servers shutting down.
 
 The current game is the last one the title list shows. PSN lists a game only once the console syncs its trophies, often with the first one, so the watcher also reads the player's presence on every visit: a game the player is in that the list does not show yet, and that the catalog knows with its trophy list, becomes the current game at once (nothing earned, owned), and its start notice goes out then. Nothing is stored for it until PSN lists it; that first listing is not a start again, its trophies come as an unlock. With the player offline, the picked game stays until the list shows something played after it. Players who hide their online status keep the list's game.
 
 Every notice is written to the web first (the bell and the history), then sent to the devices that turned push on: the apps and the browser. Telegram is only for talking to Nexo: no notice goes there.
 
-Most of a notice needs no model at the moment it is sent. The data comes from PSN and from the game's structured guide ([features](02-features.md)), which was written once, when the guide was researched. The model writes only Nexo's comment on a start or an unlock, and only when the instance and the player allow it. No notice uses the deep guide or hybrid search ([retrieval](07-nexo.md)): those serve the chat.
+Most of a notice needs no model at the moment it is sent. The data comes from PSN and from the game's structured guide ([features](02-features.md)), which was written once, when the guide was researched. The model writes only Nexo's comment on a start, an unlock or the close of a sitting, and only when the instance and the player allow it. No notice uses the deep guide or hybrid search ([retrieval](07-nexo.md)): those serve the chat.
 
 ```mermaid
 flowchart LR
     psn[("PSN<br/>title list, presence")] --> watcher["Watcher<br/>every POLL_MINUTES"]
     guide[("Structured guide<br/>roadmap, missables,<br/>milestones")] --> watcher
     watcher --> news{"What changed?"}
-    news -- "game started<br/>trophies earned" --> nexo["Nexo's comment<br/>(model, optional)"]
+    news -- "game started<br/>trophy that stands out<br/>sitting ended" --> nexo["Nexo's comment<br/>(model, optional)"]
     news -- "game opened<br/>roadmap step reached" --> tpl["Template"]
     nexo --> msg["One message:<br/>title, comment, checklist"]
     tpl --> msg
@@ -45,14 +45,27 @@ Web Push encrypts each message for the browser and signs it with the instance's 
 | Kind | Trigger | Content | Written by |
 |---|---|---|---|
 | `start` | A game played for the first time, still early (under 10% of its trophies). PSN lists a game only once its first trophy pops, so it usually comes with one | The trophies it came with as the title and the first-trophy mark, Nexo's take on the platinum (never a question about the game minutes in), the suggested next trophy, the guide's missables still open (up to three by name; hidden ones only counted), a list of what to keep at the whole game (the journey's "Throughout the journey", up to three, written by us after Nexo's words), the guide's note on what comes first and the first chapter's checklist | Nexo, or a template |
-| `unlock` | New trophies earned since the last visit on the game being played, after the start notice | The trophies as the title, then Nexo's comment, a line for a missable just earned, the progress mark, the suggested next trophy, the guide's note and the next chapter's checklist when a roadmap step was reached | Nexo, or a template |
+| `unlock` | A trophy that stands out, right when the watcher sees it on the game being played (see [Sittings](#sittings)): the hardest, the most laborious, or the one that opens a stretch where the guide warns of a missable or a point of no return. Every other trophy waits for the `recap` | The trophies that stand out as the title, then Nexo's comment, a line for a missable just earned, the progress mark, the suggested next trophy, the guide's note and the next chapter's checklist when a roadmap step was reached | Nexo, or a template |
+| `platinum` | The platinum, right away, like an `unlock` | The same, closed with the invitation to share it and no next trophy | Nexo, or a template |
+| `recap` | A sitting ends (see [Sittings](#sittings)) with at least one trophy that did not have its own notice | Every trophy of the sitting, one per line in the order they popped (the ones already told too), the progress mark the sitting reached, a line for each missable earned, then Nexo's word on the sitting and the suggested next trophy (none when the platinum was in it) | Nexo, or a template |
 | `session` | The player opens a game (PSN presence), at most once every 2 days, and only when push reaches them (in the bell alone it would arrive too late) | What is left for the platinum, the suggested next trophy and its tip, the checklist of the stretch the player is in, a missable still open and a trophy almost done. Opening the same game again within a day with nothing earned since gets one line (the game and the suggestion) and the checklist | Template |
 | `route` | A roadmap step reached without new trophies (a sync that caught up) | The guide's note on what comes next and the chapter's checklist | Template |
 | `deal` | Daily PlayStation Store check: a saved game goes on sale or its sale gets deeper, or enters the PS Plus catalog of the tier the player picked; owned games are left out | One notice a day per player: one game as a sentence (price and until when, or that it entered PS Plus), several as a list | Template |
 | `answer` | Whoever runs the instance filled the deep guide with the answer to a question Nexo could not answer (it said it would look into it) and sent it with `scripts/answer-question.ts` | The answer Nexo wrote from the guide, opening with a line that it came back with it, reviewed before sending; also added to that game's conversation. Until the player opens that conversation (or the bell), the floating Nexo shows a count, a soft pulse and, once, a note with how the answer starts; a tap opens the conversation | Nexo |
 | `server` | A game in the library has its online servers shutting down (daily check, only with `AI_RESEARCH` on) | The warning with the date and the stored note | Template |
 
-One sweep sends at most one message per player: what happened, then what comes next, in the same text.
+One sweep sends at most one trophy notice per player (what happened, then what comes next, in the same text), plus the close of a sitting that ended before it.
+
+## Sittings
+
+A sitting is a stretch of play: the trophies a player earns until a long pause. Most trophies are not news on their own (in practice they were most of the notices and the least read ones), so they are told together when the sitting ends, and only a few get a notice the moment they pop.
+
+- **What stands out.** The platinum; the hardest trophy (the guide's `hardest`, the rarest trophy of the base game's list, or one fewer than 2% of players have); the most laborious (the guide's `mostTedious`, a trophy the guide's kinds call a grind, or a PSN counter of at least 20 that the guide does not call natural); and the trophy that opens a stretch of the guide's route whose open tips hold a missable or a warning (the missable ahead, the point of no return). The rules read only the trophy, the list and the guide (`sitting.ts`), so they give the same answer every time.
+- **What waits.** Every other trophy joins the sitting, stored on the title (`sitting_ids`, with the ones already told in `sitting_told_ids`). It sends nothing, on the bell or by push.
+- **When a sitting ends.** Four hours without a trophy (the gap the journey's trophy times use between sittings), or one hour when PSN presence shows the player out of the game (offline, in another game, or hiding their status). Trophies that come after four hours begin another sitting, and the last one closes first. A sitting on a game the player left (another game is now the latest, or the one being played is not listed yet) closes at once.
+- **The close.** One `recap` notice lists every trophy of the sitting, then what comes next. A sitting whose trophies all had their own notice (the platinum alone) closes without one. The first trophies of a game came in its start notice and count as told.
+- **The session start** is untouched: at most one every two days, and none while a sitting is under way (a trophy in the last three hours), so a sitting never gets two.
+- **Usage.** The close is one notice for the whole sitting, prepared like the others (`aroundNotice`, the `notice` projection, `noticeSettled`), so a plugin that counts notices counts it once; ordinary trophies no longer make notices of their own, so the count only goes down.
 
 ## Who writes what
 
@@ -64,17 +77,17 @@ One sweep sends at most one message per player: what happened, then what comes n
 | Progress mark line ("Halfway through the base game: 20 of 40 trophies.") | Fixed texts, one of three picked at random per mark | No |
 | Missable relief line ("🔒 **X** was missable and now it's yours for good.") | Fixed texts, one of four picked per trophy | No |
 | Session, route, deal and server notices | Templates in the player's language | No |
-| Nexo's comment on a start or an unlock | The model, from PSN data and the relevant parts of the structured guide | Yes, when allowed |
+| Nexo's comment on a start, an unlock or the close of a sitting | The model, from PSN data and the relevant parts of the structured guide | Yes, when allowed |
 | Server status and its note | A daily model check with web search, stored in `server_status`; the notice reads the stored row | No at send time |
 
 ### Nexo's comment
 
-Nexo writes the comment of a `start` or `unlock` notice when `AI_NOTICES` is on for the instance and the player kept "Notices written by Nexo" on in the profile. If either is off, a plugin refused the model work, or the model failed (quota, outage), the template is used: a player always hears about a trophy, whatever happens to the AI service.
+Nexo writes the comment of a `start`, `unlock` or `recap` notice when `AI_NOTICES` is on for the instance and the player kept "Notices written by Nexo" on in the profile. If either is off, a plugin refused the model work, or the model failed (quota, outage), the template is used: a player always hears about a trophy, whatever happens to the AI service.
 
 What the model receives:
 
 - the player's progress on the game: earned trophies (most recent first), missing ones, the guide's missables and roadmap, and the tricks and bugs of the trophies the notice is about;
-- the instruction for the kind of notice: a start (Nexo's take on the platinum and the suggested next trophy the server chose, at most three lines, no tips about stretches further ahead), an unlock (comment the trophies, keep the suggested next trophy the server chose, never pick another), a progress mark (first trophy, halfway, final stretch, platinum, each with its own ask);
+- the instruction for the kind of notice: a start (Nexo's take on the platinum and the suggested next trophy the server chose, at most three lines, no tips about stretches further ahead), an unlock (comment the trophies, keep the suggested next trophy the server chose, never pick another), the close of a sitting (sum the sitting up in a line without listing the trophies again, then the suggested next trophy), a progress mark (first trophy, halfway, final stretch, platinum, each with its own ask);
 - the guide's note on what comes next, when a roadmap step was reached, to say in its own words without translating names.
 
 What it does not receive: the deep guide passages. Notices are short and about what the player just did; the structured guide covers that. Web search is available to the model when `AI_WEB_SEARCH` is on, as in the chat. The model cites no source in a notice; a source line it adds anyway is removed.
@@ -87,7 +100,7 @@ For linear games the guide has **milestones**: one per chapter, opened by the tr
 
 The checklist goes into three notices:
 
-- **Unlock** of a chapter trophy: the next chapter's checklist, after Nexo's comment.
+- **Unlock** of a chapter trophy that opens a stretch with a missable or a warning (a chapter trophy that stands out for another reason brings its checklist too): the next chapter's checklist, after Nexo's comment. A chapter with only collectibles waits for the session notice.
 - **Session**: the checklist of the stretch the player is in, every time they open the game, until the trophies it counts for are earned.
 - **Route**: when the step was reached without new trophies.
 
@@ -123,7 +136,7 @@ Rules:
 
 ## Progress marks
 
-Some unlocks reach a point of the journey, and that notice marks it. The count is the base game without the platinum (DLC trophies do not count), and a mark fires once, on the unlock that crosses it.
+Some unlocks reach a point of the journey, and the notice that tells them marks it: the trophy's own notice when it stands out, otherwise the close of its sitting (the platinum has its own notice, so a close never marks it again). The count is the base game without the platinum (DLC trophies do not count), and a mark fires once, on the unlock that crosses it.
 
 | Mark | Reached when | Nexo is asked to |
 |---|---|---|

@@ -5,7 +5,7 @@
 import type { Unlock } from './places.ts'
 
 /** A pause longer than this between two trophies is another sitting, not time played. */
-const SITTING_GAP_MS = 4 * 60 * 60_000
+export const SITTING_GAP_MS = 4 * 60 * 60_000
 /** Fewer players than this say nothing: one long night would set the time. */
 const MIN_PLAYERS = 3
 

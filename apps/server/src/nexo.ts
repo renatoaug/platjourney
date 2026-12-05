@@ -11,9 +11,11 @@ import {
   bringsPlatinum,
   celebrateLine,
   detailFor,
+  missableCheer,
   nameFor,
   ongoingTrophies,
   openMissables,
+  recapList,
   startLists,
   welcomeLine,
 } from './notices.ts'
@@ -168,6 +170,65 @@ export async function proactiveTip(
 
 const PHASES = new Intl.ListFormat(Language.PtBR, { type: 'conjunction' })
 
+// Without a guide there is no focus to keep: Nexo then reads the context as before. No phase goes as
+// where the player is (focus.ts): only whether the focus was left behind, and a phase these unlocks
+// just closed.
+function focusPayload(user: User, focus: ReturnType<typeof focusAfter>) {
+  if (!focus.trophy && !focus.missable && !focus.completed) return {}
+  return {
+    focus: {
+      behind: focus.behind ?? false,
+      // Every phase these unlocks closed, as one name ("Fase 1 e Fase 2"): the prompt is pt-BR.
+      completed: focus.completed && PHASES.format(focus.completed),
+      trophy: focus.trophy && nameFor(user, focus.trophy),
+      detail: focus.trophy && detailFor(user, focus.trophy),
+      trick: focus.trick,
+      changed: focus.changed,
+      missable: focus.missable,
+    },
+  }
+}
+
+/** The notice that closes a sitting: every trophy earned in it, listed by us, then Nexo's short word
+ * on the sitting and on what comes next (the server's focus, as on every notice). A platinum in it
+ * already had its own notice: no mark and no next trophy then. */
+export async function sittingRecap(
+  user: User,
+  ctx: GameContext,
+  trophies: TrophyStatus[],
+): Promise<string> {
+  const platinum = bringsPlatinum(trophies)
+  const mark = platinum ? undefined : progressMark(ctx.trophies, trophies)
+  const said = await ask(
+    user,
+    'tip',
+    '/nexo/tip',
+    {
+      kind: 'recap',
+      context: aiContext(ctx, user),
+      unlocked: trophies,
+      ...(mark ? { mark } : {}),
+      ...(platinum ? {} : focusPayload(user, focusAfter(ctx, trophies))),
+    },
+    undefined,
+    ctx.game.id,
+  )
+  const body = withoutTitle(said, [
+    ...trophies.map((t) => t.name),
+    ...trophies.map((t) => nameFor(user, t)),
+  ])
+  const text = [
+    recapList(user, ctx, trophies),
+    mark ? markCheer(user, mark.kind) : '',
+    missableCheer(user, ctx, trophies) ?? '',
+    body,
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+  await logTip(user.id, 'recap', text, ctx.game.id)
+  return text
+}
+
 export async function unlockReaction(
   user: User,
   ctx: GameContext,
@@ -195,23 +256,7 @@ export async function unlockReaction(
       context: aiContext(ctx, user),
       unlocked,
       ...(mark ? { mark } : {}),
-      // Without a guide there is no focus to keep: Nexo then reads the context as before. No phase
-      // goes as where the player is (focus.ts): only whether the focus was left behind, and a phase
-      // these unlocks just closed.
-      ...(focus.trophy || focus.missable || focus.completed
-        ? {
-            focus: {
-              behind: focus.behind ?? false,
-              // Every phase these unlocks closed, as one name ("Fase 1 e Fase 2"): the prompt is pt-BR.
-              completed: focus.completed && PHASES.format(focus.completed),
-              trophy: focus.trophy && nameFor(user, focus.trophy),
-              detail: focus.trophy && detailFor(user, focus.trophy),
-              trick: focus.trick,
-              changed: focus.changed,
-              missable: focus.missable,
-            },
-          }
-        : {}),
+      ...focusPayload(user, focus),
       ...(route ? { route } : {}),
     },
     undefined,

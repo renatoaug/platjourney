@@ -1849,3 +1849,31 @@ def test_the_same_question_again_gets_the_gist_in_running_text() -> None:
     assert 'Se a pergunta é a mesma de antes ("Como pegar?" de novo)' in note
     assert 'dê o essencial em duas ou três frases, sem lista' in note
     assert 'os itens citados por nome numa frase corrida' in note
+
+
+def test_recap_prompt_sums_up_the_sitting_and_points_at_the_next_session() -> None:
+    sitting = [
+        Trophy.model_validate(trophy()),
+        Trophy.model_validate(trophy(name='Pá, Pum', nameEn='Bang Bang', type='bronze')),
+    ]
+    prompt = nexo.recap_prompt(sitting, nexo.Focus(trophy='Variedade'))
+    assert prompt.startswith(
+        'O jogador encerrou uma sessão de jogo em que conquistou: Sobrevivente'
+    )
+    assert 'Pá, Pum / Bang Bang (bronze' in prompt
+    assert 'não repita a lista' in prompt
+    assert 'Depois, o que vem na próxima sessão. ' in prompt
+    assert 'A sugestão de próximo troféu continua Variedade' in prompt
+    assert 'UM próximo troféu' in nexo.recap_prompt(sitting)
+    platinum = [*sitting, Trophy.model_validate(trophy(name='Platina', type='platinum'))]
+    closing = nexo.recap_prompt(platinum, nexo.Focus(trophy='Variedade'))
+    assert 'não aponte próximo troféu' in closing
+    assert 'Variedade' not in closing
+
+
+async def test_a_recap_tip_asks_with_the_recap_prompt_and_the_mark(model: Model) -> None:
+    sitting = [Trophy.model_validate(trophy())]
+    mark = nexo.Mark(kind='half', earned=10, total=20)
+    await nexo.tip('recap', context(), sitting, mark=mark)
+    content = model.calls[0]['input'][0]['content']
+    assert content.endswith(nexo.recap_prompt(sitting) + nexo.mark_prompt(mark))

@@ -13,6 +13,14 @@ const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString
 
 const TIPS: Tip[] = [
   {
+    id: 't0',
+    kind: 'recap',
+    content:
+      '🎮 **Sua sessão de Days Gone**: 3 troféus\n🏆 **Achados e perdidos** (bronze, 40,2% de quem joga)\n🏆 **Faça você mesmo no Oregon** (bronze, 35,1% de quem joga)\n🏆 **Sarah está viva** (prata, 22% de quem joga)\n\nSessão rendeu. Na próxima, vale ir atrás de **Segura firme**.',
+    created_at: hoursAgo(0.5),
+    game,
+  },
+  {
     id: 't1',
     kind: 'unlock',
     content:

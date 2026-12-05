@@ -25,6 +25,8 @@ export const messages = defineMessages({
       start: 'início',
       unlock: 'troféu',
       platinum: 'platina',
+      // The notice that closes a sitting, with every trophy of it.
+      recap: 'resumo',
       session: 'sessão',
       route: 'rota',
       server: 'servidor',
@@ -44,6 +46,7 @@ export const messages = defineMessages({
       start: 'start',
       unlock: 'trophy',
       platinum: 'platinum',
+      recap: 'recap',
       session: 'session',
       route: 'route',
       server: 'server',
@@ -64,6 +67,7 @@ const KINDS = [
   'start',
   'unlock',
   'platinum',
+  'recap',
   'session',
   'route',
   'server',
@@ -82,6 +86,7 @@ export const KIND_ICON: Record<string, string> = {
   start: 'gamepad',
   unlock: 'trophy',
   platinum: 'crown',
+  recap: 'trophy',
   session: 'clock',
   route: 'compass',
   server: 'globe',
@@ -209,7 +214,7 @@ function DealLink({ tip }: { tip: Tip }) {
 // The notices about playing a game: a question about them goes to that game's conversation.
 // A chat tip is already Nexo's answer to the player, so it gets none; a platinum is the end of the
 // game, so it only asks to be shared.
-const ABOUT_THE_GAME = ['start', 'unlock', 'session', 'route', 'answer', 'guide']
+const ABOUT_THE_GAME = ['start', 'unlock', 'recap', 'session', 'route', 'answer', 'guide']
 
 /** Loading layout of a TipItem. */
 export function TipSkeleton({ compact = false }: { compact?: boolean }) {

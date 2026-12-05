@@ -58,6 +58,10 @@ async function loadContext(user: User, title: TitleProgress): Promise<GameContex
   return { game, title, trophies, guide: placed, groups, hoursPlayed: hours(played.get(game.id)) }
 }
 
+/** A title's context for a notice about a game the player left (the close of its sitting), without
+ * making it the current game. */
+export const titleContext = (user: User, title: TitleProgress) => loadContext(user, title)
+
 // The game being played changes: the watcher's own switch.
 export async function setCurrent(user: User, title: TitleProgress): Promise<GameContext> {
   const ctx = await loadContext(user, title)

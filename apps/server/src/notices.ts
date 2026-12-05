@@ -99,6 +99,11 @@ const messages = defineMessages({
     unlockedSeveral: '{count} troféus em **{game}**:',
     unlockedItem: '🏆 **{trophy}** ({type})',
     unlockedItemRate: '🏆 **{trophy}** ({type}, {rate}% de quem joga)',
+    // The notice that closes a sitting: every trophy earned in it, under this line.
+    recap: {
+      one: '🎮 **Sua sessão de {game}**: 1 troféu',
+      other: '🎮 **Sua sessão de {game}**: {count} troféus',
+    },
     types: {
       platinum: 'platina',
       gold: 'ouro',
@@ -167,6 +172,10 @@ const messages = defineMessages({
     unlockedSeveral: '{count} trophies in **{game}**:',
     unlockedItem: '🏆 **{trophy}** ({type})',
     unlockedItemRate: '🏆 **{trophy}** ({type}, {rate}% of players)',
+    recap: {
+      one: '🎮 **Your {game} session**: 1 trophy',
+      other: '🎮 **Your {game} session**: {count} trophies',
+    },
     types: {
       platinum: 'platinum',
       gold: 'gold',
@@ -379,14 +388,7 @@ export const unlockNotice = (user: User, ctx: Named, unlocked: GameContext['trop
   const t = translator(messages, user)
   const several = unlocked.length > 1
   const lines = unlocked.map((trophy) => {
-    const params = {
-      trophy: nameFor(user, trophy),
-      type: TYPES.has(trophy.type)
-        ? t(`types.${trophy.type}` as MessageKey<typeof messages>)
-        : trophy.type,
-      rate: fmtRate(userLocale(user), trophy.earnedRate),
-      game: gameName(ctx),
-    }
+    const params = trophyParams(user, ctx, trophy)
     if (several) return t(trophy.earnedRate ? 'unlockedItemRate' : 'unlockedItem', params)
     return trophy.earnedRate ? t('unlockedRate', params) : t('unlocked', params)
   })
@@ -396,11 +398,48 @@ export const unlockNotice = (user: User, ctx: Named, unlocked: GameContext['trop
   return [...head, ...lines].join('\n')
 }
 
+function trophyParams(user: User, ctx: Named, trophy: Trophy) {
+  const t = translator(messages, user)
+  return {
+    trophy: nameFor(user, trophy),
+    type: TYPES.has(trophy.type)
+      ? t(`types.${trophy.type}` as MessageKey<typeof messages>)
+      : trophy.type,
+    rate: fmtRate(userLocale(user), trophy.earnedRate),
+    game: gameName(ctx),
+  }
+}
+
+/** The opening of the notice that closes a sitting: the game and how many trophies, then every
+ * trophy of the sitting, one per line, in the order they popped. */
+export const recapList = (user: User, ctx: Named, trophies: GameContext['trophies']) => {
+  const t = translator(messages, user)
+  const lines = trophies.map((trophy) =>
+    t(trophy.earnedRate ? 'unlockedItemRate' : 'unlockedItem', trophyParams(user, ctx, trophy)),
+  )
+  return [t('recap', { game: gameName(ctx), count: trophies.length }), ...lines].join('\n')
+}
+
+/** The plain notice that closes a sitting: its trophies, the mark the sitting reached, a line for
+ * each missable earned, then what comes next (none after a platinum, which had its own notice). */
+export const recapNotice = (user: User, ctx: GameContext, trophies: GameContext['trophies']) => {
+  const platinum = bringsPlatinum(trophies)
+  return together(
+    recapList(user, ctx, trophies),
+    platinum ? undefined : markNotice(user, ctx, trophies),
+    missableCheer(user, ctx, trophies),
+    platinum ? undefined : focusNotice(user, ctx, trophies),
+  )
+}
+
 // The guide's note on what comes next, when this start or these unlocks reach one of its
 // milestones. It needs no model, so it goes out whatever the notices switch says.
 // Missables and collectibles go apart, as the guide writes them, after whatever text comes before
 // (Nexo's words or a template): Nexo would shorten them, and the trophy's name and the spot are the
 // point.
+// `after` is the trophy that opened the stretch; `flagged`, whether the stretch holds what the guide
+// warns about (a missable, a point of no return): the trophy that reached it gets a notice of its
+// own then, instead of waiting for the end of the sitting.
 export function routeFor(user: User, ctx: GameContext, unlocked: string[], started: boolean) {
   const reached = reachedMilestone(ctx.guide, unlocked, started)
   const earned = ctx.trophies.filter((t) => t.earned).map((t) => t.name)
@@ -414,6 +453,8 @@ export function routeFor(user: User, ctx: GameContext, unlocked: string[], start
   return {
     text: common.length ? routeNotice({ ...milestone, tips: common }, userLocale(user)) : undefined,
     collectibles: kept.length ? stretchBlock(user, kept) : undefined,
+    after: open.after ?? undefined,
+    flagged: milestone.tips.some((tip) => tip.kind === 'missable' || tip.kind === 'warning'),
   }
 }
 
