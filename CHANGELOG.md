@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.125.1](https://github.com/renatoaug/platjourney/compare/v0.125.0...v0.125.1) (2026-12-05)
+
+### Bug Fixes
+
+* **nexo:** answer in the trophy's game, and overviews as a short ordered list ([#316](https://github.com/renatoaug/platjourney/issues/316)) ([e3395c2](https://github.com/renatoaug/platjourney/commit/e3395c2ebbf2a34d04c8b66324ff6a2cb11434bd))
+
 ## [0.125.0](https://github.com/renatoaug/platjourney/compare/v0.124.1...v0.125.0) (2026-12-05)
 
 ### Features
