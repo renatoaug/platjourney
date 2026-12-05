@@ -2,7 +2,7 @@ import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MockAppState } from '../../src/app/app-state'
 import { Plan, PlanCard, type PlanProps, type SessionPlan } from '../../src/components/plan'
-import { samplePlan } from '../../src/components/plan.stories'
+import { progressPlan, samplePlan } from '../../src/components/plan.stories'
 import { setLocale } from '../../src/i18n/i18n'
 import { ToastHost } from '../../src/ui/toast'
 
@@ -162,6 +162,27 @@ describe('Plan', () => {
     expect(onCancel).toHaveBeenCalled()
   })
 
+  test('a progress session reads as progress, never as nothing pops, and offers the longer route', () => {
+    const onLonger = mock()
+    const { unmount } = show({ plan: progressPlan, onLonger })
+    expect(screen.getByText('Sessão de progresso')).toBeTruthy()
+    expect(screen.getByText('Meta desta sessão: avançar neste troféu')).toBeTruthy()
+    expect(screen.queryByText(/nada sai/)).toBeNull()
+    expect(
+      screen.getByText('Para um troféu sair com segurança daqui, a sessão precisa de 2h.'),
+    ).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Montar de 2h' }))
+    expect(onLonger).toHaveBeenCalledWith(120)
+    unmount()
+    // Once over, or without the time that would do (loaded later), no longer route is offered.
+    const { unmount: gone } = show({ plan: { ...progressPlan, fitsIn: undefined }, onLonger })
+    expect(screen.queryByRole('button', { name: 'Montar de 2h' })).toBeNull()
+    gone()
+    show({ plan: { ...progressPlan, status: 'expired', nextIndex: -1 }, onLonger })
+    expect(screen.getByText('Sessão de progresso encerrada.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Montar de 2h' })).toBeNull()
+  })
+
   test('building and loading show the skeleton', () => {
     const { unmount } = show({ plan: null, busy: true, minutes: 60 })
     expect(screen.getByText('Montando o roteiro de 1h…')).toBeTruthy()
@@ -240,6 +261,35 @@ describe('PlanCard', () => {
     // Not a failure: no error toast.
     expect(screen.queryByText('Não conseguimos montar o roteiro. Tenta de novo.')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Montar de 2h' }))
+    expect(await screen.findByText('Roteiro de 2h pronto')).toBeTruthy()
+    expect(posts).toEqual([{ minutes: 30 }, { minutes: 120 }])
+  })
+
+  test('a progress session keeps its longer route through refreshes and builds it', async () => {
+    const posts: unknown[] = []
+    const { fitsIn: _, ...stored } = progressPlan
+    let refresh = false
+    spyOn(globalThis, 'fetch').mockImplementation(((_url: string, init?: RequestInit) => {
+      if (init?.method !== 'POST') return Promise.resolve(json({ plan: refresh ? stored : null }))
+      posts.push(JSON.parse(String(init.body)))
+      return Promise.resolve(
+        json({ plan: posts.length === 1 ? progressPlan : { ...samplePlan, minutes: 120 } }),
+      )
+    }) as typeof fetch)
+    const { rerender } = card()
+    await screen.findByText('Vai jogar agora? Eu monto o caminho.')
+    fireEvent.click(screen.getByRole('button', { name: '30 min' }))
+    fireEvent.click(screen.getByRole('button', { name: /Montar roteiro/ }))
+    expect(await screen.findByText('Sessão de progresso')).toBeTruthy()
+    // A sync reloads the plan without the time that would do: the offer stays for this plan.
+    refresh = true
+    rerender(
+      <MockAppState value={{ syncedAt: new Date(Date.now() + 60_000) }}>
+        <PlanCard />
+        <ToastHost />
+      </MockAppState>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Montar de 2h' }))
     expect(await screen.findByText('Roteiro de 2h pronto')).toBeTruthy()
     expect(posts).toEqual([{ minutes: 30 }, { minutes: 120 }])
   })

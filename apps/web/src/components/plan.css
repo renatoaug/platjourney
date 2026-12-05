@@ -626,6 +626,17 @@
     color: var(--color-highlight-warm);
   }
 
+  /* On a progress session: how long a session needs for a trophy to pop, and the way to build it. */
+  .plan-longer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    margin-top: 10px;
+    color: var(--color-fg-muted);
+    font-size: var(--text-sm);
+  }
+
   /* The bonus steps' share of the bar: thinner, they do not count toward the route. */
   .mission-segs i.bonus {
     flex: 0.5;
