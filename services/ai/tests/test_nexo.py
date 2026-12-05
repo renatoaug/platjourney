@@ -1888,3 +1888,83 @@ def test_a_trophy_almost_nobody_has_is_celebrated() -> None:
     assert 'Destaque: Lenda é raríssimo: só 1.2% de quem joga tem' in prompt
     assert 'Comum é raríssimo' not in prompt
     assert 'Destaque' not in nexo.unlock_prompt([common])
+
+
+@pytest.mark.parametrize(
+    'question',
+    [
+        'O que falta pra platina e qual a ordem mais eficiente?',
+        'o que falta?',
+        'quanto falta pra platinar?',
+        'qual a ordem?',
+        'Por onde eu começo a platina deste jogo?',
+        'o que faço agora pra platinar?',
+        'What is left for the platinum, and what is the most efficient order?',
+        'where do I start?',
+        'Quanto falta pra platina e o que é mais demorado?',
+    ],
+)
+def test_an_overview_question_gets_the_one_line_per_trophy_format(question: str) -> None:
+    note = nexo.overview_note(question, context())
+    assert 'um troféu por linha' in note
+    assert 'Sem passo a passo' in note
+    # Nothing to plan with leaves the list, and the detail is offered.
+    assert 'todos os troféus que faltam' in note
+    assert 'Perdível e ponto sem volta ficam na linha do troféu' in note
+    assert 'oferecendo detalhar' in note
+
+
+@pytest.mark.parametrize(
+    'question',
+    [
+        'como pego o colecionador?',
+        'o que falta pro Colecionador?',
+        'Sobre o troféu **Sobrevivente**: o que falta?',
+        'o que falta pra abrir a porta?',
+        'qual a ordem das alavancas?',
+        'por onde sigo nessa caverna?',
+        'what is left in this area to collect?',
+    ],
+)
+def test_a_question_about_one_trophy_or_one_spot_keeps_the_full_detail(question: str) -> None:
+    assert nexo.overview_note(question, context()) == ''
+
+
+def test_the_overview_format_does_not_cap_the_answer():
+    # One line per trophy, every trophy left: a format by question type, never a length limit.
+    assert 'Não existe limite de palavras ou de linhas' in nexo.SYSTEM
+    assert 'Nenhum troféu que falta fica de fora' in nexo.SYSTEM
+    assert 'Perdível e ponto sem volta continuam na linha do próprio troféu' in nexo.SYSTEM
+    assert 'Pergunta sobre um troféu (como pegar, onde fica' in nexo.SYSTEM
+    assert 'continua com todo o detalhe' in nexo.SYSTEM
+    assert 'Quer que eu detalhe algum deles?' in nexo.SYSTEM
+
+
+async def test_the_overview_note_reaches_the_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[str] = []
+
+    async def no_passages(*_: Any, **__: Any) -> list[Any]:
+        return []
+
+    async def answer(_text: str, context: str, *_: Any, **__: Any) -> str:
+        seen.append(context)
+        return 'resposta'
+
+    async def answer_reply(text: str, context: str, *_: Any, **__: Any) -> llm.Reply:
+        return llm.Reply(await answer(text, context))
+
+    async def no_search() -> bool:
+        return False
+
+    async def record(*_: Any, **__: Any) -> None:
+        return None
+
+    monkeypatch.setattr(nexo.deepguide, 'retrieve', no_passages)
+    monkeypatch.setattr(nexo, 'gap_search_left', no_search)
+    monkeypatch.setattr(nexo, 'record_gap', record)
+    monkeypatch.setattr(nexo, 'ask', answer)
+    monkeypatch.setattr(nexo, 'ask_reply', answer_reply)
+    await nexo.reply('o que falta pra platina e qual a ordem?', context(), [])
+    await nexo.reply('como pego o colecionador?', context(), [])
+    assert 'Pergunta de visão geral' in seen[0]
+    assert 'Pergunta de visão geral' not in seen[-1]

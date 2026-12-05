@@ -346,6 +346,17 @@
         "tratar como pergunta sobre o Scooter Bros ou o Vice City Real Estate"
       ],
       "max_words": 70
+    },
+    {
+      "game": "Days Gone",
+      "question": "O que falta pra platina e qual a ordem mais eficiente?",
+      "earned": ["Tá sujo de vermelho", "Rodando NÔMADE", "Segura firme"],
+      "reference": "Abre com quantos troféus do jogo base faltam, quantos ainda são perdíveis e as horas. Depois, todos os troféus que faltam numa lista ordenada pelas fases do roteiro do guia, um troféu por linha: o nome em negrito e, em poucas palavras, o que é e quando fazer, com o perdível marcado na própria linha. Fecha oferecendo detalhar algum deles.",
+      "avoid": [
+        "explicar o passo a passo ou os macetes de cada troféu na lista",
+        "dois troféus na mesma linha, a não ser os que saem sozinhos com a história",
+        "deixar de fora um perdível ou um ponto sem volta"
+      ]
     }
   ]
 }
