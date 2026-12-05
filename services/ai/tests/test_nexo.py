@@ -1976,3 +1976,9 @@ def test_an_overview_groups_trophies_done_the_same_way_but_never_a_missable() ->
     note = nexo.overview_note('o que falta pra platina?', context())
     assert 'viram uma linha só' in note
     assert 'perdível nunca entra num grupo' in note
+
+
+def test_nexo_does_not_guess_what_counts_and_corrects_once() -> None:
+    assert 'O que conta para um troféu' in nexo.SYSTEM
+    assert 'não diga sim nem não: diga que não tem certeza' in nexo.SYSTEM
+    assert 'Essa abertura é uma vez só por erro' in nexo.SYSTEM
