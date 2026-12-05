@@ -53,7 +53,7 @@ function freeMention(text: string, list: Names): string | null {
 
 /** Where a game of the player's other conversations or library is: their own title when they have
  * one, else the catalog game. */
-type TrophyHome = { name: string; title?: TitleProgress; game?: Game }
+export type TrophyHome = { name: string; title?: TitleProgress; game?: Game }
 
 export type TrophyGame =
   | { kind: 'here' }
@@ -167,4 +167,64 @@ export async function trophyGame(
     ...(ctx ? [ctx.title.npCommunicationId] : []),
   ])
   return verdict(await inLibrary(asked, own, skip), asked) ?? here
+}
+
+/** A "which game?" question waiting for the player's answer: the question it held back, the
+ * games offered in their order, the conversation it was asked in and when. */
+type Pending = { question: string; homes: TrophyHome[]; game: string | null; at: number }
+
+// One per player, in memory: the reply comes right after the question, and a restart only means
+// the next reply is read as a question of its own, as it was before.
+const pending = new Map<string, Pending>()
+// After this long a reply is no longer taken as the answer to the question.
+const CHOICE_MS = 30 * 60_000
+// A part of a game's name shorter than this ("a", "de") says nothing about which game.
+const MIN_PART = 3
+
+/** Keeps the "which game?" question just asked, so the player's reply can pick one of its games. */
+export function askedWhich(
+  user: User,
+  question: string,
+  homes: TrophyHome[],
+  game: string | null,
+): void {
+  pending.set(user.id, { question, homes, game, at: Date.now() })
+}
+
+/** The game a reply picks among the options: its number, its name, the name inside a sentence, or
+ * a clear part of it ("Chuva" for "Chuva Escura") that only one option has. */
+function picked(reply: string, homes: TrophyHome[]): TrophyHome | undefined {
+  const number = reply.match(/^\s*(?:#|n[º°o]?\s*)?(\d{1,2})\s*[.)º°]?\s*$/iu)?.[1]
+  if (number) return homes[Number(number) - 1]
+  const said = plain(reply)
+    .replace(/[.!?,;:]+$/u, '')
+    .trim()
+  const one = (match: (h: TrophyHome) => boolean) => {
+    const hits = homes.filter(match)
+    return hits.length === 1 ? hits[0] : undefined
+  }
+  return (
+    one((h) => plain(h.name) === said) ??
+    one((h) => mentions(reply, h.name)) ??
+    (said.length >= MIN_PART ? one((h) => mentions(h.name, said)) : undefined)
+  )
+}
+
+/**
+ * The answer to the last "which game?" question, when this message is one: in the same
+ * conversation, within CHOICE_MS, naming one of the games offered. The caller then asks the
+ * question it held back in that game. The question waits for one reply only: whatever the player
+ * says next, it is gone.
+ */
+export function chosenGame(
+  user: User,
+  text: string,
+  game: string | null,
+): { home: TrophyHome; question: string } | null {
+  const waiting = pending.get(user.id)
+  if (!waiting) return null
+  pending.delete(user.id)
+  if (waiting.game !== game || Date.now() - waiting.at > CHOICE_MS) return null
+  const home = picked(text, waiting.homes)
+  return home ? { home, question: waiting.question } : null
 }
