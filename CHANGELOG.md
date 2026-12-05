@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.124.1](https://github.com/renatoaug/platjourney/compare/v0.124.0...v0.124.1) (2026-12-05)
+
+### Bug Fixes
+
+* **server:** a session plan is charged only when saved, with a progress session when nothing pops ([#314](https://github.com/renatoaug/platjourney/issues/314)) ([77d9b39](https://github.com/renatoaug/platjourney/commit/77d9b391e4e04e51a42a4acdd278a19f6ebbcafa))
+
 ## [0.124.0](https://github.com/renatoaug/platjourney/compare/v0.123.18...v0.124.0) (2026-12-04)
 
 ### Features
