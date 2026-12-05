@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.125.0](https://github.com/renatoaug/platjourney/compare/v0.124.1...v0.125.0) (2026-12-05)
+
+### Features
+
+* **notices:** tell trophies once per sitting, only the standouts right away ([#315](https://github.com/renatoaug/platjourney/issues/315)) ([1173da7](https://github.com/renatoaug/platjourney/commit/1173da7ea599091fd56fdb4ee4b07f6a47f5543a))
+
 ## [0.124.1](https://github.com/renatoaug/platjourney/compare/v0.124.0...v0.124.1) (2026-12-05)
 
 ### Bug Fixes
