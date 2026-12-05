@@ -1968,3 +1968,11 @@ async def test_the_overview_note_reaches_the_model(monkeypatch: pytest.MonkeyPat
     await nexo.reply('como pego o colecionador?', context(), [])
     assert 'Pergunta de visão geral' in seen[0]
     assert 'Pergunta de visão geral' not in seen[-1]
+
+
+def test_an_overview_groups_trophies_done_the_same_way_but_never_a_missable() -> None:
+    assert '**12 troféus de habilidade**: saem subindo a árvore de habilidades' in nexo.SYSTEM
+    assert 'um troféu perdível ou com ponto sem volta nunca entra num grupo' in nexo.SYSTEM
+    note = nexo.overview_note('o que falta pra platina?', context())
+    assert 'viram uma linha só' in note
+    assert 'perdível nunca entra num grupo' in note
