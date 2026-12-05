@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.125.3](https://github.com/renatoaug/platjourney/compare/v0.125.2...v0.125.3) (2026-12-05)
+
+### Bug Fixes
+
+* **ai:** nexo does not guess what counts for a trophy, searches when unsure, corrects once ([#318](https://github.com/renatoaug/platjourney/issues/318)) ([f3ca660](https://github.com/renatoaug/platjourney/commit/f3ca660f2a734081b7af8f6102a0c382fe61d1fa))
+
 ## [0.125.2](https://github.com/renatoaug/platjourney/compare/v0.125.1...v0.125.2) (2026-12-05)
 
 ### Bug Fixes
