@@ -6,9 +6,10 @@ import { getChat, getCurrent, setChat, setChatFromCatalog } from '../game-contex
 import { json, readBody } from '../http.ts'
 import { defineMessages, Language, translator, userLocale } from '../i18n.ts'
 import type { library } from '../library.ts'
-import { reply } from '../nexo.ts'
+import { type GameContext, reply } from '../nexo.ts'
 import { nextPick } from '../next-pick.ts'
 import { shownProgress } from '../progress.ts'
+import type { TitleProgress } from '../psn.ts'
 import { loadGroups } from '../ranking.ts'
 import { allow } from '../rate-limit.ts'
 import {
@@ -24,6 +25,7 @@ import { listInterests } from '../repository/interest.ts'
 import { listPlatinums } from '../repository/platinum.ts'
 import { guideFacts } from '../repository/similar.ts'
 import type { User } from '../repository/user.ts'
+import { trophyGame } from '../trophy-game.ts'
 import { chatOrCheck } from '../watcher.ts'
 import { type Api, type ApiHandler, currentView } from './api.ts'
 
@@ -39,8 +41,16 @@ async function chatMessages({ res, url, me }: Api) {
 }
 
 const messages = defineMessages({
-  [Language.PtBR]: { firstStep: '**Primeiro passo:** {step}' },
-  [Language.En]: { firstStep: '**First step:** {step}' },
+  [Language.PtBR]: {
+    firstStep: '**Primeiro passo:** {step}',
+    whichGame:
+      'O troféu **{trophy}** aparece em mais de um jogo seu. De qual deles você está falando?\n\n{games}',
+  },
+  [Language.En]: {
+    firstStep: '**First step:** {step}',
+    whichGame:
+      'The trophy **{trophy}** is in more than one of your games. Which one do you mean?\n\n{games}',
+  },
 })
 
 // The player asking what game to go for next, in their words: it gets the real recommendation, with
@@ -118,7 +128,7 @@ async function playerFacts(me: User, titles: Api['titles']) {
 }
 
 async function chatSend({ req, res, me, titles }: Api) {
-  const { text, general } = await readBody(req)
+  const { text, general, game } = await readBody(req)
   if (typeof text !== 'string' || !text.trim()) return json(res, 400, { error: 'text required' })
   const question = text.trim().slice(0, config.chat.maxChars)
   const picked = asksNextPick(question) ? await pickAnswer(me, question, titles) : null
@@ -136,12 +146,62 @@ async function chatSend({ req, res, me, titles }: Api) {
       messages: await recentMessages(me.id, 40, null),
     })
   }
-  const ctx = await chatOrCheck(me)
-  const response = await reply(me, question, ctx)
-  return json(res, 200, {
-    text: response,
-    messages: await recentMessages(me.id, 40, ctx?.game.id ?? null),
-  })
+  return json(res, 200, await gameAnswer(me, question, await chatGame(me, game, titles), titles))
+}
+
+// A message in a game's conversation. A trophy in several of the player's games: Nexo asks which
+// one before answering. A trophy of another game: the question is answered and kept in that game's
+// conversation, which becomes the chat's game.
+async function gameAnswer(
+  me: User,
+  question: string,
+  ctx: GameContext | undefined,
+  titles: Api['titles'],
+) {
+  const where = isDemo(me)
+    ? ({ kind: 'here' } as const)
+    : await trophyGame(me, question, ctx, titles)
+  if (where.kind === 'ambiguous') {
+    const answer = translator(messages, me)('whichGame', {
+      trophy: where.trophy,
+      games: where.homes.map((h) => `- ${h.name}`).join('\n'),
+    })
+    await appendMessage(me.id, 'user', question, ctx?.game.id)
+    await appendMessage(me.id, 'assistant', answer, ctx?.game.id)
+    await logTip(me.id, 'chat', answer, ctx?.game.id)
+    return {
+      text: answer,
+      game: ctx?.game.id ?? null,
+      messages: await recentMessages(me.id, 40, ctx?.game.id ?? null),
+    }
+  }
+  const moved =
+    where.kind === 'elsewhere'
+      ? await chatOn(
+          me,
+          where.home.title
+            ? { np: where.home.title.npCommunicationId }
+            : { game: where.home.game?.id },
+          await titles(),
+        )
+      : null
+  const answered = moved && typeof moved !== 'string' ? moved : ctx
+  const text = await reply(me, question, answered)
+  return {
+    text,
+    game: answered?.game.id ?? null,
+    messages: await recentMessages(me.id, 40, answered?.game.id ?? null),
+  }
+}
+
+// The game the message was written in: the conversation on the player's screen names it, and it
+// wins over the chat's game on the server, which may have moved since (a new game on PSN brings
+// the chat back to it). Without one, the chat's game, freshened.
+async function chatGame(me: User, game: unknown, titles: Api['titles']) {
+  if (typeof game !== 'string' || !game.startsWith('game:') || getChat(me)?.game.id === game)
+    return chatOrCheck(me)
+  const ctx = isDemo(me) ? 'missing' : await chatOn(me, { game }, await titles())
+  return typeof ctx === 'string' ? chatOrCheck(me) : ctx
 }
 
 // The chat's mic: the recorded question becomes text in the box, for the player to read and send.
@@ -265,22 +325,31 @@ async function notOwned(
     }))
 }
 
-async function switchCurrent({ req, res, me, titles }: Api) {
-  if (isDemo(me)) return json(res, 403, { error: 'demo' })
-  const { np, game } = await readBody(req)
-  const own = await titles()
-  // A catalog game the player owns after all is switched to through its title, with progress.
+// Makes a game the chat's game: the player's own title when they have one (by its PSN list or a
+// catalog game they own after all), else the catalog game with nothing earned. 'missing' when
+// neither exists, 'no list' when the catalog game has no trophy list.
+async function chatOn(
+  me: User,
+  { np, game }: { np?: unknown; game?: unknown },
+  own: TitleProgress[],
+): Promise<GameContext | 'missing' | 'no list'> {
   const found =
     typeof game === 'string' && game.startsWith('game:') ? await getGame(game) : undefined
   const hit = own.find(
     (ti) =>
       ti.npCommunicationId === np || found?.np_communication_ids?.includes(ti.npCommunicationId),
   )
-  if (hit)
-    return json(res, 200, { current: (await currentView(me, await setChat(me, hit))) ?? null })
-  if (!found) return json(res, 404, { error: 'title not found' })
-  const ctx = await setChatFromCatalog(me, found)
-  if (!ctx) return json(res, 404, { error: 'no trophy list' })
+  if (hit) return setChat(me, hit)
+  if (!found) return 'missing'
+  return (await setChatFromCatalog(me, found)) ?? 'no list'
+}
+
+async function switchCurrent({ req, res, me, titles }: Api) {
+  if (isDemo(me)) return json(res, 403, { error: 'demo' })
+  const { np, game } = await readBody(req)
+  const ctx = await chatOn(me, { np, game }, await titles())
+  if (ctx === 'missing') return json(res, 404, { error: 'title not found' })
+  if (ctx === 'no list') return json(res, 404, { error: 'no trophy list' })
   return json(res, 200, { current: (await currentView(me, ctx)) ?? null })
 }
 

@@ -39,7 +39,29 @@ const messages = defineMessages({
   },
 })
 
-type ChatReply = { text?: string; error?: string; messages?: ChatMessage[]; general?: boolean }
+type ChatReply = {
+  text?: string
+  error?: string
+  messages?: ChatMessage[]
+  general?: boolean
+  /** The game the answer was kept with: another one when the question was about its trophy. */
+  game?: string | null
+}
+
+/** The conversation an answer belongs to when it is not the one it was asked in: what to platinum
+ * next lives in the general conversation, and a question about another game's trophy in that
+ * game's. Null when it stays where it was asked. */
+function elsewhere(r: ChatReply, asked: string): string | null {
+  if (asked === 'none') return null
+  if (r.general) return 'none'
+  return r.game && r.game !== asked ? r.game : null
+}
+
+/** The conversation after an answer that stays where it was asked: the server's copy, or the
+ * answer appended. */
+function landed(r: ChatReply, before: ChatMessage[]): ChatMessage[] {
+  return r.messages ?? [...before, { role: 'assistant', content: r.text ?? r.error ?? '' }]
+}
 
 function hasReply({ error, text, messages }: ChatReply) {
   if (error) return false
@@ -268,21 +290,18 @@ function LiveNexo() {
       .catch(() => shown.current === key && setChat('error'))
   }, [data, key, chats, write, loadState])
 
-  // What to platinum next is not about this game: its answer lives in the general conversation.
   const landReply = (r: ChatReply, k: string) => {
-    if (r.general && r.messages && k !== 'none') {
-      write(
-        k,
-        (chats[k] ?? []).filter((m) => !m.optimistic),
-      )
-      write('none', r.messages)
-      if (shown.current === k) setViewing('none')
-      return
-    }
+    const before = chats[k] ?? []
+    const to = elsewhere(r, k)
+    if (!to || !r.messages) return write(k, landed(r, before))
     write(
       k,
-      r.messages ?? [...(chats[k] ?? []), { role: 'assistant', content: r.text ?? r.error ?? '' }],
+      before.filter((m) => !m.optimistic),
     )
+    write(to, r.messages)
+    // Another game's conversation becomes the chat's game: the state brings it on screen.
+    if (to !== 'none') void loadState()
+    if (shown.current === k) setViewing(to === 'none' ? 'none' : null)
   }
 
   const send = async (text: string) => {
@@ -292,7 +311,12 @@ function LiveNexo() {
     setSending(true)
     write(k, [...(chats[k] ?? []), { role: 'user', content: text, optimistic: true }])
     try {
-      const r = await api<ChatReply>('/api/chat', k === 'none' ? { text, general: true } : { text })
+      // The conversation on screen names its game: the server's chat game may have moved since (a
+      // new game on PSN), and the question belongs to the one the player is reading.
+      const r = await api<ChatReply>(
+        '/api/chat',
+        k === 'none' ? { text, general: true } : { text, game: k },
+      )
       landReply(r, k)
       if (hasReply(r) && shown.current === k && leaving.current !== k) {
         setReplyVersion((version) => version + 1)
@@ -347,6 +371,10 @@ function LiveNexo() {
       setViewing(null)
     } catch (e) {
       if (!(e instanceof ApiError && e.handled)) toast(t('switchFailed'))
+      // The trophy and the question a link brought were about the game that did not open: they
+      // never go to the one still on screen.
+      setTrophy(null)
+      setAutoAsk(null)
       setChat(chats[shown.current] ?? 'error')
     } finally {
       leaving.current = null

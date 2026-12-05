@@ -35,6 +35,7 @@ The system prompt fixes who Nexo is and what it never does:
 - When passages disagree with each other or with the guide, the most recent one wins (its date comes with it): games change with patches.
 - Never talks about the sources in the middle of an answer ("the sources say"); states the fact, and when something is in neither the guide nor the passages, says so in first person.
 - "What is left for the platinum" opens with a one-line summary: how many base-game trophies are missing (the platinum aside), how many of them can still be missed and, when the guide estimates it, the hours left (the estimate minus the time played). The order comes after.
+- An overview question ("what is left?", "what is the most efficient order?", "where do I start?", "what do I do now for the platinum?"; `overview` in `services/ai/src/platjourney_ai/nexo.py`) gets every trophy left, in the roadmap's order and grouped by its phases or playthroughs when the guide has them, one line per trophy: its name in bold and what it is and when, in a few words, without the step by step. Story trophies of a phase may share one line, the platinum is not on the list, and a missable or a point of no return stays on its trophy's line. It ends offering to detail any of them. It is a format, not a length limit: no trophy is left out. A question about one trophy keeps its full detail.
 - A "where do I find it" question gets the concrete places the passages give (area, landmark, enemy or character), never "drops from enemies" alone.
 - Asked for more detail, or asked again, it brings what it has not said yet in the conversation instead of rewording the last answer.
 - No game rule, restriction or exception that neither the guide, the passages nor the search brought.
@@ -82,6 +83,12 @@ flowchart LR
 6. **Answer.** The player's message goes last, under a label that says it is what to answer and that everything above is reference data; without it, a short request after the long context was read as a cut-off sentence. The model answers from the context and the passages, with web search available when the instance allows it. The sources it names on the **Fonte:** line are turned into links to the passages used; the exchange is stored in the conversation. Once a day per game, the server also hands it a reason for the player to come back (`hooks.ts`): a missable still open in the guide, a progress mark of 25, 50 or 75% one or two trophies away, or the rarest trophy missing under 5%. The model closes a full answer with one short line about it, and leaves it out of a yes or no answer or one it could not give.
 
 A question about a game without passages still gets an answer from the PSN data and the structured guide.
+
+### Which game a message is about
+
+The web chat sends the game of the conversation on screen with each message (`game` in `POST /api/chat`). The server's chat game can move on its own (starting another game on PSN brings the chat back to it), so the one the player is reading wins: when they differ, that game becomes the chat's game before the answer. A link that opens the chat on a game with a trophy or a question attached drops both when the game fails to open, so they never go to the game still on screen.
+
+As a safety net, a message about a trophy the open game does not have (the trophy button's "Sobre o troféu **X**:" prefix, or a free message that says "troféu" and names a trophy one of the player's other conversations brought up) is looked up in the player's other games (`trophyGame` in `apps/server/src/trophy-game.ts`): first the games of their recent conversations, the ones that already mentioned the trophy before the rest, then, for the prefix only, their latest games in the library. Found in one game, the question is answered in that game's context and stored in its conversation, which becomes the chat's game, and the reply names that game so the app moves to it. Found in several, Nexo asks which one, listing them, without calling the model. Found in none, the open game answers as before.
 
 ### Trophy help
 

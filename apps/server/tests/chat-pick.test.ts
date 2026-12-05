@@ -5,6 +5,7 @@ import * as gameContext from '../src/game-context.ts'
 import * as lib from '../src/library.ts'
 import * as nexo from '../src/nexo.ts'
 import * as nextPicks from '../src/next-pick.ts'
+import * as psn from '../src/psn.ts'
 import * as activity from '../src/repository/activity.ts'
 import * as games from '../src/repository/game.ts'
 import * as interests from '../src/repository/interest.ts'
@@ -61,6 +62,7 @@ beforeEach(() => {
   spyOn(activity, 'recentMessages').mockResolvedValue([])
   spyOn(watcher, 'chatOrCheck').mockResolvedValue(undefined)
   spyOn(lib, 'library').mockResolvedValue([])
+  spyOn(psn, 'catalogTrophies').mockResolvedValue(null)
   spyOn(gameContext, 'getChat').mockReturnValue(undefined)
   spyOn(games, 'getGame').mockResolvedValue(
     makeGame({ id: 'game:9', art_url: 'a.jpg', np_communication_ids: ['NP9'] }),

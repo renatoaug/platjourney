@@ -170,7 +170,10 @@ test('a question a link brings is sent once, with its trophy', async () => {
     expect(calls.filter((c) => c.method === 'POST' && c.path === '/api/chat')).toHaveLength(1),
   )
   const sent = calls.find((c) => c.method === 'POST' && c.path === '/api/chat')
-  expect(sent?.body).toEqual({ text: 'Sobre o troféu **Mestre**: Como pegar?' })
+  expect(sent?.body).toEqual({
+    text: 'Sobre o troféu **Mestre**: Como pegar?',
+    game: game.game.id,
+  })
   expect(await screen.findByText('No capítulo 3.')).toBeTruthy()
   expect(calls.filter((c) => c.method === 'POST' && c.path === '/api/chat')).toHaveLength(1)
 })
@@ -186,7 +189,75 @@ test('a guide part is asked about by name, and an unknown question is not sent',
   await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true))
   expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
     text: 'Me explica esta parte do guia, sem spoiler: O porão',
+    game: game.game.id,
   })
+})
+
+test('a question names the game of the conversation on screen, not the one being played', async () => {
+  const calls = mockApi({ 'GET /api/chat': messages, 'POST /api/chat': { text: 'Claro.' } })
+  const game = current as unknown as CurrentGame
+  const other = {
+    ...game,
+    name: 'Jogo Antigo',
+    np: 'NPWR00003_00',
+    game: { ...game.game, id: 'game:3' },
+  }
+  renderApp(<Nexo />, { value: { data: { ...SAMPLE_DATA, current: game, chat: other } } })
+  expect(await screen.findByText('E depois disso?')).toBeTruthy()
+  type('Sobre o troféu **Mestre**: não consegui ainda')
+  await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true))
+  expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
+    text: 'Sobre o troféu **Mestre**: não consegui ainda',
+    game: 'game:3',
+  })
+})
+
+test('an answer kept with another game moves the chat to that game', async () => {
+  const loadState = mock(async () => {})
+  const cache: Record<string, unknown> = {}
+  const game = current as unknown as CurrentGame
+  mockApi({
+    'GET /api/chat': messages,
+    'POST /api/chat': ({ body }) => ({
+      text: 'No capítulo 3.',
+      game: 'game:7',
+      messages: [
+        { role: 'user', content: (body as { text: string }).text },
+        { role: 'assistant', content: 'No capítulo 3.' },
+      ],
+    }),
+  })
+  renderApp(<Nexo />, {
+    value: { cache, loadState, data: { ...SAMPLE_DATA, current: game } },
+  })
+  expect(await screen.findByText('E depois disso?')).toBeTruthy()
+  type('Sobre o troféu **Mestre**: e agora?')
+  await waitFor(() => expect(loadState).toHaveBeenCalled())
+  const chats = cache.chats as Record<string, ChatMessage[]>
+  expect(chats['game:7'].map((m) => m.content)).toEqual([
+    'Sobre o troféu **Mestre**: e agora?',
+    'No capítulo 3.',
+  ])
+  // The question left the conversation it was typed in.
+  expect(chats[game.game.id].some((m) => m.content.includes('Mestre'))).toBe(false)
+})
+
+test('a link whose game does not open drops its trophy and question', async () => {
+  const calls = mockApi({
+    'GET /api/chat': messages,
+    'POST /api/current': reply(500),
+    'POST /api/chat': { text: 'nunca' },
+  })
+  const game = current as unknown as CurrentGame
+  renderApp(<Nexo />, {
+    path: '/nexo?game=NPWR99999_00&name=Jogo%20Exemplo&trophy=Mestre&ask=how',
+    route: '/nexo',
+    value: { data: { ...SAMPLE_DATA, current: game } },
+  })
+  expect(await screen.findByText('Não consegui trocar o jogo. Tenta de novo.')).toBeTruthy()
+  await new Promise((r) => setTimeout(r, 0))
+  expect(screen.queryByText('Mestre')).toBeNull()
+  expect(calls.some((c) => c.method === 'POST' && c.path === '/api/chat')).toBe(false)
 })
 
 test('a link with a question the app does not know sends nothing', async () => {
