@@ -533,8 +533,8 @@ async function check(user: User): Promise<void> {
   await sessionStart(user, ctx, justStarted, playing)
 }
 
-// One session-start notice every two days at most: a reminder, not a report of every session.
-export const SESSION_NOTICE_HOURS = 48
+// One session-start notice a day at most: a reminder, not a report of every session.
+export const SESSION_NOTICE_HOURS = 24
 
 const comparable = (name: string) =>
   name

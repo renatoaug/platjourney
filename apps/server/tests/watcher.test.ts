@@ -57,6 +57,8 @@ const automatic = { ...config.automatic }
 const user = makeUser({ id: 'user:w1', telegram_chat_id: '42' })
 const game = makeGame()
 const routeGuide = {
+  // The guide's tips name Segundo as the hardest: it gets a notice of its own when it pops.
+  hardest: { trophy: 'Segundo', why: '' },
   milestones: [
     { after: null, tips: [{ kind: 'warning', text: 'Jogue no Difícil.', trophy: null }] },
     { after: 'Segundo', tips: [{ kind: 'item', text: 'Compre o arco.', trophy: null }] },
@@ -921,8 +923,8 @@ describe('checkUser', () => {
 
   test('refused by a plugin, the plain notice goes instead', async () => {
     spyOn(nexo, 'unlockReaction').mockRejectedValue(new Refused('not_allowed', 'Agora não.'))
-    getGuide.mockResolvedValue(undefined)
-    spyOn(requests, 'requestGuide').mockResolvedValue(undefined)
+    // A guide that names the trophy as the hardest: it stands out, so it gets its own notice.
+    getGuide.mockResolvedValue({ hardest: { trophy: 'Segundo', why: '' } } as unknown as Guide)
     await checkUser(user)
     expect(logTip.mock.calls[0][1]).toBe('unlock')
     expect(send).toHaveBeenCalledTimes(1)
@@ -1376,7 +1378,8 @@ describe('a game the profile does not list yet', () => {
     spyOn(psn, 'titleTrophies').mockResolvedValue([{ ...list[0], earned: true }, list[1], list[2]])
     await checkUser(user)
     const kinds = logTip.mock.calls.map((c) => c[1])
-    expect(kinds).toContain('unlock')
+    // An ordinary first trophy waits for the sitting's recap: no unlock notice and no second start.
+    expect(kinds).not.toContain('unlock')
     expect(kinds).not.toContain('start')
     expect(markTip).toHaveBeenCalledWith(user.id, 'NPWR_MIND')
     expect(getCurrent(user)?.unlisted).toBeUndefined()

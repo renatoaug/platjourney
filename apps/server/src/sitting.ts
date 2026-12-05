@@ -25,18 +25,13 @@ export type Standout = 'platinum' | 'hardest' | 'laborious'
 
 const named = (t: Trophy, name?: string | null) => !!name && trophyMatches(t, name)
 
-/** The guide's hardest trophy, the rarest of the base game's list, or one fewer than
- * RARE_NOTICE_RATE% of players have. The platinum has its own reason. */
+/** The trophy the guide's tips (the "Macetes" tab) name as the hardest, or one fewer than
+ * RARE_NOTICE_RATE% of players have: both are worth celebrating the moment they pop. The platinum has
+ * its own reason. */
 export function isHardest(ctx: Pick<GameContext, 'trophies' | 'guide'>, t: Trophy): boolean {
   if (t.type === 'platinum') return false
   if (named(t, ctx.guide?.hardest?.trophy)) return true
-  if (!(t.earnedRate > 0)) return false
-  if (t.earnedRate < RARE_NOTICE_RATE) return true
-  if (t.groupId !== 'default') return false
-  const rates = ctx.trophies
-    .filter((x) => x.groupId === 'default' && x.type !== 'platinum' && x.earnedRate > 0)
-    .map((x) => x.earnedRate)
-  return t.earnedRate <= Math.min(...rates)
+  return t.earnedRate > 0 && t.earnedRate < RARE_NOTICE_RATE
 }
 
 /** The guide's most tedious trophy, one its kinds call a grind, or a long PSN counter the guide

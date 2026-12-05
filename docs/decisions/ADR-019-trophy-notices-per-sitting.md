@@ -8,7 +8,7 @@
 The watcher sent a notice for every sweep that found new trophies. Most notices were these, and they were the least read; the rare ones that matter (the platinum, an answer Nexo owed, a guide that got ready, a missable ahead) were buried under them.
 
 ## Decision
-- A trophy gets a notice the moment the watcher sees it only when it stands out: the platinum, the hardest (the guide's `hardest`, the rarest of the base game's list, or under 2% of players), the most laborious (the guide's `mostTedious`, a grind by the guide's kinds, or a PSN counter of 20 or more the guide does not call natural), or the trophy that opens a stretch of the guide's route with a missable or a warning.
+- A trophy gets a notice the moment the watcher sees it only when it stands out: the platinum, the hardest (the guide's `hardest`, shown in its tips tab) or one under 2% of players, both celebrated, the most laborious (the guide's `mostTedious`, a grind by the guide's kinds, or a PSN counter of 20 or more the guide does not call natural), or the trophy that opens a stretch of the guide's route with a missable or a warning.
 - Every other trophy joins the sitting, stored on its title, and sends nothing. When the sitting ends, one `recap` notice lists every trophy of it and what comes next.
 - A sitting ends after the journey's gap between sittings (four hours without a trophy), after one hour when PSN presence shows the player out of the game, or at once when the player moves to another game.
 - The rules read only the trophy, the list and the guide, so they say the same every time; the push follows the notice, so an ordinary trophy never makes a push either.

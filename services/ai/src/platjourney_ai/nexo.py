@@ -680,6 +680,10 @@ def start_prompt(
     )
 
 
+# A trophy fewer than this share of players has (in %) is celebrated on its own (the server's
+# RARE_NOTICE_RATE sends it as a notice of its own).
+RARE_CHEER = 2
+
 # The guide's standout trophies, as the unlock notice calls them out.
 STANDOUT = {'hardest': 'o mais difícil', 'mostTedious': 'o mais demorado'}
 
@@ -839,8 +843,16 @@ def unlock_prompt(
         for t in unlocked
     )
     big = standout(unlocked, guide)
+    # A trophy almost nobody has (under RARE_CHEER% of players) is celebrated like the hardest.
+    big += [
+        f'{t.name} é raríssimo: só {num(t.earned_rate)}% de quem joga tem'
+        for t in unlocked
+        if 0 < t.earned_rate < RARE_CHEER
+        and t.type != 'platinum'
+        and not any(t.name in b for b in big)
+    ]
     cheer = (
-        f' Pelo guia, {"; ".join(big)}: abra a comemoração com um emoji de conquista e uma frase '
+        f' Destaque: {"; ".join(big)}: abra a comemoração com um emoji de conquista e uma frase '
         'engraçada sobre ter vencido justamente esse, antes do resto.'
         if big
         else ''

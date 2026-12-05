@@ -28,13 +28,13 @@ const list = [
 ]
 const guide = (over: Partial<Guide>) => over as Guide
 
-test('the hardest: the rarest of the base game, or under the rare line, or the guide’s pick', () => {
+test('the hardest: the guide’s pick (its tips tab), or under the rare line', () => {
   const ctx = { trophies: list }
-  expect(isHardest(ctx, list[1])).toBe(true)
+  // The rarest of the list alone is not enough: the guide names the hardest.
+  expect(isHardest(ctx, list[1])).toBe(false)
   expect(isHardest(ctx, list[0])).toBe(false)
-  // The platinum has its own reason; a DLC trophy is never the base game's rarest.
+  // The platinum has its own reason.
   expect(isHardest(ctx, list[2])).toBe(false)
-  expect(isHardest(ctx, list[3])).toBe(false)
   const rare = makeTrophy({ id: 5, groupId: '001', earnedRate: RARE_NOTICE_RATE - 0.5 })
   expect(isHardest(ctx, rare)).toBe(true)
   // A rate PSN does not give says nothing.
@@ -59,7 +59,9 @@ test('the most laborious: a grind, the guide’s most tedious, or a long counter
 test('a trophy stands out for one reason, or none', () => {
   const ctx = { trophies: list }
   expect(standout(ctx, list[2])).toBe('platinum')
-  expect(standout(ctx, list[1])).toBe('hardest')
+  expect(
+    standout({ trophies: list, guide: guide({ hardest: { trophy: 'Rara', why: '' } }) }, list[1]),
+  ).toBe('hardest')
   expect(standout(ctx, makeTrophy({ id: 7, progressTarget: 50 }))).toBe('laborious')
   expect(standout(ctx, list[0])).toBeUndefined()
 })
