@@ -1648,6 +1648,50 @@ describe('sittings', () => {
     expect(saveSitting).toHaveBeenCalledWith(user.id, 'NPWR1_00', { ids: [], told: [] })
   })
 
+  test('a close that fails on a game switch keeps the sitting for the next sweep, and the new game is still told', async () => {
+    const other = makeTitle({ npCommunicationId: 'NPWR2_00', name: 'Astro Bot' })
+    recent.mockResolvedValue([other, makeTitle()])
+    // What is stored for the game left behind: its sitting until the close is written.
+    let left = row({ earned_ids: [1, 2], sitting_ids: [2] })
+    saveSitting.mockImplementation(async (_u, np, sitting) => {
+      if (np === 'NPWR1_00')
+        left = { ...left, sitting_ids: sitting.ids, sitting_told_ids: sitting.told }
+    })
+    spyOn(titles, 'upsertTitle').mockImplementation(async (_u, t) =>
+      t.npCommunicationId === 'NPWR1_00'
+        ? left
+        : row({ np_communication_id: 'NPWR2_00', earned_ids: [1] }),
+    )
+    getTitle.mockResolvedValue(row({ np_communication_id: 'NPWR2_00', earned_ids: [1] }))
+    // Terceiro, rare, pops in the new game: a notice of its own.
+    seen(
+      { id: 2, earned: true, earnedAt: hoursAgo(0.5) },
+      { id: 3, earned: true, earnedAt: hoursAgo(0.1), earnedRate: 1 },
+    )
+    spyOn(console, 'error').mockImplementation(() => {})
+    logTip.mockImplementation(async (_u, kind) => {
+      if (kind === 'recap') throw new Error('history down')
+    })
+    await checkUser(user)
+    expect(left.sitting_ids).toEqual([2])
+    expect(saveSitting).not.toHaveBeenCalledWith(user.id, 'NPWR1_00', expect.anything())
+    const [told] = logTip.mock.calls.filter((c) => c[1] === 'unlock')
+    expect(told[2]).toContain('**Terceiro**')
+    expect(send.mock.calls.map((c) => c[1])).toEqual([told[2]])
+
+    // The next sweep tries the close again and clears the sitting once it is written.
+    logTip.mockClear()
+    logTip.mockResolvedValue(undefined)
+    send.mockClear()
+    getTitle.mockResolvedValue(row({ np_communication_id: 'NPWR2_00', earned_ids: [1, 2, 3] }))
+    await checkUser(user)
+    const [recap] = logTip.mock.calls.filter((c) => c[1] === 'recap')
+    expect(recap[2]).toContain('**Segundo**')
+    expect(recap[2]).not.toContain('**Terceiro**')
+    expect(left.sitting_ids).toEqual([])
+    expect(saveSitting).toHaveBeenCalledWith(user.id, 'NPWR1_00', { ids: [], told: [] })
+  })
+
   const notable: [string, Partial<psn.TrophyStatus>, Partial<Guide>?][] = [
     ['the platinum', { type: 'platinum', earnedRate: 20 }],
     ['the hardest, by rarity', { earnedRate: 1.5 }],
