@@ -328,8 +328,10 @@ const inGame = (ctx: GameContext, playing: string | null) =>
   !!playing && (!!ctx.unlisted || comparable(playing) === comparable(ctx.title.name))
 
 /** A sitting left open on a game the player is no longer on (another game is the latest, or the
- * one being played is not listed yet) is over: its closing notice goes now. A close that fails is
- * logged and given up, so it never holds back the notices of the game being played. */
+ * one being played is not listed yet) is over: its closing notice goes now. The sitting is cleared
+ * only once that notice is stored (or there was nothing to tell); a close that fails is logged and
+ * the sitting stays, so the next sweep tries again, and it never holds back the notices of the game
+ * being played. */
 async function closeLeft(
   user: User,
   titles: TitleProgress[],
@@ -348,10 +350,10 @@ async function closeLeft(
           ? before
           : await titleContext(user, title)
       await tellRecap(user, ctx, sitting)
+      await saveSitting(user.id, row.np_communication_id, NO_SITTING)
     } catch (e) {
       console.error(`${user.psn_online_id}: closing a sitting failed:`, (e as Error).message)
     }
-    await saveSitting(user.id, row.np_communication_id, NO_SITTING)
   }
 }
 

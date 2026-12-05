@@ -25,7 +25,7 @@ import { listInterests } from '../repository/interest.ts'
 import { listPlatinums } from '../repository/platinum.ts'
 import { guideFacts } from '../repository/similar.ts'
 import type { User } from '../repository/user.ts'
-import { trophyGame } from '../trophy-game.ts'
+import { askedWhich, chosenGame, type TrophyHome, trophyGame } from '../trophy-game.ts'
 import { chatOrCheck } from '../watcher.ts'
 import { type Api, type ApiHandler, currentView } from './api.ts'
 
@@ -150,7 +150,8 @@ async function chatSend({ req, res, me, titles }: Api) {
 }
 
 // A message in a game's conversation. A trophy in several of the player's games: Nexo asks which
-// one before answering. A trophy of another game: the question is answered and kept in that game's
+// one before answering, and a reply naming one of them (its number, name or a clear part of it)
+// gets the question it held back answered in that game. A trophy of another game: the question is answered and kept in that game's
 // conversation, which becomes the chat's game.
 async function gameAnswer(
   me: User,
@@ -158,39 +159,54 @@ async function gameAnswer(
   ctx: GameContext | undefined,
   titles: Api['titles'],
 ) {
+  const chosen = isDemo(me) ? null : chosenGame(me, question, ctx?.game.id ?? null)
+  if (chosen) return answerIn(me, chosen.question, chosen.home, ctx, titles)
   const where = isDemo(me)
     ? ({ kind: 'here' } as const)
     : await trophyGame(me, question, ctx, titles)
   if (where.kind === 'ambiguous') {
     const answer = translator(messages, me)('whichGame', {
       trophy: where.trophy,
-      games: where.homes.map((h) => `- ${h.name}`).join('\n'),
+      games: where.homes.map((h, i) => `${i + 1}. ${h.name}`).join('\n'),
     })
     await appendMessage(me.id, 'user', question, ctx?.game.id)
     await appendMessage(me.id, 'assistant', answer, ctx?.game.id)
     await logTip(me.id, 'chat', answer, ctx?.game.id)
+    askedWhich(me, question, where.homes, ctx?.game.id ?? null)
     return {
       text: answer,
       game: ctx?.game.id ?? null,
       messages: await recentMessages(me.id, 40, ctx?.game.id ?? null),
     }
   }
-  const moved =
-    where.kind === 'elsewhere'
-      ? await chatOn(
-          me,
-          where.home.title
-            ? { np: where.home.title.npCommunicationId }
-            : { game: where.home.game?.id },
-          await titles(),
-        )
-      : null
-  const answered = moved && typeof moved !== 'string' ? moved : ctx
-  const text = await reply(me, question, answered)
+  if (where.kind === 'elsewhere') return answerIn(me, question, where.home, ctx, titles)
+  return answerWith(me, question, ctx)
+}
+
+// The question answered in the game the trophy belongs to, which becomes the chat's game: the
+// question and the answer are kept in that game's conversation. The conversation on screen when
+// that game cannot be opened.
+async function answerIn(
+  me: User,
+  question: string,
+  home: TrophyHome,
+  ctx: GameContext | undefined,
+  titles: Api['titles'],
+) {
+  const moved = await chatOn(
+    me,
+    home.title ? { np: home.title.npCommunicationId } : { game: home.game?.id },
+    await titles(),
+  )
+  return answerWith(me, question, typeof moved === 'string' ? ctx : moved)
+}
+
+async function answerWith(me: User, question: string, ctx: GameContext | undefined) {
+  const text = await reply(me, question, ctx)
   return {
     text,
-    game: answered?.game.id ?? null,
-    messages: await recentMessages(me.id, 40, answered?.game.id ?? null),
+    game: ctx?.game.id ?? null,
+    messages: await recentMessages(me.id, 40, ctx?.game.id ?? null),
   }
 }
 

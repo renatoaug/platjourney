@@ -1,5 +1,5 @@
 import './env.ts'
-import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { Readable } from 'node:stream'
 import * as gameContext from '../src/game-context.ts'
 import * as nexo from '../src/nexo.ts'
@@ -7,7 +7,7 @@ import * as psn from '../src/psn.ts'
 import * as activity from '../src/repository/activity.ts'
 import * as games from '../src/repository/game.ts'
 import { CHAT_ROUTES } from '../src/routes/chat.ts'
-import { namedTrophy, trophyGame } from '../src/trophy-game.ts'
+import { chosenGame, namedTrophy, trophyGame } from '../src/trophy-game.ts'
 import * as watcher from '../src/watcher.ts'
 import { makeContext, makeGame, makeTitle, makeTrophy, makeUser } from './api-fixtures.ts'
 
@@ -216,8 +216,63 @@ test('a trophy in several games: Nexo asks which, and the model is not called', 
   lists.NP3 = ['Corrida']
   expect(answer).not.toHaveBeenCalled()
   expect(out.text).toBe(
-    'O troféu **Mergulho** aparece em mais de um jogo seu. De qual deles você está falando?\n\n- Chuva Escura\n- Outro Jogo',
+    'O troféu **Mergulho** aparece em mais de um jogo seu. De qual deles você está falando?\n\n1. Chuva Escura\n2. Outro Jogo',
   )
   expect(append.mock.calls.map((c: unknown[]) => c[3])).toEqual(['game:1', 'game:1'])
   expect(out.game).toBe('game:1')
+})
+
+describe('the reply to "which game?"', () => {
+  const question = 'Sobre o troféu **Mergulho**: e agora?'
+  const thirdCtx = makeContext({
+    game: third,
+    title: library[2],
+    trophies: [makeTrophy({ name: 'Mergulho' })],
+  })
+  beforeEach(() => {
+    lists.NP3 = ['Corrida', 'Mergulho']
+    setChat.mockImplementation(async (_u: unknown, t: { npCommunicationId: string }) =>
+      t.npCommunicationId === 'NP3' ? thirdCtx : thrillerCtx,
+    )
+  })
+  afterEach(() => {
+    lists.NP3 = ['Corrida']
+    // Nothing left waiting for the next test.
+    chosenGame(user, '', null)
+  })
+
+  for (const said of ['Outro Jogo', 'é o outro jogo!', 'outro', '2']) {
+    test(`"${said}" answers the question held back in that game, and the chat moves there`, async () => {
+      await send({ text: question, game: 'game:1' })
+      expect(answer).not.toHaveBeenCalled()
+      const out = await send({ text: said, game: 'game:1' })
+      expect(setChat).toHaveBeenCalledWith(user, library[2])
+      // The question asked again, not the bare reply, in the chosen game: reply keeps both there.
+      expect(answer).toHaveBeenCalledTimes(1)
+      expect(answer.mock.calls[0][1]).toBe(question)
+      expect(answer.mock.calls[0][2]).toBe(thirdCtx)
+      expect(out.text).toBe('resposta')
+      expect(out.game).toBe('game:3')
+      expect(history).toHaveBeenLastCalledWith(user.id, 40, 'game:3')
+    })
+  }
+
+  test('a reply that names none of the games is a message of its own, in the same game', async () => {
+    await send({ text: question, game: 'game:1' })
+    const out = await send({ text: 'deixa pra lá, e o Construtor?', game: 'game:1' })
+    expect(setChat).not.toHaveBeenCalled()
+    expect(answer.mock.calls[0][1]).toBe('deixa pra lá, e o Construtor?')
+    expect(answer.mock.calls[0][2]).toBe(playing)
+    expect(out.game).toBe('game:1')
+    // The question waited for one reply only.
+    await send({ text: 'Outro Jogo', game: 'game:1' })
+    expect(answer.mock.calls[1][1]).toBe('Outro Jogo')
+  })
+
+  test('an option that does not exist, or a reply in another conversation, picks nothing', async () => {
+    await send({ text: question, game: 'game:1' })
+    expect(chosenGame(user, '7', 'game:1')).toBeNull()
+    await send({ text: question, game: 'game:1' })
+    expect(chosenGame(user, 'escura', 'game:2')).toBeNull()
+  })
 })
