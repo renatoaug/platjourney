@@ -9,6 +9,7 @@ import {
   proactiveTip,
   reply,
   resumeFrom,
+  sittingRecap,
   trophyHelp,
   unlockReaction,
   withoutTitle,
@@ -124,6 +125,43 @@ test('an unlock reaction sends the trophies just earned, and opens with them as 
   expect(ai).toHaveBeenCalledWith('/nexo/tip', { kind: 'unlock', context, unlocked })
   expect(text).toBe(`🏆 **${unlocked[0].name}**\n\nResposta`)
   expect(logTip).toHaveBeenCalledWith('user:u1', 'unlock', text, 'game:1')
+})
+
+test('the close of a sitting lists every trophy of it, then Nexo’s word on what comes next', async () => {
+  const sitting = [
+    makeTrophy({ id: 1, name: 'Primeiro', earned: true }),
+    makeTrophy({ id: 2, name: 'Segundo', type: 'gold', earned: true, earnedRate: 12.5 }),
+  ]
+  const many = makeContext({
+    trophies: [
+      // Earned in an earlier sitting: this one reaches no mark.
+      makeTrophy({ id: 3, name: 'Antes', earned: true }),
+      ...sitting,
+      ...Array.from({ length: 12 }, (_, i) => makeTrophy({ id: 10 + i, name: `Extra ${i}` })),
+    ],
+  })
+  ai.mockResolvedValue({ text: '**Segundo**\nSessão boa. Próximo: Extra 0.' } as never)
+  const text = await sittingRecap(user, many, sitting)
+  const body = ai.mock.calls[0][1] as { kind: string; unlocked: unknown[]; focus?: unknown }
+  expect(body.kind).toBe('recap')
+  expect(body.unlocked).toEqual(sitting)
+  expect(text).toBe(
+    '🎮 **Sua sessão de Days Gone**: 2 troféus\n🏆 **Primeiro** (bronze, 50% de quem joga)\n🏆 **Segundo** (ouro, 12,5% de quem joga)\n\nSessão boa. Próximo: Extra 0.',
+  )
+  expect(logTip).toHaveBeenCalledWith('user:u1', 'recap', text, 'game:1')
+})
+
+test('a sitting with the platinum in it sends no mark and no next trophy: the platinum had its notice', async () => {
+  const done = makeContext({
+    trophies: [
+      makeTrophy({ id: 1, name: 'Primeiro', earned: true }),
+      makeTrophy({ id: 9, name: 'Platina', type: 'platinum', earned: true }),
+    ],
+  })
+  await sittingRecap(user, done, done.trophies)
+  const body = ai.mock.calls[0][1] as { mark?: unknown; focus?: unknown }
+  expect(body.mark).toBeUndefined()
+  expect(body.focus).toBeUndefined()
 })
 
 test('the collectibles go after Nexo’s words as written, never through the model', async () => {

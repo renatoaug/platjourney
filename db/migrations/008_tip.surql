@@ -3,8 +3,9 @@ DEFINE TABLE IF NOT EXISTS tip SCHEMAFULL;
 DEFINE FIELD IF NOT EXISTS user ON tip TYPE record<user>;
 -- 'deal': a game in the player's interests went on sale. 'assistant': a tip an assistant connected
 -- through MCP saved (the save_tip tool); `assistant` says which ('other' is one the app does not know
--- by name). 'guide': a game the player opened while it had no guide now has one.
-DEFINE FIELD OVERWRITE kind ON tip TYPE string ASSERT $value IN ['start', 'unlock', 'session', 'server', 'route', 'deal', 'chat', 'assistant', 'answer', 'guide', 'platinum'];
+-- by name). 'guide': a game the player opened while it had no guide now has one. 'recap': the notice
+-- that closes a sitting, with every trophy earned in it.
+DEFINE FIELD OVERWRITE kind ON tip TYPE string ASSERT $value IN ['start', 'unlock', 'session', 'server', 'route', 'deal', 'chat', 'assistant', 'answer', 'guide', 'platinum', 'recap'];
 DEFINE FIELD IF NOT EXISTS content ON tip TYPE string;
 DEFINE FIELD IF NOT EXISTS game ON tip TYPE option<record<game>>;
 -- A notice about several games at once (a digest of deals): the games it names, the first four

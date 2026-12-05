@@ -680,6 +680,10 @@ def start_prompt(
     )
 
 
+# A trophy fewer than this share of players has (in %) is celebrated on its own (the server's
+# RARE_NOTICE_RATE sends it as a notice of its own).
+RARE_CHEER = 2
+
 # The guide's standout trophies, as the unlock notice calls them out.
 STANDOUT = {'hardest': 'o mais difícil', 'mostTedious': 'o mais demorado'}
 
@@ -839,8 +843,16 @@ def unlock_prompt(
         for t in unlocked
     )
     big = standout(unlocked, guide)
+    # A trophy almost nobody has (under RARE_CHEER% of players) is celebrated like the hardest.
+    big += [
+        f'{t.name} é raríssimo: só {num(t.earned_rate)}% de quem joga tem'
+        for t in unlocked
+        if 0 < t.earned_rate < RARE_CHEER
+        and t.type != 'platinum'
+        and not any(t.name in b for b in big)
+    ]
     cheer = (
-        f' Pelo guia, {"; ".join(big)}: abra a comemoração com um emoji de conquista e uma frase '
+        f' Destaque: {"; ".join(big)}: abra a comemoração com um emoji de conquista e uma frase '
         'engraçada sobre ter vencido justamente esse, antes do resto.'
         if big
         else ''
@@ -853,6 +865,34 @@ def unlock_prompt(
         ' avise primeiro.'
     )
     return f'O jogador acabou de desbloquear: {names}. A mensagem já abre com o nome do troféu como título: comemore em uma linha sem repetir o nome e sem título, variando a abertura (não comece sempre com "Boa!"); se não houver nada novo a dizer além do foco, uma linha basta (cite a raridade só quando até 15% de quem joga tem o troféu, com o percentual, ex.: "só 8% têm"; acima disso não chame de raro), {next_part} Máximo 6 linhas, sem repetir dicas já dadas.{cheer}'  # noqa: E501
+
+
+def recap_prompt(unlocked: list[Trophy], focus: Focus | None = None) -> str:
+    """The notice that closes a sitting: every trophy of it is already listed above Nexo's words,
+    so Nexo sums the sitting up in a line and says what comes next."""
+    names = ', '.join(
+        f'{t.name} / {t.name_en} ({t.type}'
+        + (f', {num(t.earned_rate)}% de quem joga tem' if t.earned_rate else '')
+        + ')'
+        for t in unlocked
+    )
+    platinum = any(t.type == 'platinum' for t in unlocked)
+    if platinum:
+        next_part = (
+            'A platina saiu nesta sessão e já teve o seu aviso: não comemore de novo, feche a '
+            'sessão com uma despedida curta do jogo e não aponte próximo troféu.'
+        )
+    elif focus:
+        next_part = 'Depois, o que vem na próxima sessão. ' + focus_prompt(focus)
+    else:
+        next_part = 'Depois, em uma linha, UM próximo troféu que faz sentido na próxima sessão.'
+    return (
+        f'O jogador encerrou uma sessão de jogo em que conquistou: {names}. A mensagem já abre '
+        'com a lista desses troféus: não repita a lista nem dê um título. Em uma linha, comente a '
+        'sessão como um todo (o ritmo, o troféu que mais pesou; cite a raridade só quando até 15% '
+        'de quem joga tem o troféu, com o percentual), variando a abertura. '
+        f'{next_part} Máximo 4 linhas, sem repetir dicas já dadas.'
+    )
 
 
 def trophy_help_prompt(trophy: Trophy) -> str:
@@ -1345,7 +1385,7 @@ ROUTE_PROMPT = (
 
 
 async def tip(
-    kind: Literal['start', 'unlock'],
+    kind: Literal['start', 'unlock', 'recap'],
     ctx: GameContext,
     unlocked: list[Trophy],
     route: str | None = None,
@@ -1356,7 +1396,8 @@ async def tip(
     missables: list[str] | None = None,
     welcome: int | None = None,
 ) -> str:
-    """An automatic notice: the player started a game or unlocked trophies.
+    """An automatic notice: the player started a game, unlocked trophies worth a notice of their own
+    or ended a sitting ("recap", every trophy of it).
     With `route`, the guide's note on what comes next goes into the same message; with `mark`, the
     notice marks that point of the journey (first trophy, halfway, final stretch, platinum); with
     `recommended`, the game started was Nexo's recommendation and the notice says it is glad."""
@@ -1370,6 +1411,10 @@ async def tip(
             prompt = unlock_prompt(
                 unlocked, ctx.guide, None if mark and mark.kind == 'platinum' else focus
             )
+            if mark:
+                prompt += mark_prompt(mark)
+        case 'recap':
+            prompt = recap_prompt(unlocked, focus)
             if mark:
                 prompt += mark_prompt(mark)
     if route:

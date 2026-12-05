@@ -108,6 +108,20 @@ test("a tip an assistant saved carries the assistant's name and its own filter",
   expect(document.querySelector('.entry .k')?.textContent).toBe('Claude')
 })
 
+test('the close of a sitting has its own tag and filter', () => {
+  const recap: Tip = {
+    id: 't0',
+    kind: 'recap',
+    content: '🎮 **Sua sessão de Days Gone**: 2 troféus',
+    created_at: hoursAgo(0),
+    game,
+  }
+  renderApp(<History />, { value: { data: { ...SAMPLE_DATA, tips: [recap, ...TIPS] } } })
+  fireEvent.click(screen.getByRole('button', { name: 'resumo' }))
+  expect(screen.getAllByRole('article')).toHaveLength(1)
+  expect(document.querySelector('.entry .k')?.textContent).toBe('resumo')
+})
+
 test('a digest of deals shows the covers of the games it names, under the interests', () => {
   const tip: Tip = {
     id: 't10',

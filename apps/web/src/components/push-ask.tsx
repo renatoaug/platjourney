@@ -79,7 +79,7 @@ function rememberAsked(asked: Asked) {
   } catch {}
 }
 
-const TROPHY_KINDS = new Set(['unlock', 'platinum'])
+const TROPHY_KINDS = new Set(['unlock', 'platinum', 'recap'])
 
 /** Whether to ask now, and why: the first time, or a trophy notice the player missed. Null when not. */
 export function askReason(

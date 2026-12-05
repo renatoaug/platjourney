@@ -1,3 +1,4 @@
+import { trophyMatches } from '../../../shared/journey/ongoing.ts'
 import { config } from './config.ts'
 import { tagged } from './costs.ts'
 import { isDemo } from './demo.ts'
@@ -9,9 +10,10 @@ import {
   refreshCounters,
   setCurrent,
   setCurrentFromPresence,
+  titleContext,
 } from './game-context.ts'
 import { library } from './library.ts'
-import { type GameContext, proactiveTip, unlockReaction } from './nexo.ts'
+import { type GameContext, proactiveTip, sittingRecap, unlockReaction } from './nexo.ts'
 import {
   bringsPlatinum,
   celebrateLine,
@@ -22,6 +24,7 @@ import {
   missableCheer,
   nameFor,
   type PlanNext,
+  recapNotice,
   routeFor,
   sessionNotice,
   startNotice,
@@ -36,9 +39,28 @@ import { lastTip, logTip, type TipKind } from './repository/activity.ts'
 import { pruneExpired } from './repository/auth.ts'
 import { gameByName } from './repository/game.ts'
 import { pruneOauth } from './repository/oauth.ts'
-import { getTitle, hasTitles, markTipSent, saveEarnedIds, upsertTitle } from './repository/title.ts'
+import {
+  getTitle,
+  hasTitles,
+  markTipSent,
+  saveEarnedIds,
+  saveSitting,
+  type TitleRow,
+  upsertTitle,
+} from './repository/title.ts'
 import { getUser, listUsers, type User, updateUser } from './repository/user.ts'
 import { checkServers } from './servers.ts'
+import {
+  joined,
+  NO_SITTING,
+  type Sitting,
+  sameSitting,
+  sittingOver,
+  sittingTrophies,
+  standout,
+  startsAnother,
+  worthRecap,
+} from './sitting.ts'
 
 // Proactive messages go to Telegram when the user linked it; they are always in
 // the web history through the tip log. Plain notices are written in the player's language.
@@ -257,6 +279,82 @@ function logFallback(user: User, e: unknown): void {
   )
 }
 
+// The sitting stored on a title: none on a title from before sittings were kept.
+const sittingOf = (row: TitleRow | undefined): Sitting => ({
+  ids: row?.sitting_ids ?? [],
+  told: row?.sitting_told_ids ?? [],
+})
+
+/** The trophies just earned that get a notice of their own right away: the platinum, the hardest,
+ * the most laborious (sitting.ts), and the one that opened a stretch the guide warns about (a
+ * missable ahead, a point of no return). Every other trophy waits for the close of the sitting. */
+function standouts(
+  ctx: GameContext,
+  unlocked: GameContext['trophies'],
+  route: ReturnType<typeof routeFor>,
+): GameContext['trophies'] {
+  const ahead = route?.flagged ? route.after : undefined
+  return unlocked.filter((t) => standout(ctx, t) || (!!ahead && trophyMatches(t, ahead)))
+}
+
+// The notice that closes a sitting: every trophy earned in it, and what comes next. A sitting whose
+// trophies all had a notice of their own (a platinum alone) has nothing more to say: it just closes.
+async function tellRecap(user: User, ctx: GameContext, sitting: Sitting): Promise<void> {
+  if (!worthRecap(sitting)) return
+  const np = ctx.title.npCommunicationId ?? ''
+  // The same sitting closed again (a retry after a failed sweep) gets the same key.
+  const notice = { kind: 'recap', key: `recap:${ctx.game.id}:${np}:${sitting.ids.join(',')}` }
+  await aroundNotice(user, ctx.game.id, notice, async () => {
+    const view = await projectGame(
+      { user, game: ctx.game.id, surface: 'notice', notice },
+      { ctx, route: undefined },
+    )
+    const trophies = sittingTrophies(view.ctx, sitting)
+    if (!trophies.length) return
+    const plain = () =>
+      plainNotice(user, 'recap', recapNotice(user, view.ctx, trophies), ctx.game.id)
+    if (!nexoNotices(user)) return plain()
+    try {
+      await notify(user, await sittingRecap(user, view.ctx, trophies))
+    } catch (e) {
+      logFallback(user, e)
+      await plain()
+    }
+  })
+}
+
+// Whether PSN shows the player in this game now.
+const inGame = (ctx: GameContext, playing: string | null) =>
+  !!playing && (!!ctx.unlisted || comparable(playing) === comparable(ctx.title.name))
+
+/** A sitting left open on a game the player is no longer on (another game is the latest, or the
+ * one being played is not listed yet) is over: its closing notice goes now. A close that fails is
+ * logged and given up, so it never holds back the notices of the game being played. */
+async function closeLeft(
+  user: User,
+  titles: TitleProgress[],
+  rows: (TitleRow | undefined)[],
+  playingNp: string | undefined,
+  before: GameContext | undefined,
+): Promise<void> {
+  for (const row of rows) {
+    if (!row || row.np_communication_id === playingNp) continue
+    const sitting = sittingOf(row)
+    const title = titles.find((t) => t.npCommunicationId === row.np_communication_id)
+    if (!sitting.ids.length || !title) continue
+    try {
+      const ctx =
+        before?.title.npCommunicationId === title.npCommunicationId
+          ? before
+          : await titleContext(user, title)
+      await tellRecap(user, ctx, sitting)
+    } catch (e) {
+      console.error(`${user.psn_online_id}: closing a sitting failed:`, (e as Error).message)
+    }
+    await saveSitting(user.id, row.np_communication_id, NO_SITTING)
+  }
+}
+
 // When the current game was picked from presence, per player: the profile's titles played before
 // then do not take it back (the player closed the new game, nothing else happened).
 const pickedAt = new Map<string, number>()
@@ -303,7 +401,10 @@ async function checkUnlisted(
   titles: TitleProgress[],
   playing: string | null,
 ): Promise<void> {
-  for (const t of titles) await upsertTitle(user.id, t)
+  const rows: (TitleRow | undefined)[] = []
+  for (const t of titles) rows.push(await upsertTitle(user.id, t))
+  // The player is in a game the profile does not list yet: every sitting left open is over.
+  await closeLeft(user, titles, rows, undefined, before)
   const justStarted = !(await announced(user, ctx))
   if (justStarted) {
     console.log(`${user.psn_online_id}: playing ${ctx.game.name}, not listed yet`)
@@ -347,6 +448,33 @@ async function whatIsNew(
   return { told, justStarted, unlocked, firsts, welcome }
 }
 
+// The trophies this check saw earned join the sitting, and only the ones that stand out are told
+// now. Trophies after a long pause begin another sitting: the last one closes first. With nothing
+// new, a sitting gone quiet closes.
+async function tellInSitting(news: News, stored: Sitting, playingIt: boolean): Promise<void> {
+  const { user, ctx, latest, justStarted, unlocked, firsts, route } = news
+  const earned = justStarted ? firsts : unlocked
+  const standing = justStarted ? [] : standouts(ctx, unlocked, route)
+  let sitting = stored
+  if (sitting.ids.length && earned.length && startsAnother(ctx, sitting, earned)) {
+    await tellRecap(user, ctx, sitting)
+    sitting = NO_SITTING
+  }
+  // The guide's note goes with a notice that goes out anyway; ordinary trophies alone send none.
+  await tellNews({
+    ...news,
+    unlocked: standing,
+    route: unlocked.length && !standing.length ? undefined : route,
+  })
+  // The first trophies were in the start notice: they count as told.
+  sitting = joined(sitting, earned, justStarted ? firsts : standing)
+  if (!earned.length && sitting.ids.length && sittingOver(ctx, sitting, playingIt)) {
+    await tellRecap(user, ctx, sitting)
+    sitting = NO_SITTING
+  }
+  if (!sameSitting(sitting, stored)) await saveSitting(user.id, latest.npCommunicationId, sitting)
+}
+
 // Compares the user's PSN title list against the stored snapshot. A title we
 // have never tipped that is still early triggers the intro; newly earned trophies
 // on the current title trigger a reaction.
@@ -375,7 +503,9 @@ async function check(user: User): Promise<void> {
   // Playing another game brings the chat to it too; one picked from presence already did.
   if (switched && current && current.game.id !== ctx.game.id) dropChat(user.id)
 
-  for (const t of titles) await upsertTitle(user.id, t)
+  const rows: (TitleRow | undefined)[] = []
+  for (const t of titles) rows.push(await upsertTitle(user.id, t))
+  await closeLeft(user, titles, rows, latest.npCommunicationId, current)
 
   const earnedIds = ctx.trophies.filter((t) => t.earned).map((t) => t.id)
   const { told, justStarted, unlocked, firsts, welcome } = await whatIsNew(
@@ -393,14 +523,18 @@ async function check(user: User): Promise<void> {
     // The guide's opening stretch only fits a game that is starting, not one welcomed midway.
     justStarted && latest.progress < 10,
   )
-  await tellNews({ user, ctx, latest, justStarted, unlocked, firsts, welcome, route })
+  await tellInSitting(
+    { user, ctx, latest, justStarted, unlocked, firsts, welcome, route },
+    sittingOf(prev),
+    inGame(ctx, playing),
+  )
   if (told) await markTipSent(user.id, latest.npCommunicationId)
   await saveEarnedIds(user.id, latest.npCommunicationId, earnedIds)
   await sessionStart(user, ctx, justStarted, playing)
 }
 
-// One session-start notice every two days at most: a reminder, not a report of every session.
-export const SESSION_NOTICE_HOURS = 48
+// One session-start notice a day at most: a reminder, not a report of every session.
+export const SESSION_NOTICE_HOURS = 24
 
 const comparable = (name: string) =>
   name
@@ -420,8 +554,8 @@ async function nothingNew(user: User, ctx: GameContext): Promise<boolean> {
   return !ctx.trophies.some((x) => x.earnedAt && new Date(x.earnedAt).getTime() > at)
 }
 
-// A trophy this recent means the player is mid-session and already heard from us about it: a
-// "time to play" on top of the trophy notices is noise.
+// A trophy this recent means the player is mid-sitting: the sitting already began, and a "time to
+// play" in the middle of it is noise. The session-start notice belongs to a sitting's beginning.
 const PLAYING_HOURS = 3
 
 const earnedLately = (ctx: GameContext) =>

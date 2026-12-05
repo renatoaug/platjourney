@@ -20,6 +20,10 @@ export interface TitleRow {
   trophies?: TrophyStatus[] | null
   last_updated_at: string
   last_tip_at: string | null
+  /** The trophies of the sitting not closed yet (sitting.ts): every one seen earned since the last
+   * closing notice, and those that already had a notice of their own. */
+  sitting_ids?: number[]
+  sitting_told_ids?: number[]
 }
 
 // The trophy split and the stored list are objects with snake_case keys (AGENTS.md, Database).
@@ -112,6 +116,18 @@ export async function saveEarnedIds(user: string, np: string, ids: number[]): Pr
     np,
     ids,
   })
+}
+
+/** Stores the sitting not closed yet on the title; an empty one when its closing notice went out. */
+export async function saveSitting(
+  user: string,
+  np: string,
+  sitting: { ids: number[]; told: number[] },
+): Promise<void> {
+  await q(
+    'UPDATE title SET sitting_ids = $ids, sitting_told_ids = $told WHERE user = $user AND np_communication_id = $np',
+    { user: userRef(user), np, ids: sitting.ids, told: sitting.told },
+  )
 }
 
 export async function markTipSent(user: string, np: string): Promise<void> {

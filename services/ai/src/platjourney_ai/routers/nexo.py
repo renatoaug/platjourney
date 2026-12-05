@@ -17,15 +17,16 @@ class Answer(Wire):
 
 
 class TipRequest(Wire):
-    kind: Literal['start', 'unlock']
+    kind: Literal['start', 'unlock', 'recap']
     context: GameContext
-    # The trophies just unlocked; on "start", the first ones, which came with the game.
+    # The trophies just unlocked; on "start", the first ones, which came with the game; on "recap",
+    # every trophy of the sitting that just ended.
     unlocked: list[Trophy] = Field(default_factory=list[Trophy])
     # The guide's note on what comes next, to fold into the same message.
     route: str | None = None
     # The session's focus, the server's pick: the notice names it as the next trophy, never another.
     focus: nexo.Focus | None = None
-    # The point of the journey this unlock reached, the server's pick ("unlock").
+    # Where the journey stands after this unlock or sitting, the server's pick ("unlock", "recap").
     mark: nexo.Mark | None = None
     # The game started was Nexo's recommendation ("start").
     recommended: nexo.Recommended | None = None

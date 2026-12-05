@@ -9,6 +9,7 @@ import {
   markNotice,
   ongoingTrophies,
   openMissables,
+  recapNotice,
   sessionNotice,
   startLists,
   startNotice,
@@ -279,4 +280,44 @@ test('a platinum of the base game closes its notice with the invitation to share
   expect(bringsPlatinum([{ ...plat, groupId: '001' }])).toBe(false)
   expect(celebrateLine(makeUser())).toContain('Bora mostrar pra galera')
   expect(celebrateLine(makeUser({ locale: 'en' }))).toContain('Show it to everyone')
+})
+
+test('the plain close of a sitting lists its trophies, a missable earned, then the next trophy', () => {
+  const ctx = makeContext({
+    trophies: [
+      makeTrophy({ id: 1, name: 'Paus e Pedras', earned: true, earnedRate: 0 }),
+      makeTrophy({ id: 2, name: 'Pá, Pum', detail: 'Acerte a cabeça' }),
+      ...Array.from({ length: 12 }, (_, i) => makeTrophy({ id: 10 + i, name: `Extra ${i}` })),
+      makeTrophy({ id: 3, name: 'Antes', earned: true }),
+    ],
+    guide: {
+      ...guide,
+      missables: [{ trophy: 'Paus e Pedras', when: 'no início', how: '' }],
+    } as unknown as GameContext['guide'],
+  })
+  const text = recapNotice(user, ctx, [ctx.trophies[0]])
+  expect(text).toStartWith(
+    '🎮 **Sua sessão de Days Gone**: 1 troféu\n🏆 **Paus e Pedras** (bronze)',
+  )
+  expect(text).toContain('Perdível no bolso: **Paus e Pedras**')
+  expect(text).toEndWith(
+    '**Sugestão de próximo troféu**\nSeguindo o roteiro, o próximo a pipocar deve ser **Pá, Pum**.\nAcerte a cabeça',
+  )
+  // In English, the same list in English.
+  const en = recapNotice(makeUser({ locale: 'en' }), ctx, [ctx.trophies[0]])
+  expect(en).toStartWith('🎮 **Your Days Gone session**: 1 trophy')
+})
+
+test('a sitting with the platinum names no next trophy: the platinum closed the journey', () => {
+  const ctx = makeContext({
+    trophies: [
+      makeTrophy({ id: 1, name: 'Paus e Pedras', earned: true }),
+      makeTrophy({ id: 2, name: 'Pá, Pum' }),
+      makeTrophy({ id: 9, name: 'Platina', type: 'platinum', earned: true }),
+    ],
+    guide,
+  })
+  const text = recapNotice(user, ctx, [ctx.trophies[0], ctx.trophies[2]])
+  expect(text).toContain('2 troféus')
+  expect(text).not.toContain('Sugestão de próximo troféu')
 })
