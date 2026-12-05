@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.125.2](https://github.com/renatoaug/platjourney/compare/v0.125.1...v0.125.2) (2026-12-05)
+
+### Bug Fixes
+
+* **server:** retry a left game's recap, and answer once the player picks the game ([#317](https://github.com/renatoaug/platjourney/issues/317)) ([7e6f957](https://github.com/renatoaug/platjourney/commit/7e6f9574e5f3782e8c803a25455db268f224c778))
+
 ## [0.125.1](https://github.com/renatoaug/platjourney/compare/v0.125.0...v0.125.1) (2026-12-05)
 
 ### Bug Fixes
