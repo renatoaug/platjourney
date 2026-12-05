@@ -154,8 +154,11 @@ export async function planSession(
   // The journey's route and the trophies' real times: the plan sizes the journey to the time asked
   // instead of choosing on its own.
   const facts = isDemo(user) ? undefined : await planFacts(ctx).catch(() => undefined)
-  const plan = await aroundModel({ user, action: 'plan', game: ctx.game.id }, () =>
-    tagged({ user: user.id, buddyName: user.buddy_name, action: 'plan' }, () =>
+  // Everything up to the saved plan runs inside the model work: the plugins' hooks charge for it
+  // before, and give it back (modelFailed) when no plan reaches the player, whether the model
+  // failed, nothing fits the time, the answer had no steps or the plan could not be saved.
+  return aroundModel({ user, action: 'plan', game: ctx.game.id }, async () => {
+    const plan = await tagged({ user: user.id, buddyName: user.buddy_name, action: 'plan' }, () =>
       ai<
         Omit<SessionPlan, 'game' | 'gameName' | 'minutes' | 'createdAt'> & {
           fitsIn?: number | null
@@ -167,29 +170,29 @@ export async function planSession(
         ...(history?.outcomes.length ? { history } : {}),
         ...(facts ? { journey: facts } : {}),
       }),
-    ),
-  )
-  if (!plan.steps.length && plan.fitsIn !== undefined) throw new NothingFits(plan.fitsIn)
-  const { fitsIn: _, ...written } = plan
-  const steps = shapeCore(
-    foldProgress(oneStepPerTrophy(listNames(plan.steps, ctx.trophies)), ctx.trophies),
-    minutes,
-  )
-  // A plan with nothing to do is a failed answer, not a plan: the one on screen stays.
-  if (!steps.length) throw new Error('session plan came back with no steps')
-  const saved = await startPlan(
-    user,
-    {
-      ...written,
-      steps,
-      game: ctx.game.id,
-      gameName: ctx.game.name,
+    )
+    if (!plan.steps.length && plan.fitsIn !== undefined) throw new NothingFits(plan.fitsIn)
+    const { fitsIn: _, ...written } = plan
+    const steps = shapeCore(
+      foldProgress(oneStepPerTrophy(listNames(plan.steps, ctx.trophies)), ctx.trophies),
       minutes,
-      createdAt: new Date().toISOString(),
-    },
-    ctx,
-  )
-  return view(saved, ctx)
+    )
+    // A plan with nothing to do is a failed answer, not a plan: the one on screen stays.
+    if (!steps.length) throw new Error('session plan came back with no steps')
+    const saved = await startPlan(
+      user,
+      {
+        ...written,
+        steps,
+        game: ctx.game.id,
+        gameName: ctx.game.name,
+        minutes,
+        createdAt: new Date().toISOString(),
+      },
+      ctx,
+    )
+    return view(saved, ctx)
+  })
 }
 
 // A new plan, Nexo's or a connected assistant's, takes the place of the one on screen; that one

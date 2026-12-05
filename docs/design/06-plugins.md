@@ -93,7 +93,7 @@ flowchart LR
     model -- answers --> answer[answer]
 ```
 
-The hooks run one after the other. When a `beforeModel` hook refuses, the plugins whose hooks already ran get their `modelFailed` hooks, to give back what they took. A `beforeModel` hook that takes longer than 10 seconds refuses the work (`plugin_timeout`, 503), and if it finishes later after all, its plugin's `modelFailed` hooks run then.
+The hooks run one after the other. When a `beforeModel` hook refuses, the plugins whose hooks already ran get their `modelFailed` hooks, to give back what they took. The work covers everything until the player has the result, not only the model call: a session plan that comes back with nothing to save, or fails to be saved, fails the work too, so `modelFailed` gives the charge back. A `beforeModel` hook that takes longer than 10 seconds refuses the work (`plugin_timeout`, 503), and if it finishes later after all, its plugin's `modelFailed` hooks run then.
 
 ## Building and running with plugins
 
@@ -191,7 +191,7 @@ Relative paths in both settings start at the repository's root, and absolute pat
 | `ctx.signIn(res, user)` | Signs `user` in on this response, with the same session the app's own sign-in opens: for single sign-on or any other way in. |
 | `ctx.allowOnPage(directive, ...sources)` | Lets the app's page load from more places in one directive of its content security policy (`script-src`, `frame-src`, `connect-src`, `img-src`, `style-src`, `font-src`), e.g. a provider's script and its frames. The other directives cannot be changed. Each source is checked when the plugin registers, which fails with the reason otherwise: an https host, optionally with a `*.` subdomain wildcard, a port and a path (`https://cdn.example`, `https://*.example.com/js/`), or `'self'`; `data:` also in `img-src` and `font-src`, `blob:` in `img-src`. Anything else (`'unsafe-inline'`, `'unsafe-eval'`, `*`, a bare scheme such as `https:`, `;`, `,`, spaces or quotes) is refused. |
 | `ctx.beforeModel(hook)` | Runs before model work with `{ user, action, game? }`. Throwing `Refused(code, message, status)` stops it; the player gets `message` with `status`. |
-| `ctx.modelFailed(hook)` | Runs when the work failed after every `beforeModel` let it through. |
+| `ctx.modelFailed(hook)` | Runs when the work failed after every `beforeModel` let it through: the model call, or what the app does with its answer before the player gets it (a session plan with nothing to save, or a failed save). |
 | `ctx.beforeTool(hook)` | Runs before a connected assistant's tool call on `/mcp` with `{ user, tool, arguments }`. Throwing `Refused(code, message)` stops it; the assistant gets `message` to pass on (a rule of the instance, a limit). |
 | `ctx.projectGame(hook)` | Changes a player's view of a game before the app uses it. See [Game views and notices](#game-views-and-notices). |
 | `ctx.noticeSettled(hook)` | Runs once for each notice prepared for a game, when it was written or given up. See [Game views and notices](#game-views-and-notices). |
