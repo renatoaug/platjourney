@@ -83,6 +83,12 @@ flowchart LR
 
 A question about a game without passages still gets an answer from the PSN data and the structured guide.
 
+### Which game a message is about
+
+The web chat sends the game of the conversation on screen with each message (`game` in `POST /api/chat`). The server's chat game can move on its own (starting another game on PSN brings the chat back to it), so the one the player is reading wins: when they differ, that game becomes the chat's game before the answer. A link that opens the chat on a game with a trophy or a question attached drops both when the game fails to open, so they never go to the game still on screen.
+
+As a safety net, a message about a trophy the open game does not have (the trophy button's "Sobre o troféu **X**:" prefix, or a free message that says "troféu" and names a trophy one of the player's other conversations brought up) is looked up in the player's other games (`trophyGame` in `apps/server/src/trophy-game.ts`): first the games of their recent conversations, the ones that already mentioned the trophy before the rest, then, for the prefix only, their latest games in the library. Found in one game, the question is answered in that game's context and stored in its conversation, which becomes the chat's game, and the reply names that game so the app moves to it. Found in several, Nexo asks which one, listing them, without calling the model. Found in none, the open game answers as before.
+
 ### Trophy help
 
 From the trophy list, the player asks for help with one trophy. It is the chat with a fixed message: the trophy, its description and progress, asking where the player probably is, whether it is a good moment for it, how to get it, the time-saving trick and what to avoid, with a warning first if it is missable. The deep guide is searched with the trophy's English name as the literal term, and the exchange is stored in the game's conversation so the player can follow up.

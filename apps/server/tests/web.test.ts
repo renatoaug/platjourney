@@ -943,7 +943,7 @@ test('chat lists messages and answers trimmed text', async () => {
   expect((await send('GET', '/api/chat')).body).toEqual([])
   expect((await send('POST', '/api/chat', { text: '   ' })).status).toBe(400)
   const res = await send('POST', '/api/chat', { text: `  ${'a'.repeat(2500)}` })
-  expect(res.body).toEqual({ text: 'olá', messages: [] })
+  expect(res.body).toEqual({ text: 'olá', game: null, messages: [] })
   expect((reply.mock.calls[0][1] as string).length).toBe(config.chat.maxChars)
 })
 
