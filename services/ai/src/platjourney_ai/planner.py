@@ -139,7 +139,11 @@ INSTRUCTIONS = (
     'termos do jogo quando o progresso for menor que 20%. Quando a entrada trouxer "Roteiro '
     'escolhido pelo app", ele já é a escolha, feita pelas chances de cada troféu sair desta '
     'sessão: escreva um passo para cada troféu dele, na mesma ordem, sem trocar, tirar nem '
-    'acrescentar nenhum, e com o core e os minutos que ele dá; earns é sempre true. Nesse caso '
+    'acrescentar nenhum, e com o core e os minutos que ele dá; earns é true, exceto num passo de '
+    'progresso. Um passo de progresso é um troféu que não sai nesta sessão: o how diz o que fazer '
+    'nos minutos que ele tem e até onde se chega, com o contador do jogador quando houver '
+    '("registre 2 dos 5 veículos"), e earns é false. Quando todos os passos são de progresso, o '
+    'resumo fala em avançar, nunca em conquistar, e nunca diz que nada sai. Nesse caso '
     'as regras acima de escolha e de tempo já foram aplicadas: seu trabalho é o como, o porquê '
     'e o macete de cada um, e o resumo, os avisos e a sobra. Seja telegráfico: o jogador lê isso '
     'com o controle na mão. Nada de conselhos genéricos nos avisos. Português do Brasil, sem '
@@ -276,7 +280,10 @@ def picked_lines(picks: list[odds.Pick]) -> str:
     if not picks:
         return ''
     rows = [
-        f'{i}. {p.odds.trophy}: {"núcleo" if p.core else "bônus"}, ~{p.odds.minutes} min, '
+        f'{i}. {p.odds.trophy}: {"núcleo" if p.core else "bônus"}, progresso: {p.spend} min '
+        f'nesta sessão; o troféu leva ~{p.odds.minutes} min e não sai hoje'
+        if p.spend is not None
+        else f'{i}. {p.odds.trophy}: {"núcleo" if p.core else "bônus"}, ~{p.odds.minutes} min, '
         f'{round(p.odds.chance * 100)}% de chance de sair nesta sessão'
         for i, p in enumerate(picks, 1)
     ]
@@ -320,24 +327,32 @@ async def plan_session(
 ) -> dict[str, Any]:
     """The steps come from the odds of each trophy popping this session (`odds.choose`), and the
     model writes how to do them. When the odds say nothing is likely and short enough, the plan
-    has no steps and `fitsIn` is the shortest session that would have some (None when none would).
+    is a progress session (`odds.progress`: the long trophies in reach, moved forward, none
+    promised) and `fitsIn` is the shortest session in which a trophy can be promised (None when
+    none can). Only when nothing in reach is long either does the plan come with no steps, just
+    `fitsIn`.
     Without odds (the decision model off or failing), the model chooses as before. The platinum
     itself is never a step."""
     found = await odds.session_odds(ctx, minutes, journey, history)
     # Asked for another route: the trophies of the one on screen go, unless nothing else is left.
     pool = [o for o in found if o.trophy not in set(avoid or [])] or found
     picks = odds.choose(pool, minutes)
+    ahead: dict[str, Any] = {}
     if pool and not picks:
-        # With the odds in hand, nothing is likely and short enough for this session: say so, and
-        # how long would do, instead of a plan the odds already say will not pop.
-        return {
-            'summary': '',
-            'steps': [],
-            'totalMinutes': 0,
-            'warnings': [],
-            'ifTimeLeft': None,
-            'fitsIn': odds.fits_in(pool),
-        }
+        # With the odds in hand, nothing is likely and short enough for this session: the session
+        # moves the long trophies in reach forward instead, and says how long would promise one.
+        ahead = {'fitsIn': odds.fits_in(pool)}
+        picks = odds.progress(pool, minutes)
+        if not picks:
+            # Nothing in reach to move forward either: no plan, only the time that would do.
+            return {
+                'summary': '',
+                'steps': [],
+                'totalMinutes': 0,
+                'warnings': [],
+                'ifTimeLeft': None,
+                **ahead,
+            }
     response = await llm.respond(
         instructions=INSTRUCTIONS + LANGUAGE.get(ctx.locale, ''),
         reasoning={'effort': 'low'},
@@ -352,28 +367,30 @@ async def plan_session(
         input=plan_input(ctx, minutes, avoid, history=history, journey=journey, picks=picks),
     )
     plan = cast(dict[str, Any], json.loads(response.output_text))
-    return fit(plan, picks, ctx) if picks else plan
+    return {**fit(plan, picks, ctx), **ahead} if picks else plan
 
 
 def fit(plan: dict[str, Any], picks: list[odds.Pick], ctx: GameContext) -> dict[str, Any]:
     """The plan held to the app's choice: one step per chosen trophy, in its order, with its
     minutes, core and chance, whatever the model wrote; a trophy the model left out gets its own
-    description as the step. Every step pops: what only moves a trophy forward was never chosen."""
+    description as the step. Every step pops, except on a progress session (`odds.progress`):
+    there each step is `partial`, with the minutes it gets this session, and promises nothing."""
     written = {str(s.get('trophy')): s for s in cast(list[dict[str, Any]], plan.get('steps') or [])}
     detail = {t.name: t.detail for t in ctx.trophies}
-    steps = [
-        {
+
+    def step(p: odds.Pick) -> dict[str, Any]:
+        base = {
             'how': detail.get(p.odds.trophy, ''),
             'why': '',
             'trick': None,
             'flexible': False,
             **written.get(p.odds.trophy, {}),
             'trophy': p.odds.trophy,
-            'minutes': p.odds.minutes,
             'core': p.core,
-            'earns': True,
-            'chance': p.odds.chance,
         }
-        for p in picks
-    ]
-    return {**plan, 'steps': steps, 'totalMinutes': sum(p.odds.minutes for p in picks)}
+        if p.spend is not None:
+            return {**base, 'minutes': p.spend, 'earns': False, 'partial': True}
+        return {**base, 'minutes': p.odds.minutes, 'earns': True, 'chance': p.odds.chance}
+
+    steps = [step(p) for p in picks]
+    return {**plan, 'steps': steps, 'totalMinutes': sum(s['minutes'] for s in steps)}
