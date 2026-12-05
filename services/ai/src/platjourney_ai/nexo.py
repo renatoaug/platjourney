@@ -113,6 +113,19 @@ def not_yet(text: str) -> bool:
     return any(m.lower() in lower for m in (NOT_YET, NOT_YET_EN))
 
 
+# An answer that says Nexo is not sure (what counts for a trophy the guide does not settle): worth a
+# web search before it goes out, like one that does not have the answer at all.
+_UNSURE = re.compile(
+    r"\bnão tenho certeza\b|\bnão sei se\b|\bi'?m not sure\b|\bnot sure (?:if|whether)\b",
+    re.IGNORECASE,
+)
+
+
+def unsure(text: str) -> bool:
+    """Whether an answer says Nexo is not sure, in either language."""
+    return bool(_UNSURE.search(text))
+
+
 # The trophy-tip rules are the shared method, the same text connected assistants get.
 def stores() -> list[tuple[str, str, str]]:
     """PlatJourney's apps in the stores, as (device, store, address), from the settings: an
@@ -1670,13 +1683,13 @@ async def _reply(
     )
     if found:
         answered = await ask(text, context, history, ctx.locale, conversation=True)
-        if not not_yet(answered):
+        if not not_yet(answered) and not unsure(answered):
             return cite(answered, used)
-        # Passages came back but did not cover it. Before telling the player it does not know, one
-        # web search, within the day's budget, with the passages still in hand; the question is
-        # kept for the guides either way. Without the budget, the promise stands as written.
+        # Passages came back but did not cover it, or left Nexo unsure. Before answering that way,
+        # one web search, within the day's budget, with the passages still in hand; the question
+        # is kept for the guides either way. Without the budget, the answer stands as written.
         if not await gap_search_left():
-            await record_gap(ctx, text, answered=False)
+            await record_gap(ctx, text, answered=not not_yet(answered))
             return cite(answered, used)
         return await searched_answer(text, context, history, ctx)
     # The deep guide has nothing on this: one web search, within the day's budget, then the

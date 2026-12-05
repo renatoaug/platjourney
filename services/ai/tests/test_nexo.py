@@ -1982,3 +1982,17 @@ def test_nexo_does_not_guess_what_counts_and_corrects_once() -> None:
     assert 'O que conta para um troféu' in nexo.SYSTEM
     assert 'não diga sim nem não: diga que não tem certeza' in nexo.SYSTEM
     assert 'Essa abertura é uma vez só por erro' in nexo.SYSTEM
+
+
+@pytest.mark.parametrize(
+    ('answer', 'expected'),
+    [
+        ('Não tenho certeza se o minigolfe conta como **Golf**.', True),
+        ("I'm not sure if mini golf counts for **Master of None**.", True),
+        ('Not sure whether the arcade counts.', True),
+        ('Sim, conta: a descrição do troféu diz isso.', False),
+        ('Mini golf counts as Golf for Master of None.', False),
+    ],
+)
+def test_an_unsure_answer_is_spotted(answer: str, expected: bool) -> None:
+    assert nexo.unsure(answer) is expected
