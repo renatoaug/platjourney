@@ -10,6 +10,7 @@ import pytest
 
 from platjourney_ai import llm, nexo, odds, planner
 from platjourney_ai.config import settings
+from platjourney_ai.costs import CostTag, current_tag
 from platjourney_ai.schemas import GameContext, PlanHistory, PlanJourney, TrophyTime
 
 
@@ -329,18 +330,103 @@ async def test_the_plan_is_the_apps_choice_and_the_model_only_writes_it(
     assert plan['totalMinutes'] == 35
 
 
-async def test_with_odds_and_nothing_that_fits_the_model_is_not_asked(
+def test_with_nothing_to_promise_the_session_moves_the_nearest_long_trophies_forward() -> None:
+    found = [o('Contador', 0.05, 360, 0), o('Perto', 0.8, 90, 1), o('Incerto', 0.2, 10, 2)]
+    assert odds.choose(found, 60) == []
+    # The nearest to popping first; the short and unlikely one is not progress.
+    picks = odds.progress(found, 60)
+    assert [(p.odds.trophy, p.core, p.spend) for p in picks] == [
+        ('Perto', True, 36),
+        ('Contador', False, 15),
+    ]
+    # A short session, or a single long trophy, gets one step with 85% of the time.
+    assert [(p.odds.trophy, p.spend) for p in odds.progress(found, 30)] == [('Perto', 25)]
+    assert [(p.odds.trophy, p.spend) for p in odds.progress(found[:1], 60)] == [('Contador', 51)]
+    # Only short, unlikely trophies: nothing to move forward.
+    assert odds.progress([o('Incerto', 0.2, 10, 0)], 60) == []
+
+
+async def test_with_odds_and_nothing_to_promise_the_plan_is_a_progress_session(
     monkeypatch: pytest.MonkeyPatch, decision_on: None
 ) -> None:
     decide, _ = decided({2: answer(0.8, {'90': 1.0}), 4: answer(0.05, {'360': 1.0})})
+    sent: dict[str, Any] = {}
+
+    async def respond(**params: Any) -> Any:
+        sent.update(params)
+        return SimpleNamespace(output_text=json.dumps(WRITTEN))
+
+    monkeypatch.setattr(llm, 'decide', decide)
+    monkeypatch.setattr(llm, 'respond', respond)
+    plan = await planner.plan_session(ctx(), 30, journey=journey())
+    chosen = sent['input'].split('Roteiro escolhido pelo app')[1]
+    assert '1. Perto: núcleo, progresso: 25 min nesta sessão; o troféu leva ~90 min' in chosen
+    assert 'chance' not in chosen
+    assert 'Um passo de progresso é um troféu que não sai nesta sessão' in planner.INSTRUCTIONS
+    assert 'registre 2 dos 5 veículos' in planner.INSTRUCTIONS
+    (step,) = plan['steps']
+    assert (step['trophy'], step['minutes'], step['core'], step['partial'], step['earns']) == (
+        'Perto',
+        25,
+        True,
+        True,
+        False,
+    )
+    assert 'chance' not in step
+    assert step['how'] == 'Vá até a missão 5.'
+    assert plan['totalMinutes'] == 25
+    # How long a session would need to promise a trophy, for the page to offer it.
+    assert plan['fitsIn'] == 180
+
+
+async def test_with_nothing_in_reach_to_move_forward_the_model_is_not_asked(
+    monkeypatch: pytest.MonkeyPatch, decision_on: None
+) -> None:
+    decide, _ = decided({2: answer(0.2, {'10': 1.0}), 4: answer(0.1, {'10': 1.0})})
 
     async def respond(**_params: Any) -> Any:
         raise AssertionError('no plan to write')
 
     monkeypatch.setattr(llm, 'decide', decide)
     monkeypatch.setattr(llm, 'respond', respond)
-    plan = await planner.plan_session(ctx(), 30, journey=journey())
-    assert plan['steps'] == [] and plan['fitsIn'] == 180
+    # Both short (Perto's real time makes it 25 minutes) and unlikely: no session would help.
+    plan = await planner.plan_session(ctx(), 60, journey=journey())
+    assert plan['steps'] == [] and plan['fitsIn'] is None
+
+
+async def test_the_odds_of_a_player_and_game_are_reused_for_a_longer_session(
+    monkeypatch: pytest.MonkeyPatch, decision_on: None
+) -> None:
+    decide, asked = decided({2: answer(0.8, {'90': 1.0}), 4: answer(0.05, {'360': 1.0})})
+    monkeypatch.setattr(llm, 'decide', decide)
+    monkeypatch.setattr(odds, 'cache', {})
+    current_tag.set(CostTag(user='user:a', action='plan'))
+    first = await odds.session_odds(ctx(), 30, journey())
+    assert len(asked) == 1
+    # "Build a 3-hour route" after nothing fit in 30 minutes: the same odds, no new call.
+    assert await odds.session_odds(ctx(), 180, journey()) == first
+    assert len(asked) == 1
+    # A shorter session, another player, or a trophy earned since: asked again.
+    await odds.session_odds(ctx(), 15, journey())
+    assert len(asked) == 2
+    current_tag.set(CostTag(user='user:b', action='plan'))
+    await odds.session_odds(ctx(), 180, journey())
+    assert len(asked) == 3
+    current_tag.set(CostTag(user='user:a', action='plan'))
+    moved = ctx()
+    moved.trophies[3].progress_value = 5
+    await odds.session_odds(moved, 180, journey())
+    assert len(asked) == 4
+    # After 10 minutes they are asked again.
+    monkeypatch.setattr(odds, 'CACHE_SECONDS', 0)
+    await odds.session_odds(ctx(), 180, journey())
+    assert len(asked) == 5
+    # Without a player (an eval, a request with no tag) nothing is kept.
+    monkeypatch.setattr(odds, 'CACHE_SECONDS', 600)
+    current_tag.set(CostTag())
+    await odds.session_odds(ctx(), 30, journey())
+    await odds.session_odds(ctx(), 30, journey())
+    assert len(asked) == 7
 
 
 async def test_asked_for_another_route_the_trophies_on_screen_change(

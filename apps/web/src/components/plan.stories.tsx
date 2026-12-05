@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { Plan, type PlanProps, type SessionPlan } from './plan'
 
-// samplePlan is shared with the game screen's stories, not a story itself.
-const meta: Meta = { title: 'Game/Plan', excludeStories: ['samplePlan'] }
+// samplePlan and progressPlan are sample data shared with tests and other stories, not stories.
+const meta: Meta = { title: 'Game/Plan', excludeStories: ['samplePlan', 'progressPlan'] }
 export default meta
 type Story = StoryObj
 
@@ -76,6 +76,42 @@ export const samplePlan: SessionPlan = {
   ],
 }
 
+/** Nothing could be promised in 30 minutes: the session moves the nearest long trophies forward,
+ * and 2 hours would promise one. */
+export const progressPlan: SessionPlan = {
+  ...samplePlan,
+  minutes: 30,
+  summary: 'Meia hora para avançar no saque e na confiança de Tucker.',
+  totalMinutes: 25,
+  warnings: [],
+  ifTimeLeft: null,
+  doneCount: 0,
+  coreCount: 1,
+  coreDone: 0,
+  nextIndex: 0,
+  fitsIn: 120,
+  steps: [
+    {
+      ...samplePlan.steps[3],
+      minutes: 18,
+      how: 'Saqueie os humanos das 2 emboscadas ao norte de Belknap: uns 8 dos 40 que faltam.',
+      flexible: false,
+      partial: true,
+      done: false,
+      startsAt: 0,
+    },
+    {
+      ...samplePlan.steps[1],
+      minutes: 7,
+      how: 'Venda as orelhas a Tucker: sobe um nível de confiança dos 3 que faltam.',
+      core: false,
+      partial: true,
+      done: false,
+      startsAt: 18,
+    },
+  ],
+}
+
 // The picker keeps its own choice, like the real card.
 function Demo(props: Partial<PlanProps>) {
   const [minutes, setMinutes] = useState(120)
@@ -115,6 +151,12 @@ export const Expired: Story = {
   render: () => <Demo plan={{ ...samplePlan, status: 'expired', warnings: [] }} />,
 }
 
+/** Nothing pops for sure in the 30 minutes asked: a session that moves trophies forward, with the
+ * time that would promise one as a secondary action. */
+export const ProgressSession: Story = {
+  render: () => <Demo plan={progressPlan} onLonger={() => {}} />,
+}
+
 /** No plan yet: the invite and the time picker. */
 export const Empty: Story = { render: () => <Demo plan={null} /> }
 
@@ -135,7 +177,8 @@ export const NothingFits: Story = {
   render: () => <Demo plan={null} nothingFits={{ minutes: 30, fitsIn: 120, onTry: () => {} }} />,
 }
 
-/** Nothing within reach pops in one session at any length offered. */
+/** Nothing within reach pops in one session at any length offered, and nothing can be moved
+ * forward either (an older answer, or no trophy in reach at all). */
 export const NothingFitsAtAll: Story = {
   render: () => <Demo plan={null} nothingFits={{ minutes: 300, fitsIn: null, onTry: () => {} }} />,
 }

@@ -110,10 +110,14 @@ export interface PlanView extends Omit<SessionPlan, 'status'> {
   expiresAt: string
   // Whether the player has earned a trophy of the game since the plan was made; until then it waits.
   started: boolean
+  // On a progress plan just made: the shortest session in which a trophy can be promised. Not stored.
+  fitsIn?: number
 }
 
-/** The odds say nothing is likely and short enough for the time asked: no plan is made, and
- * `fitsIn` is the shortest session that would have one (null when none would). */
+/** The odds say nothing is likely and short enough for the time asked, and nothing in reach can be
+ * moved forward either: no plan is made, and `fitsIn` is the shortest session that would have one
+ * (null when none would). When something in reach can be moved forward, a progress plan comes
+ * instead, with every step `partial`. */
 export class NothingFits extends Error {
   constructor(public readonly fitsIn: number | null) {
     super('nothing fits in this session')
@@ -142,9 +146,11 @@ export async function planSession(
   // which trophies to change.
   // The demo asks the model nothing, and reads no plan before being refused.
   const current = isDemo(user) ? undefined : await activePlan(user.id)
+  // A progress step asked again with more time is not a route to change: the longer session is
+  // where that trophy can finally pop ("Build a 2-hour route" after a progress session).
   const avoid =
     current?.status === 'active' && current.game === ctx.game.id
-      ? current.steps.map((s) => s.trophy)
+      ? current.steps.filter((s) => !(s.partial && minutes > current.minutes)).map((s) => s.trophy)
       : []
   // How the routes of this game went so far, for the model to leave out what nobody gets done. A
   // failed read only costs the plan that knowledge.
@@ -154,8 +160,11 @@ export async function planSession(
   // The journey's route and the trophies' real times: the plan sizes the journey to the time asked
   // instead of choosing on its own.
   const facts = isDemo(user) ? undefined : await planFacts(ctx).catch(() => undefined)
-  const plan = await aroundModel({ user, action: 'plan', game: ctx.game.id }, () =>
-    tagged({ user: user.id, buddyName: user.buddy_name, action: 'plan' }, () =>
+  // Everything up to the saved plan runs inside the model work: the plugins' hooks charge for it
+  // before, and give it back (modelFailed) when no plan reaches the player, whether the model
+  // failed, nothing fits the time, the answer had no steps or the plan could not be saved.
+  return aroundModel({ user, action: 'plan', game: ctx.game.id }, async () => {
+    const plan = await tagged({ user: user.id, buddyName: user.buddy_name, action: 'plan' }, () =>
       ai<
         Omit<SessionPlan, 'game' | 'gameName' | 'minutes' | 'createdAt'> & {
           fitsIn?: number | null
@@ -167,29 +176,31 @@ export async function planSession(
         ...(history?.outcomes.length ? { history } : {}),
         ...(facts ? { journey: facts } : {}),
       }),
-    ),
-  )
-  if (!plan.steps.length && plan.fitsIn !== undefined) throw new NothingFits(plan.fitsIn)
-  const { fitsIn: _, ...written } = plan
-  const steps = shapeCore(
-    foldProgress(oneStepPerTrophy(listNames(plan.steps, ctx.trophies)), ctx.trophies),
-    minutes,
-  )
-  // A plan with nothing to do is a failed answer, not a plan: the one on screen stays.
-  if (!steps.length) throw new Error('session plan came back with no steps')
-  const saved = await startPlan(
-    user,
-    {
-      ...written,
-      steps,
-      game: ctx.game.id,
-      gameName: ctx.game.name,
+    )
+    if (!plan.steps.length && plan.fitsIn !== undefined) throw new NothingFits(plan.fitsIn)
+    const { fitsIn, ...written } = plan
+    const steps = shapeCore(
+      foldProgress(oneStepPerTrophy(listNames(plan.steps, ctx.trophies)), ctx.trophies),
       minutes,
-      createdAt: new Date().toISOString(),
-    },
-    ctx,
-  )
-  return view(saved, ctx)
+    )
+    // A plan with nothing to do is a failed answer, not a plan: the one on screen stays.
+    if (!steps.length) throw new Error('session plan came back with no steps')
+    const saved = await startPlan(
+      user,
+      {
+        ...written,
+        steps,
+        game: ctx.game.id,
+        gameName: ctx.game.name,
+        minutes,
+        createdAt: new Date().toISOString(),
+      },
+      ctx,
+    )
+    // A progress plan (no trophy could be promised in the time asked) still says how long a
+    // session would need to promise one, for the page to offer it. It is not stored.
+    return { ...view(saved, ctx), ...(typeof fitsIn === 'number' ? { fitsIn } : {}) }
+  })
 }
 
 // A new plan, Nexo's or a connected assistant's, takes the place of the one on screen; that one

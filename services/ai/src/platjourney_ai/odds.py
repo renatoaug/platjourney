@@ -14,10 +14,12 @@ only on the game (where each trophy falls) comes from the guide and the journey 
 
 import asyncio
 import logging
+import math
+import time
 from dataclasses import dataclass
 from typing import Any, cast
 
-from . import llm
+from . import costs, llm
 from .schemas import GameContext, PlanHistory, PlanJourney, Trophy, TrophyReach, TrophyTime
 
 log = logging.getLogger(__name__)
@@ -310,6 +312,40 @@ def read(
     return out
 
 
+# How long the odds of a player's game are reused, in seconds. A plan with nothing to promise
+# offers a longer session ("Build a 2-hour route"), and `fits_in` read that offer from these same
+# odds: the follow-up reuses them instead of asking the decision model again, so the longer plan is
+# the one that was offered. A chance asked for a shorter session only understates a longer one.
+CACHE_SECONDS = 600
+
+
+@dataclass
+class _Cached:
+    minutes: float
+    odds: list[Odds]
+    at: float
+
+
+cache: dict[tuple[str, str, tuple[Any, ...]], _Cached] = {}
+
+
+def _cache_key(ctx: GameContext, journey: PlanJourney | None) -> tuple[str, str, tuple[Any, ...]]:
+    """The player and game, and what the odds were asked against: a trophy earned or a counter
+    moved since then asks again."""
+    user = costs.current_tag.get().user or ''
+    pos = journey.position.at if journey and journey.position else None
+    state = tuple((t.id, t.earned, t.progress_value) for t in ctx.trophies)
+    return (user, ctx.game.id, (pos, state))
+
+
+def _cached(key: tuple[str, str, tuple[Any, ...]], minutes: float) -> list[Odds] | None:
+    now = time.monotonic()
+    for k in [k for k, v in cache.items() if now - v.at > CACHE_SECONDS]:
+        del cache[k]
+    hit = cache.get(key)
+    return hit.odds if hit and minutes >= hit.minutes else None
+
+
 async def session_odds(
     ctx: GameContext,
     minutes: float,
@@ -317,9 +353,29 @@ async def session_odds(
     history: PlanHistory | None = None,
 ) -> list[Odds]:
     """The odds of every open trophy in reach for one session, nearest along the journey first.
-    Empty when the decision model is off or fails: the caller then works as before."""
+    Empty when the decision model is off or fails: the caller then works as before. The odds a
+    player got for a game are reused for 10 minutes for a session as long or longer
+    (`CACHE_SECONDS`), as long as nothing on the trophy list moved; a request without a player is
+    always asked."""
     if not llm.decide_on():
         return []
+    key = _cache_key(ctx, journey)
+    if key[0]:
+        hit = _cached(key, minutes)
+        if hit is not None:
+            return hit
+    found = await _ask(ctx, minutes, journey, history)
+    if found and key[0]:
+        cache[key] = _Cached(minutes, found, time.monotonic())
+    return found
+
+
+async def _ask(
+    ctx: GameContext,
+    minutes: float,
+    journey: PlanJourney | None,
+    history: PlanHistory | None,
+) -> list[Odds]:
     trophies = reachable(ctx, journey)
     if not trophies:
         return []
@@ -358,6 +414,9 @@ BONUS_CHANCE = 0.3
 class Pick:
     odds: Odds
     core: bool
+    # Minutes of this session spent moving the trophy forward, on a progress step (`progress`): the
+    # trophy takes longer than that and is not promised. None on a step whose trophy pops.
+    spend: int | None = None
 
 
 def choose(odds: list[Odds], minutes: float) -> list[Pick]:
@@ -401,6 +460,25 @@ SESSIONS = (30, 60, 120, 180, 300)
 def fits_in(odds: list[Odds]) -> int | None:
     """The shortest session the app offers in which something can be promised, or None."""
     return next((m for m in SESSIONS if choose(odds, m)), None)
+
+
+def progress(odds: list[Odds], minutes: float) -> list[Pick]:
+    """When nothing can be promised (`choose` is empty), a session that moves trophies forward:
+    the trophies in reach that take longer than what a session promises (a count, a grind, a long
+    stretch of story), the nearest to popping first, since the session takes it furthest. One step
+    in a short session or when only one qualifies, with 85% of the time; otherwise the nearest as
+    the core, with 60%, and the next as an extra, with what is left up to 85%. Empty when nothing
+    in reach is long: what is left is short and unlikely, and playing longer would not help."""
+    long = sorted(
+        (o for o in odds if o.minutes > minutes * CORE_SHARE), key=lambda o: (o.minutes, o.order)
+    )
+    if not long:
+        return []
+    total = max(5, math.floor(minutes * TOTAL_SHARE))
+    if minutes <= SHORT_SESSION or len(long) == 1:
+        return [Pick(long[0], True, spend=total)]
+    core = max(5, math.floor(minutes * CORE_SHARE))
+    return [Pick(long[0], True, spend=core), Pick(long[1], False, spend=max(5, total - core))]
 
 
 def likeliest(odds: list[Odds], minutes: float, most: int = 5) -> list[Odds]:

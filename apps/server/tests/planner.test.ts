@@ -18,6 +18,7 @@ import {
   shapeCore,
   startPlan,
 } from '../src/planner.ts'
+import { registerPlugin, resetPlugins } from '../src/plugins.ts'
 import * as plans from '../src/repository/session-plan.ts'
 import * as titles from '../src/repository/title.ts'
 import { makeContext, makeTrophy, makeUser } from './fixtures.ts'
@@ -114,6 +115,84 @@ test('when nothing fits the time asked, no plan is made and the time that would 
   expect(save).not.toHaveBeenCalled()
 })
 
+// A plugin that charges each plan before the model and gives it back when the work fails.
+async function credits() {
+  const charged: string[] = []
+  const refunded: string[] = []
+  await registerPlugin({
+    name: 'credits',
+    register: (c) => {
+      c.beforeModel(async ({ action }) => {
+        charged.push(action)
+      })
+      c.modelFailed(async ({ action }) => {
+        refunded.push(action)
+      })
+    },
+  })
+  return { charged, refunded }
+}
+
+const answer = (over: Record<string, unknown>) => {
+  const { game, gameName, minutes, createdAt, ...rest } = plan()
+  return { ...rest, ...over }
+}
+
+test('a plan is charged once when it is saved, and given back whenever no plan is saved', async () => {
+  resetPlugins()
+  const { charged, refunded } = await credits()
+  spyOn(plans, 'activePlan').mockResolvedValue(undefined)
+  const save = spyOn(plans, 'savePlan').mockImplementation(async (_u, p) => ({ ...p, id: 'x' }))
+  const ai = spyOn(aiModule, 'ai')
+
+  // Saved: charged, never given back.
+  ai.mockResolvedValueOnce(answer({ steps: [step('B', 20)] }) as never)
+  await planSession(user, ctx, 90)
+  expect([charged, refunded]).toEqual([['plan'], []])
+
+  // Nothing fits the time: no plan, so the charge goes back.
+  ai.mockResolvedValueOnce(answer({ steps: [], fitsIn: 120 }) as never)
+  expect(await planSession(user, ctx, 30).catch((e) => e)).toBeInstanceOf(NothingFits)
+  expect(refunded).toEqual(['plan'])
+
+  // An answer with no steps left after shaping: no plan, given back.
+  ai.mockResolvedValueOnce(answer({ steps: [] }) as never)
+  await expect(planSession(user, ctx, 90)).rejects.toThrow('no steps')
+  expect(refunded).toEqual(['plan', 'plan'])
+
+  // The plan could not be saved: given back.
+  ai.mockResolvedValueOnce(answer({ steps: [step('B', 20)] }) as never)
+  save.mockRejectedValueOnce(new Error('db down'))
+  await expect(planSession(user, ctx, 90)).rejects.toThrow('db down')
+  expect(charged).toEqual(['plan', 'plan', 'plan', 'plan'])
+  expect(refunded).toEqual(['plan', 'plan', 'plan'])
+  resetPlugins()
+})
+
+test('a progress plan is saved with its partial steps and says how long would promise a trophy', async () => {
+  spyOn(aiModule, 'ai').mockResolvedValue(
+    answer({
+      summary: 'Avance nos veículos',
+      steps: [
+        { ...step('B', 25), partial: true, earns: false, core: true },
+        { ...step('A', 10), partial: true, earns: false, core: false },
+      ],
+      totalMinutes: 35,
+      fitsIn: 120,
+    }) as never,
+  )
+  spyOn(plans, 'activePlan').mockResolvedValue(undefined)
+  const save = spyOn(plans, 'savePlan').mockImplementation(async (_u, p) => ({ ...p, id: 'x' }))
+  const view = await planSession(user, ctx, 30)
+  // Both progress steps stay (none pops, so none is folded into another).
+  expect(save.mock.calls[0][1].steps.map((s) => [s.trophy, s.partial, s.core])).toEqual([
+    ['B', true, true],
+    ['A', true, false],
+  ])
+  expect(save.mock.calls[0][1]).not.toHaveProperty('fitsIn')
+  expect(view.fitsIn).toBe(120)
+})
+
 test("each step keeps the chance the AI service gave it, for the panel's analysis", async () => {
   spyOn(aiModule, 'ai').mockImplementation((async () => {
     const { game, gameName, minutes, createdAt, ...rest } = plan()
@@ -141,6 +220,24 @@ test('asking again while a route of the game is on asks the model for another wa
   spyOn(plans, 'savePlan').mockImplementation(async (_u, p) => ({ ...p, id: 'session_plan:n' }))
   await planSession(user, ctx, 90)
   expect(ai.mock.calls[0][1]).toMatchObject({ avoid: ['A', 'B'] })
+})
+
+test('a longer session after a progress one keeps its trophies: that is where they can pop', async () => {
+  const ai = spyOn(aiModule, 'ai').mockResolvedValue(answer({}) as never)
+  const progress = plan({
+    id: 'session_plan:old',
+    status: 'active',
+    minutes: 30,
+    steps: [{ ...step('B', 25), partial: true }, step('A', 5)],
+  })
+  spyOn(plans, 'activePlan').mockResolvedValue(progress)
+  spyOn(plans, 'closePlan').mockResolvedValue()
+  spyOn(plans, 'savePlan').mockImplementation(async (_u, p) => ({ ...p, id: 'session_plan:n' }))
+  await planSession(user, ctx, 120)
+  expect(ai.mock.calls[0][1]).toMatchObject({ avoid: ['A'] })
+  // Asked again with the same time, it is another way: every trophy changes.
+  await planSession(user, ctx, 30)
+  expect(ai.mock.calls[1][1]).toMatchObject({ avoid: ['B', 'A'] })
 })
 
 test('there is no plan when none is stored, it is for another game or it is old', async () => {

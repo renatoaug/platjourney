@@ -303,6 +303,7 @@ export type Target =
   | 'PlanBuilding'
   | 'PlanCard'
   | 'PlanGoal'
+  | 'PlanLonger'
   | 'PlanNothingFits'
   | 'PlanPicker'
   | 'PlanReasonAsk'

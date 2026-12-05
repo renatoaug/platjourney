@@ -68,6 +68,9 @@ const messages = defineMessages({
     bonusNote: 'Bônus: só se sobrar tempo. Não conta para cumprir o roteiro.',
     partialNote: 'Este troféu pede mais do que esta sessão. A meta de hoje é avançar nele.',
     goalPartial: 'Meta desta sessão: avançar neste troféu',
+    headingProgress: 'Sessão de progresso',
+    headingProgressOver: 'Sessão de progresso encerrada.',
+    progressLonger: 'Para um troféu sair com segurança daqui, a sessão precisa de {time}.',
     headingDone: 'Roteiro cumprido.',
     headingExpired: 'Sessão encerrada: {done} de {total} troféus.',
     headingActive: 'Siga na ordem · {done} de {total}',
@@ -141,6 +144,9 @@ const messages = defineMessages({
     bonusNote: 'Bonus: only if time is left. It does not count toward the route.',
     partialNote: "This trophy takes more than this session. Today's goal is to move it forward.",
     goalPartial: "This session's goal: move this trophy forward",
+    headingProgress: 'Progress session',
+    headingProgressOver: 'Progress session over.',
+    progressLonger: 'For a trophy to pop for sure from here, a session needs {time}.',
     headingDone: 'Route complete.',
     headingExpired: 'Session over: {done} of {total} trophies.',
     headingActive: 'Follow the order · {done} of {total}',
@@ -227,6 +233,8 @@ export interface SessionPlan {
   expiresAt: string
   // false while the player has not played since the plan was made: it waits for the sitting.
   started?: boolean
+  // On a progress session just built: the shortest session in which a trophy can be promised.
+  fitsIn?: number
 }
 
 const PLAN_OPTIONS = [30, 60, 120, 180, 300]
@@ -543,6 +551,8 @@ export interface PlanProps {
   scan?: ScanTrophy[]
   /** The time asked had nothing that pops for sure: what was asked, and the time that would do. */
   nothingFits?: NothingFitsProps
+  /** On a progress session just built: builds a route of the time in which a trophy pops. */
+  onLonger?: (minutes: number) => void
 }
 
 interface NothingFitsProps {
@@ -629,13 +639,39 @@ function PlanGoal({ plan }: { plan: SessionPlan }) {
   )
 }
 
+/** A session that only moves trophies forward: no trophy could be promised in the time asked, so
+ * every step it is for is longer than the session. */
+function isProgress(plan: SessionPlan) {
+  const core = plan.steps.filter((s) => s.core !== false)
+  return core.length > 0 && core.every((s) => s.partial)
+}
+
 function planHeading(t: Translator<typeof messages>, plan: SessionPlan) {
   // Counted by what the session is for: the extras are for spare time.
   const total = plan.coreCount ?? plan.steps.length
   const done = plan.coreDone ?? plan.doneCount
   if (plan.status === 'done') return t('headingDone')
-  if (plan.status === 'expired') return t('headingExpired', { done, total })
+  if (plan.status === 'expired')
+    return isProgress(plan) && !done
+      ? t('headingProgressOver')
+      : t('headingExpired', { done, total })
+  if (isProgress(plan)) return t('headingProgress')
   return t('headingActive', { done, total })
+}
+
+/** On a progress session: how long a session needs for a trophy to pop, and a button to build it. */
+function PlanLonger({ plan, onLonger }: { plan: SessionPlan; onLonger?: (m: number) => void }) {
+  const t = useMessages(messages)
+  const { fitsIn } = plan
+  if (!onLonger || !fitsIn || plan.status !== 'active' || !isProgress(plan)) return null
+  return (
+    <p className="plan-longer">
+      <span>{t('progressLonger', { time: fmtMinutes(fitsIn) })}</span>
+      <button type="button" className="button ghost sm" onClick={() => onLonger(fitsIn)}>
+        {t('nothingFitsTry', { time: fmtMinutes(fitsIn) })}
+      </button>
+    </p>
+  )
 }
 
 /** Under the heading: until when an active route holds, or when a closed one was made; and the
@@ -681,6 +717,7 @@ export function Plan({
   readOnly = false,
   reasonAsk,
   nothingFits,
+  onLonger,
   scan,
 }: PlanProps) {
   const t = useMessages(messages)
@@ -745,6 +782,7 @@ export function Plan({
           <h2>{heading}</h2>
           <p>{plainText(plan.summary)}</p>
           <PlanGoal plan={plan} />
+          {!readOnly && <PlanLonger plan={plan} onLonger={onLonger} />}
         </div>
         <div className="mission-meter">
           <div
@@ -814,6 +852,9 @@ function nothingFitsIn(e: unknown): number | null | undefined {
   return typeof e.data?.fitsIn === 'number' ? e.data.fitsIn : null
 }
 
+/** A progress session's longer route, kept for that plan (by when it was made). */
+const longerOf = ({ createdAt, fitsIn }: SessionPlan) => (fitsIn ? { createdAt, fitsIn } : null)
+
 /** Loads the session plan, refreshes it with the app state and builds or discards it. */
 export function PlanCard({ np, trophies }: { np?: string; trophies?: Trophy[] } = {}) {
   const endpoint = `/api/plan${np ? `?np=${encodeURIComponent(np)}` : ''}`
@@ -827,6 +868,9 @@ export function PlanCard({ np, trophies }: { np?: string; trophies?: Trophy[] } 
   const [closed, setClosed] = useState<string | null>(null)
   // The time asked last had nothing that pops for sure, and the time that would.
   const [tooShort, setTooShort] = useState<{ minutes: number; fitsIn: number | null } | null>(null)
+  // A progress session just built comes with the time that would promise a trophy; the refreshes
+  // do not carry it, so it is kept for that plan (by when it was made) while it is on screen.
+  const [longer, setLonger] = useState<{ createdAt: string; fitsIn: number } | null>(null)
   const [minutes, setMinutes] = useState(lastMinutes)
   const sectionRef = useRef<HTMLElement>(null)
   // Background refreshes must not replace the picker or a plan being built.
@@ -859,6 +903,7 @@ export function PlanCard({ np, trophies }: { np?: string; trophies?: Trophy[] } 
         ...(np ? { np } : {}),
       })
       setPlan(r.plan)
+      setLonger(longerOf(r.plan))
       setBusy(false)
       requestAnimationFrame(() =>
         sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
@@ -876,6 +921,13 @@ export function PlanCard({ np, trophies }: { np?: string; trophies?: Trophy[] } 
       }
       if (!(e instanceof ApiError && e.handled)) toast(tr('failed'))
     }
+  }
+
+  // The time the AI service said would promise a trophy: picked, and built right away.
+  const goLonger = (m: number) => {
+    lastMinutes = m
+    setMinutes(m)
+    go(m)
   }
 
   const discard = async () => {
@@ -899,7 +951,9 @@ export function PlanCard({ np, trophies }: { np?: string; trophies?: Trophy[] } 
   if (failed) return <ErrorState>{tr('loadFailed')}</ErrorState>
   return (
     <Plan
-      plan={plan}
+      plan={
+        plan && longer?.createdAt === plan.createdAt ? { ...plan, fitsIn: longer.fitsIn } : plan
+      }
       busy={busy}
       picking={picking}
       minutes={minutes}
@@ -919,18 +973,8 @@ export function PlanCard({ np, trophies }: { np?: string; trophies?: Trophy[] } 
       readOnly={me.demo === true}
       scan={scanOf(trophies)}
       reasonAsk={closed ? { onReason: reason, onSkip: () => setClosed(null) } : undefined}
-      nothingFits={
-        tooShort
-          ? {
-              ...tooShort,
-              onTry: (m) => {
-                lastMinutes = m
-                setMinutes(m)
-                go(m)
-              },
-            }
-          : undefined
-      }
+      nothingFits={tooShort ? { ...tooShort, onTry: goLonger } : undefined}
+      onLonger={goLonger}
     />
   )
 }
